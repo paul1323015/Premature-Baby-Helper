@@ -101,6 +101,45 @@ test('imports a backup, persists its records, and retains them after reload', as
   ))).toBe('亮愷測試');
 });
 
+test('clears records omitted from a legacy backup', async ({ page }) => {
+  const legacyBackup = {
+    version: '1.2',
+    exportTimestamp: '2025-11-29T00:00:00.000Z',
+    babyInfo: {
+      name: '舊版備份',
+      gender: 'girl'
+    },
+    growthHistory: [],
+    logs: [],
+    careReminders: []
+  };
+
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify([{
+      id: 'existing-vaccination',
+      vaccineName: '目前裝置的疫苗紀錄',
+      date: '2026-11-01'
+    }]));
+    localStorage.setItem('sun_baby_solid_food_logs_v1', JSON.stringify([{
+      id: 'existing-solid-food',
+      foodName: '目前裝置的副食品紀錄',
+      date: '2026-11-01'
+    }]));
+  });
+  await openBackupModal(page);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('input[type="file"]').setInputFiles(backupFile(legacyBackup));
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+
+  await expect.poll(() => page.evaluate(() => ({
+    vaccinationLogs: JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1') || '[]'),
+    solidFoodLogs: JSON.parse(localStorage.getItem('sun_baby_solid_food_logs_v1') || '[]')
+  }))).toEqual({
+    vaccinationLogs: [],
+    solidFoodLogs: []
+  });
+});
+
 test('rejects an invalid backup without replacing the saved profile', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({

@@ -2033,41 +2033,53 @@
           ? backupData.careReminders.filter(isValidCareReminder)
           : []);
         addEntry('sun_baby_doctor_visit_summary_v1', typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '');
+        const restoredThemeMode = ['light', 'dark', 'system'].includes(backupData.themeMode)
+          ? backupData.themeMode
+          : typeof backupData.nightMode === 'boolean'
+            ? backupData.nightMode ? 'dark' : 'light'
+            : 'light';
+        const restoredNightMode = typeof backupData.nightMode === 'boolean'
+          ? backupData.nightMode
+          : restoredThemeMode === 'dark';
+        const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
+          ? normalizePdfExportOptions(backupData.pdfExportOptions)
+          : { ...DEFAULT_PDF_EXPORT_OPTIONS };
+        const restoredGrowthChartOptions = {
+          ...DEFAULT_GROWTH_CHART_OPTIONS,
+          ...(isBackupRecord(backupData.growthChartOptions)
+            ? Object.fromEntries(Object.entries(backupData.growthChartOptions)
+              .filter(([key]) => Object.prototype.hasOwnProperty.call(DEFAULT_GROWTH_CHART_OPTIONS, key)))
+            : {})
+        };
+        const restoredDoctorNotes = Array.isArray(backupData.doctorNotes)
+          ? backupData.doctorNotes
+          : Array.isArray(backupData.doctorQuestions)
+            ? backupData.doctorQuestions
+            : [];
+        const restoredMilestones = Array.isArray(backupData.milestones)
+          ? backupData.milestones
+          : defaultMilestones;
+
         if (isBackupRecord(backupData.pdfExportOptions)) {
           addEntry('sun_baby_pdf_export_options_v1', normalizePdfExportOptions(backupData.pdfExportOptions));
+        } else {
+          addEntry('sun_baby_pdf_export_options_v1', restoredPdfExportOptions);
         }
-        if (isBackupRecord(backupData.growthChartOptions)) {
+        if (hasOwn('growthChartOptions')) {
           addEntry('sun_baby_growth_chart_options_v1', {
             ...DEFAULT_GROWTH_CHART_OPTIONS,
             ...Object.fromEntries(Object.entries(backupData.growthChartOptions)
               .filter(([key]) => Object.prototype.hasOwnProperty.call(DEFAULT_GROWTH_CHART_OPTIONS, key)))
           });
+        } else {
+          addEntry('sun_baby_growth_chart_options_v1', restoredGrowthChartOptions);
         }
-
-        if (typeof backupData.nightMode === 'boolean') {
-          addEntry('sun_baby_night_mode_v1', String(backupData.nightMode));
-        }
-        const restoredThemeMode = ['light', 'dark', 'system'].includes(backupData.themeMode)
-          ? backupData.themeMode
-          : typeof backupData.nightMode === 'boolean'
-            ? backupData.nightMode ? 'dark' : 'light'
-            : null;
-        if (restoredThemeMode) {
-          addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
-        }
-        if (Array.isArray(backupData.vaccinationLogs)) {
-          addEntry('sun_baby_vaccination_logs_v1', backupData.vaccinationLogs);
-        }
-        if (Array.isArray(backupData.solidFoodLogs)) {
-          addEntry('sun_baby_solid_food_logs_v1', backupData.solidFoodLogs);
-        }
-        if (Array.isArray(backupData.doctorNotes) || Array.isArray(backupData.doctorQuestions)
-          || hasOwn('doctorNotes') || hasOwn('doctorQuestions')) {
-          addEntry('sun_baby_doctor_notes_v1', Array.isArray(backupData.doctorNotes) ? backupData.doctorNotes : backupData.doctorQuestions || []);
-        }
-        if (Array.isArray(backupData.milestones)) {
-          addEntry('sun_baby_milestones_v1', backupData.milestones);
-        }
+        addEntry('sun_baby_night_mode_v1', String(restoredNightMode));
+        addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
+        addEntry('sun_baby_vaccination_logs_v1', Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []);
+        addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
+        addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
+        addEntry('sun_baby_milestones_v1', restoredMilestones);
 
         const importedNotebookNotes = Array.isArray(backupData.notes)
           ? backupData.notes
@@ -2076,15 +2088,10 @@
             : Array.isArray(backupData.notebookNotes)
               ? backupData.notebookNotes
               : [];
-        const hasNotebookData = Array.isArray(backupData.notes) || Array.isArray(backupData.notebook)
-          || Array.isArray(backupData.notebookNotes) || hasOwn('notes')
-          || hasOwn('notebook') || hasOwn('notebookNotes');
-        if (hasNotebookData) {
-          addEntry('sun_baby_notes_v1', importedNotebookNotes);
-        }
+        addEntry('sun_baby_notes_v1', importedNotebookNotes);
         if (Array.isArray(backupData.noteCategories)) {
           addEntry('sun_baby_note_categories_v1', backupData.noteCategories.filter(category => category.trim() && category !== '全部' && category !== '未分類'));
-        } else if (hasNotebookData) {
+        } else {
           addEntry('sun_baby_note_categories_v1', [...new Set([
             ...defaultNoteCategories,
             ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')
@@ -2235,20 +2242,22 @@
           setThemeMode(backupData.themeMode);
         } else if (typeof backupData.nightMode === 'boolean') {
           setThemeMode(backupData.nightMode ? 'dark' : 'light');
+        } else {
+          setThemeMode('light');
         }
-        if (isBackupRecord(backupData.pdfExportOptions)) {
-          const restoredPdfExportOptions = normalizePdfExportOptions(backupData.pdfExportOptions);
-          setPdfExportOptions(restoredPdfExportOptions);
-          setPdfExportDraft({ ...restoredPdfExportOptions });
-        }
-        if (isBackupRecord(backupData.growthChartOptions)) {
-          const restoredGrowthChartOptions = {
-            ...DEFAULT_GROWTH_CHART_OPTIONS,
-            ...Object.fromEntries(Object.entries(backupData.growthChartOptions)
+        const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
+          ? normalizePdfExportOptions(backupData.pdfExportOptions)
+          : { ...DEFAULT_PDF_EXPORT_OPTIONS };
+        setPdfExportOptions(restoredPdfExportOptions);
+        setPdfExportDraft({ ...restoredPdfExportOptions });
+        const restoredGrowthChartOptions = {
+          ...DEFAULT_GROWTH_CHART_OPTIONS,
+          ...(isBackupRecord(backupData.growthChartOptions)
+            ? Object.fromEntries(Object.entries(backupData.growthChartOptions)
               .filter(([key]) => Object.prototype.hasOwnProperty.call(DEFAULT_GROWTH_CHART_OPTIONS, key)))
-          };
-          setGrowthChartOptions(restoredGrowthChartOptions);
-        }
+            : {})
+        };
+        setGrowthChartOptions(restoredGrowthChartOptions);
 
         if (backupData.babyInfo) {
           const cleanedProfile = { ...backupData.babyInfo };
@@ -2277,24 +2286,26 @@
           .map(reminder => reminder.id);
         dueReminderIds.forEach(id => notifiedReminderIdsRef.current.add(id));
         setCareReminders(restoredCareReminders);
-        if (Array.isArray(backupData.vaccinationLogs)) {
-          setVaccinationLogs(backupData.vaccinationLogs);
-        }
-        if (Array.isArray(backupData.solidFoodLogs)) {
-          setSolidFoodLogs(backupData.solidFoodLogs);
-        }
+        const restoredVaccinationLogs = Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : [];
+        const restoredSolidFoodLogs = Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : [];
+        setVaccinationLogs(restoredVaccinationLogs);
+        setSolidFoodLogs(restoredSolidFoodLogs);
 
-        if (Array.isArray(backupData.doctorNotes) || Array.isArray(backupData.doctorQuestions)) {
-          setDoctorNotes(Array.isArray(backupData.doctorNotes) ? backupData.doctorNotes : backupData.doctorQuestions);
-        } else if (Object.prototype.hasOwnProperty.call(backupData, 'doctorNotes') || Object.prototype.hasOwnProperty.call(backupData, 'doctorQuestions')) {
-          setDoctorNotes([]);
-        }
+        const restoredDoctorNotes = Array.isArray(backupData.doctorNotes)
+          ? backupData.doctorNotes
+          : Array.isArray(backupData.doctorQuestions)
+            ? backupData.doctorQuestions
+            : [];
+        setDoctorNotes(restoredDoctorNotes);
         const restoredDoctorVisitSummary = typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '';
         setDoctorVisitSummary(restoredDoctorVisitSummary);
         setDoctorVisitSummaryDraft(restoredDoctorVisitSummary);
         setIsEditingDoctorVisitSummary(false);
 
-        if (Array.isArray(backupData.milestones)) setMilestones(backupData.milestones);
+        const restoredMilestones = Array.isArray(backupData.milestones)
+          ? backupData.milestones
+          : defaultMilestones;
+        setMilestones(restoredMilestones);
 
         const importedNotebookNotes = Array.isArray(backupData.notes)
           ? backupData.notes
@@ -2304,12 +2315,10 @@
               ? backupData.notebookNotes
               : [];
 
-        if (Array.isArray(backupData.notes) || Array.isArray(backupData.notebook) || Array.isArray(backupData.notebookNotes) || Object.prototype.hasOwnProperty.call(backupData, 'notes') || Object.prototype.hasOwnProperty.call(backupData, 'notebook') || Object.prototype.hasOwnProperty.call(backupData, 'notebookNotes')) {
-          setNotes(importedNotebookNotes);
-        }
+        setNotes(importedNotebookNotes);
         if (Array.isArray(backupData.noteCategories)) {
           setNoteCategories(backupData.noteCategories.filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類'));
-        } else if (Array.isArray(backupData.notes) || Array.isArray(backupData.notebook) || Array.isArray(backupData.notebookNotes)) {
+        } else {
           setNoteCategories([...new Set([
             ...defaultNoteCategories,
             ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')
