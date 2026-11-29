@@ -42,6 +42,13 @@ npm ci
 npm test -- --runInBand
 ```
 
+執行瀏覽器操作測試（首次執行前安裝 Chromium）：
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```
+
 修改 Tailwind class 後，重新產生靜態 CSS：
 
 ```powershell

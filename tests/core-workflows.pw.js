@@ -1,0 +1,229 @@
+const { test, expect } = require('@playwright/test');
+
+const readStoredValue = (page, key) => page.evaluate((storageKey) => {
+  const value = localStorage.getItem(storageKey);
+  return value === null ? null : JSON.parse(value);
+}, key);
+
+test('saves a baby profile and growth measurement through the interface', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '自訂/修改' }).click();
+
+  const profileModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '寶寶基本資料' })
+  });
+  await profileModal.getByPlaceholder('例如：小太陽').fill('瀏覽器測試寶寶');
+  await profileModal.locator('select').selectOption('girl');
+  await profileModal.getByPlaceholder('例如：30').fill('30');
+  await profileModal.locator('input[type="date"]').nth(0).fill('2026-01-10');
+  await profileModal.locator('input[type="date"]').nth(1).fill('2026-03-15');
+  await profileModal.getByPlaceholder('1450').fill('1450');
+  await profileModal.getByRole('button', { name: '儲存設定' }).click();
+
+  await expect(page.getByRole('heading', { name: '瀏覽器測試寶寶 寶寶' })).toBeVisible();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_profile_v5')).toMatchObject({
+    name: '瀏覽器測試寶寶',
+    gender: 'girl',
+    gestationalWeeks: '30',
+    birthWeight: '1450',
+    birthDate: '2026-01-10',
+    dueDate: '2026-03-15'
+  });
+
+  await page.getByRole('button', { name: /矯正月齡生長曲線/ }).click();
+  await page.getByRole('button', { name: '新增測量點' }).click();
+  const growthModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增生長數據紀錄' })
+  });
+  await growthModal.locator('input[type="date"]').fill('2026-10-10');
+  await growthModal.locator('input[type="number"]').nth(0).fill('5.2');
+  await growthModal.locator('input[type="number"]').nth(1).fill('58');
+  await growthModal.locator('input[type="number"]').nth(2).fill('39');
+  await growthModal.getByRole('button', { name: '儲存數據' }).click();
+
+  await expect.poll(() => readStoredValue(page, 'sun_baby_growth_history_v1')).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        date: '2026-10-10',
+        weight: '5.2',
+        height: '58',
+        head: '39'
+      })
+    ])
+  );
+  await expect(page.getByText('5.2 kg', { exact: true }).first()).toBeVisible();
+});
+
+test('saves feeding, vaccination, and solid-food records through the care log', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByPlaceholder('例如：60').fill('75');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ type: 'feeding', amount: '75ml' })])
+  );
+
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /疫苗/ }).click();
+  await logModal.getByPlaceholder('例如：五合一、水痘').fill('瀏覽器測試疫苗');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ vaccineName: '瀏覽器測試疫苗' })])
+  );
+
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /副食品/ }).click();
+  await logModal.getByPlaceholder('例如：南瓜泥').fill('瀏覽器測試南瓜泥');
+  await logModal.locator('input[type="number"]').fill('2');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_solid_food_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      foodName: '瀏覽器測試南瓜泥',
+      amount: 2
+    })])
+  );
+});
+
+test('creates and completes a repeating care reminder', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await page.getByPlaceholder('例如：餵奶、尿布檢查、回診或疫苗（可留空）').fill('瀏覽器測試提醒');
+  const dueDate = await page.evaluate(() => {
+    const date = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  await page.getByLabel('提醒日期').fill(dueDate);
+  await page.getByLabel('提醒時間（24 小時制）').fill('10:00');
+  await page.getByLabel('重複提醒').check();
+  await page.getByRole('spinbutton', { name: '重複提醒間隔' }).fill('15');
+  await page.getByLabel('重複提醒間隔單位').selectOption('minutes');
+  await page.getByRole('button', { name: '儲存', exact: true }).click();
+
+  await expect(page.getByText('瀏覽器測試提醒', { exact: true })).toBeVisible();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminders_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      title: '瀏覽器測試提醒',
+      repeatIntervalMinutes: 15
+    })])
+  );
+
+  await page.getByRole('button', { name: '完成本次提醒：瀏覽器測試提醒' }).click();
+  await expect.poll(async () => {
+    const reminders = await readStoredValue(page, 'sun_baby_care_reminders_v1');
+    return Date.parse(reminders[0].dueAt) > Date.now();
+  }).toBe(true);
+});
+
+test('saves notebook and doctor notes and persists night-mode preference', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await notebookModal.getByPlaceholder('例如：下次回診請教醫師...').fill('瀏覽器測試筆記');
+  await notebookModal.getByPlaceholder('在此輸入筆記細節...').fill('記錄一項重要觀察');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      title: '瀏覽器測試筆記',
+      content: '記錄一項重要觀察'
+    })])
+  );
+  await notebookModal.getByRole('button').first().click();
+
+  await page.getByRole('button', { name: /看診備忘/ }).click();
+  const doctorNoteForm = page.locator('form').filter({
+    has: page.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...')
+  });
+  await page.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...').fill('瀏覽器測試回診問題');
+  await doctorNoteForm.getByRole('button', { name: '新增紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_doctor_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ question: '瀏覽器測試回診問題' })])
+  );
+
+  await page.getByRole('button', { name: '夜間模式：關閉' }).click();
+  await page.getByRole('menuitemradio', { name: '開啟' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_theme_mode_v1'))).toBe('dark');
+  await page.reload();
+  await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
+});
+
+test('exports a readable PDF report from the browser', async ({ page }) => {
+  await page.goto('/');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTitle('依目前設定下載完整記錄 PDF').click()
+  ]);
+  const filePath = await download.path();
+  const pdfContents = require('node:fs').readFileSync(filePath);
+
+  expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+  expect(pdfContents.subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(page.getByText('PDF 報告已順利匯出下載！')).toBeVisible();
+});
+
+test('offers an emergency backup when saving encounters a storage quota error', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    window.__blockAppLogSave = false;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === window.localStorage && key === 'sun_baby_logs_v1' && window.__blockAppLogSave) {
+        throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+      }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+  await page.goto('/');
+  await page.evaluate(() => {
+    window.__blockAppLogSave = true;
+  });
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  const logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByPlaceholder('例如：60').fill('90');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  await expect(page.getByRole('heading', { name: '本機儲存空間不足' })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '其他方案' }).click()
+  ]);
+  const emergencyBackup = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
+
+  expect(download.suggestedFilename()).toMatch(/緊急備份.*\.json$/);
+  expect(emergencyBackup).toMatchObject({
+    appId: 'sun-baby-helper',
+    babyInfo: expect.any(Object),
+    logs: expect.any(Array)
+  });
+});
+
+test('keeps the main page and profile form within a mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+
+  await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    document.documentElement.scrollWidth <= window.innerWidth
+  ))).toBe(true);
+
+  await page.getByRole('button', { name: '自訂/修改' }).click();
+  await expect(page.getByRole('heading', { name: '寶寶基本資料' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    document.documentElement.scrollWidth <= window.innerWidth
+  ))).toBe(true);
+});
