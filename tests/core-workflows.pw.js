@@ -55,6 +55,7 @@ test('saves a baby profile and growth measurement through the interface', async 
 });
 
 test('saves feeding, vaccination, and solid-food records through the care log', async ({ page }) => {
+  await page.setViewportSize({ width: 440, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: /照護日誌/ }).click();
   await page.getByRole('button', { name: '新增紀錄' }).click();
@@ -62,11 +63,26 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   let logModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '新增照護日誌' })
   });
-  await logModal.getByPlaceholder('例如：60').fill('75');
+  const feedingAmount = logModal.getByPlaceholder('例如：60');
+  await feedingAmount.fill('55');
   await logModal.getByRole('button', { name: '儲存紀錄' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
-    expect.arrayContaining([expect.objectContaining({ type: 'feeding', amount: '75ml' })])
+    expect.arrayContaining([expect.objectContaining({ type: 'feeding', amount: '55ml' })])
   );
+  await page.getByTitle('編輯這筆照護紀錄').click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  const editedFeedingAmount = logModal.getByPlaceholder('例如：60');
+  await editedFeedingAmount.click();
+  await editedFeedingAmount.press('Control+A');
+  await editedFeedingAmount.pressSequentially('60');
+  await expect(editedFeedingAmount).toHaveValue('60');
+  await logModal.getByRole('button', { name: '儲存修改' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ type: 'feeding', amount: '60ml' })])
+  );
+  await expect(page.getByRole('main').getByText('60ml', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: '新增紀錄' }).click();
   logModal = page.locator('.fixed.inset-0').filter({
