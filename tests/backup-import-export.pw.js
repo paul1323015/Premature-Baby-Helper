@@ -1,0 +1,125 @@
+const { test, expect } = require('@playwright/test');
+
+const backupFile = (data) => ({
+  name: 'baby-backup.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(JSON.stringify(data))
+});
+
+const openBackupModal = async (page) => {
+  await page.goto('/');
+  await page.getByTitle('開啟備份與還原').click();
+  await expect(page.getByRole('heading', { name: '備份與還原' })).toBeVisible();
+};
+
+test('exports a downloadable backup containing the app data', async ({ page }) => {
+  await openBackupModal(page);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '下載備份檔案' }).click()
+  ]);
+  const backup = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
+
+  expect(backup).toMatchObject({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    babyInfo: expect.any(Object),
+    growthHistory: expect.any(Array),
+    logs: expect.any(Array)
+  });
+  expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
+});
+
+test('imports a backup, persists its records, and retains them after reload', async ({ page }) => {
+  const backup = {
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-11-29T00:00:00.000Z',
+    babyInfo: {
+      name: '亮愷測試',
+      gender: 'boy',
+      birthWeight: '1450',
+      birthDate: '2026-01-01',
+      dueDate: '2026-03-15'
+    },
+    growthHistory: [{
+      id: 'growth-test',
+      date: '2026-11-01',
+      weight: '5.2'
+    }],
+    logs: [{
+      id: 'feeding-test',
+      type: 'feeding',
+      date: '2026-11-01',
+      amount: '60'
+    }],
+    careReminders: [],
+    vaccinationLogs: [{
+      id: 'vaccination-test',
+      vaccineName: '測試疫苗',
+      date: '2026-11-01'
+    }],
+    solidFoodLogs: [],
+    doctorNotes: [],
+    doctorVisitSummary: '',
+    milestones: [],
+    notes: [],
+    noteCategories: ['回診提問'],
+    pdfExportOptions: {},
+    growthChartOptions: {},
+    themeMode: 'light'
+  };
+
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('sun_baby_profile_v5')) {
+      localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+        name: '匯入前資料',
+        gender: 'boy'
+      }));
+    }
+  });
+  await openBackupModal(page);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('input[type="file"]').setInputFiles(backupFile(backup));
+
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('亮愷測試');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_growth_history_v1'))[0].id
+  ))).toBe('growth-test');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1'))[0].id
+  ))).toBe('vaccination-test');
+
+  await page.reload();
+  await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('亮愷測試');
+});
+
+test('rejects an invalid backup without replacing the saved profile', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '保留的資料',
+      gender: 'boy'
+    }));
+  });
+  await openBackupModal(page);
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-11-29T00:00:00.000Z',
+    babyInfo: {},
+    growthHistory: [],
+    logs: 'invalid'
+  }));
+
+  await expect(page.getByText('這不是巴掌小太陽的有效備份，或備份內容不完整。')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('保留的資料');
+});
