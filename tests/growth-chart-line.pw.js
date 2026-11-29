@@ -18,26 +18,39 @@ test('connects multiple plotted growth measurements with a line', async ({ page 
 
   await page.getByRole('button', { name: /矯正月齡生長曲線/ }).click();
 
-  for (const [date, weight] of [['2026-05-01', '4.5'], ['2026-08-01', '5.5']]) {
+  const measurements = [
+    ['2026-05-01', '4.5', '55', '36'],
+    ['2026-07-01', '5.2', '58', '38'],
+    ['2026-09-01', '6.1', '61', '40']
+  ];
+  for (const [date, weight, height, head] of measurements) {
     await page.getByRole('button', { name: '新增測量點' }).click();
     const growthModal = page.locator('.fixed.inset-0').filter({
       has: page.getByRole('heading', { name: '新增生長數據紀錄' })
     });
     await growthModal.locator('input[type="date"]').fill(date);
     await growthModal.locator('input[type="number"]').nth(0).fill(weight);
+    await growthModal.locator('input[type="number"]').nth(1).fill(height);
+    await growthModal.locator('input[type="number"]').nth(2).fill(head);
     await growthModal.getByRole('button', { name: '儲存數據' }).click();
   }
 
   const plottedMeasurements = await page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_growth_history_v1'))
-      .filter(record => record.plotOnChart !== false && record.weight)
+      .filter(record => record.plotOnChart !== false && record.weight && record.height && record.head)
   ));
-  expect(plottedMeasurements).toHaveLength(2);
+  expect(plottedMeasurements).toHaveLength(3);
 
-  const babyGrowthLine = page.locator('svg path[stroke="#f59e0b"][stroke-width="3"]');
-  await expect(babyGrowthLine).toHaveCount(1);
-  await expect(babyGrowthLine).toHaveAttribute(
-    'd',
-    /^M\s[-\d.]+\s[-\d.]+\sL\s[-\d.]+\s[-\d.]+$/
-  );
+  for (const gender of ['男', '女']) {
+    await page.getByRole('button', { name: gender, exact: true }).click();
+    for (const metric of ['體重', '身長', '頭圍']) {
+      await page.getByRole('button', { name: metric, exact: true }).click();
+      const babyGrowthLine = page.locator('svg path[stroke="#f59e0b"][stroke-width="3"]');
+      await expect(babyGrowthLine).toHaveCount(1);
+      await expect(babyGrowthLine).toHaveAttribute(
+        'd',
+        /^M\s[-\d.]+\s[-\d.]+\sL\s[-\d.]+\s[-\d.]+\sL\s[-\d.]+\s[-\d.]+$/
+      );
+    }
+  }
 });
