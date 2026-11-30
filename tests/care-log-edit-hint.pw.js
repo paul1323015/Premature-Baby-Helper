@@ -88,3 +88,52 @@ test('keeps the visible feeding amount after blur and rerender before saving', a
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
     .toBe('60ml');
 });
+
+test('saves the same feeding log correctly across 20 consecutive edits', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByPlaceholder('例如：60').fill('46');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  for (let index = 0; index < 20; index += 1) {
+    await page.getByTitle('編輯這筆照護紀錄').click();
+    logModal = page.locator('.fixed.inset-0').filter({
+      has: page.getByRole('heading', { name: '編輯照護紀錄' })
+    });
+    const form = logModal.locator('form');
+    const amount = form.locator('input[name="feedingAmount"]');
+    await expect(form).toHaveCount(1);
+    await expect(amount).toHaveCount(1);
+    expect(await form.evaluate(formElement => {
+      const inputs = formElement.querySelectorAll('input[name="feedingAmount"]');
+      return {
+        isForm: formElement.tagName === 'FORM',
+        inputCount: inputs.length,
+        inputBelongsToForm: inputs.length === 1 && inputs[0].form === formElement,
+        documentInputCount: document.querySelectorAll('input[name="feedingAmount"]').length
+      };
+    })).toEqual({
+      isForm: true,
+      inputCount: 1,
+      inputBelongsToForm: true,
+      documentInputCount: 1
+    });
+
+    const nextAmount = String(47 + index);
+    await amount.click();
+    await amount.pressSequentially(nextAmount);
+    await expect(amount).toHaveValue(nextAmount);
+    await form.getByRole('button', { name: '儲存修改' }).click();
+
+    const expectedAmount = `${nextAmount}ml`;
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
+      .toBe(expectedAmount);
+    const row = page.getByTitle('編輯這筆照護紀錄').locator('xpath=../..');
+    await expect(row.getByText(expectedAmount, { exact: true })).toBeVisible();
+  }
+});

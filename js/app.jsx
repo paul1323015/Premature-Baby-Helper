@@ -4185,8 +4185,8 @@
           ? [feedingTags, customDetail].filter(Boolean).join(' ')
           : customDetail;
         const feedingAmountInput = e.currentTarget.querySelector('input[name="feedingAmount"]');
-        const feedingAmountValue = feedingAmountInput ? feedingAmountInput.value : newLogAmount;
-        const amount = newLogType === 'feeding' && feedingAmountValue ? `${feedingAmountValue}ml` : null;
+        const normalizedAmount = String(feedingAmountInput?.value ?? newLogAmount ?? '').trim();
+        const amount = newLogType === 'feeding' && normalizedAmount !== '' ? `${normalizedAmount}ml` : null;
         const feedingMetadata = newLogType === 'feeding'
           ? { milkType, feedingMethod, feedingDetail: customDetail }
           : { milkType: '', feedingMethod: '', feedingDetail: '' };

@@ -4270,8 +4270,8 @@ function App() {
     const feedingTags = [feedingMethod, milkType].filter(Boolean).join(newLogMilkType === '自訂' || newLogFeedingMethod === '自訂' ? '、' : '');
     const detail = newLogType === 'feeding' ? [feedingTags, customDetail].filter(Boolean).join(' ') : customDetail;
     const feedingAmountInput = e.currentTarget.querySelector('input[name="feedingAmount"]');
-    const feedingAmountValue = feedingAmountInput ? feedingAmountInput.value : newLogAmount;
-    const amount = newLogType === 'feeding' && feedingAmountValue ? `${feedingAmountValue}ml` : null;
+    const normalizedAmount = String(feedingAmountInput?.value ?? newLogAmount ?? '').trim();
+    const amount = newLogType === 'feeding' && normalizedAmount !== '' ? `${normalizedAmount}ml` : null;
     const feedingMetadata = newLogType === 'feeding' ? {
       milkType,
       feedingMethod,
