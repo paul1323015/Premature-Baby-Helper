@@ -51,6 +51,9 @@ test('saves the visible feeding amount when the form state is stale', async ({ p
 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
     .toBe('60ml');
+  await page.reload();
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await expect(page.getByText('60ml', { exact: true })).toBeVisible();
 });
 
 test('keeps the visible feeding amount after blur and rerender before saving', async ({ page }) => {
