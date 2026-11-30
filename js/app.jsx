@@ -4184,7 +4184,9 @@
         const detail = newLogType === 'feeding'
           ? [feedingTags, customDetail].filter(Boolean).join(' ')
           : customDetail;
-        const amount = newLogType === 'feeding' && newLogAmount ? `${newLogAmount}ml` : null;
+        const feedingAmountInput = e.currentTarget.querySelector('input[name="feedingAmount"]');
+        const feedingAmountValue = feedingAmountInput ? feedingAmountInput.value : newLogAmount;
+        const amount = newLogType === 'feeding' && feedingAmountValue ? `${feedingAmountValue}ml` : null;
         const feedingMetadata = newLogType === 'feeding'
           ? { milkType, feedingMethod, feedingDetail: customDetail }
           : { milkType: '', feedingMethod: '', feedingDetail: '' };
@@ -6015,11 +6017,20 @@
                         type="number"
                         min="0"
                         required
+                        name="feedingAmount"
                         placeholder="例如：60"
                         value={newLogAmount}
+                        onFocus={(e) => {
+                          if (editingLogId !== null) e.target.select();
+                        }}
                         onChange={(e) => setNewLogAmount(e.target.value !== '' && Number(e.target.value) < 0 ? '0' : e.target.value)}
                         className="w-full p-2 border rounded-xl"
                       />
+                      {editingLogId !== null && (
+                        <p className="text-[10px] leading-relaxed text-slate-500 mt-1">
+                          點入欄位後會自動全選原數值，直接輸入新數字；儲存前請確認欄位內容。
+                        </p>
+                      )}
                     </div>
                   )}
 

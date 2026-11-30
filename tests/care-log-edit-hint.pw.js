@@ -1,0 +1,54 @@
+const { test, expect } = require('@playwright/test');
+
+test('shows the feeding amount editing hint only when editing a care log', async ({ page }) => {
+  const hint = '點入欄位後會自動全選原數值，直接輸入新數字；儲存前請確認欄位內容。';
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await expect(logModal.getByText(hint)).toHaveCount(0);
+  await logModal.getByPlaceholder('例如：60').fill('55');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  await page.getByTitle('編輯這筆照護紀錄').click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  await expect(logModal.getByText(hint)).toBeVisible();
+  const amount = logModal.getByPlaceholder('例如：60');
+  await amount.click();
+  await amount.pressSequentially('60');
+  await expect(amount).toHaveValue('60');
+  await logModal.getByRole('button', { name: '儲存修改' }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
+    .toBe('60ml');
+});
+
+test('saves the visible feeding amount when the form state is stale', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByPlaceholder('例如：60').fill('43');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  await page.getByTitle('編輯這筆照護紀錄').click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  const amount = logModal.getByPlaceholder('例如：60');
+  await amount.evaluate(input => {
+    input.value = '60';
+  });
+  await expect(amount).toHaveValue('60');
+  await logModal.getByRole('button', { name: '儲存修改' }).click();
+
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
+    .toBe('60ml');
+});

@@ -4269,7 +4269,9 @@ function App() {
     const feedingMethod = newLogFeedingMethod === '自訂' ? newLogCustomFeedingMethod.trim() : newLogFeedingMethod;
     const feedingTags = [feedingMethod, milkType].filter(Boolean).join(newLogMilkType === '自訂' || newLogFeedingMethod === '自訂' ? '、' : '');
     const detail = newLogType === 'feeding' ? [feedingTags, customDetail].filter(Boolean).join(' ') : customDetail;
-    const amount = newLogType === 'feeding' && newLogAmount ? `${newLogAmount}ml` : null;
+    const feedingAmountInput = e.currentTarget.querySelector('input[name="feedingAmount"]');
+    const feedingAmountValue = feedingAmountInput ? feedingAmountInput.value : newLogAmount;
+    const amount = newLogType === 'feeding' && feedingAmountValue ? `${feedingAmountValue}ml` : null;
     const feedingMetadata = newLogType === 'feeding' ? {
       milkType,
       feedingMethod,
@@ -5950,11 +5952,17 @@ function App() {
     type: "number",
     min: "0",
     required: true,
+    name: "feedingAmount",
     placeholder: "例如：60",
     value: newLogAmount,
+    onFocus: e => {
+      if (editingLogId !== null) e.target.select();
+    },
     onChange: e => setNewLogAmount(e.target.value !== '' && Number(e.target.value) < 0 ? '0' : e.target.value),
     className: "w-full p-2 border rounded-xl"
-  })), newLogType === 'solidFood' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+  }), editingLogId !== null && /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] leading-relaxed text-slate-500 mt-1"
+  }, "點入欄位後會自動全選原數值，直接輸入新數字；儲存前請確認欄位內容。")), newLogType === 'solidFood' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
   }, "食材名稱"), /*#__PURE__*/React.createElement("input", {
     required: true,
