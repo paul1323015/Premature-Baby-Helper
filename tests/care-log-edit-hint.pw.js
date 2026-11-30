@@ -52,3 +52,32 @@ test('saves the visible feeding amount when the form state is stale', async ({ p
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
     .toBe('60ml');
 });
+
+test('keeps the visible feeding amount after blur and rerender before saving', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByPlaceholder('例如：60').fill('46');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  await page.getByTitle('編輯這筆照護紀錄').click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  const amount = logModal.getByPlaceholder('例如：60');
+  await amount.focus();
+  await amount.evaluate(input => {
+    input.value = '60';
+    input.blur();
+  });
+  await logModal.getByRole('button', { name: '母乳' }).click();
+  await expect(amount).toHaveValue('60');
+  await logModal.getByRole('button', { name: '儲存修改' }).click();
+
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
+    .toBe('60ml');
+});

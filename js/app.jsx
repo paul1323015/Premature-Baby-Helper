@@ -6024,6 +6024,7 @@
                           if (editingLogId !== null) e.target.select();
                         }}
                         onChange={(e) => setNewLogAmount(e.target.value !== '' && Number(e.target.value) < 0 ? '0' : e.target.value)}
+                        onBlur={(e) => setNewLogAmount(e.target.value !== '' && Number(e.target.value) < 0 ? '0' : e.target.value)}
                         className="w-full p-2 border rounded-xl"
                       />
                       {editingLogId !== null && (
