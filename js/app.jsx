@@ -4192,11 +4192,13 @@
           : { milkType: '', feedingMethod: '', feedingDetail: '' };
 
         if (editingLogId !== null) {
-          setLogs(prevLogs => prevLogs.map(log => (
+          const updatedLogs = logs.map(log => (
             log.id === editingLogId
               ? { ...log, date: newLogDate, time: newLogTime, type: newLogType, detail, amount, notes: newLogNotes.trim(), ...feedingMetadata }
               : log
-          )));
+          ));
+          if (!safeSetStorageItem('sun_baby_logs_v1', JSON.stringify(updatedLogs))) return;
+          setLogs(updatedLogs);
           showToast('💾 已儲存照護紀錄修改！');
         } else {
           if (!ensureStorageCapacityForNewData()) return;

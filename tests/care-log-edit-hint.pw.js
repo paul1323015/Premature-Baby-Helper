@@ -47,13 +47,17 @@ test('saves the visible feeding amount when the form state is stale', async ({ p
     input.value = '60';
   });
   await expect(amount).toHaveValue('60');
-  await logModal.getByRole('button', { name: '儲存修改' }).click();
+  const savedImmediately = await logModal.locator('form').evaluate(form => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    return JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount;
+  });
+  expect(savedImmediately).toBe('60ml');
 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
     .toBe('60ml');
   await page.reload();
   await page.getByRole('button', { name: /照護日誌/ }).click();
-  await expect(page.getByText('60ml', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('60ml', { exact: true })).toBeVisible();
 });
 
 test('keeps the visible feeding amount after blur and rerender before saving', async ({ page }) => {

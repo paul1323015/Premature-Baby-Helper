@@ -4282,7 +4282,7 @@ function App() {
       feedingDetail: ''
     };
     if (editingLogId !== null) {
-      setLogs(prevLogs => prevLogs.map(log => log.id === editingLogId ? {
+      const updatedLogs = logs.map(log => log.id === editingLogId ? {
         ...log,
         date: newLogDate,
         time: newLogTime,
@@ -4291,7 +4291,9 @@ function App() {
         amount,
         notes: newLogNotes.trim(),
         ...feedingMetadata
-      } : log));
+      } : log);
+      if (!safeSetStorageItem('sun_baby_logs_v1', JSON.stringify(updatedLogs))) return;
+      setLogs(updatedLogs);
       showToast('💾 已儲存照護紀錄修改！');
     } else {
       if (!ensureStorageCapacityForNewData()) return;
