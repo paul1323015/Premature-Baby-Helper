@@ -7155,7 +7155,9 @@ function App() {
     }
   }, pdfExportDraft[key] ? pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁` : '待設定日期' : '未選取')), key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && /*#__PURE__*/React.createElement("p", {
     className: "ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800"
-  }, "目前圖表的", !showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線', "為隱藏，匯出 PDF 時也不會顯示。")))), /*#__PURE__*/React.createElement("label", {
+  }, "目前圖表的", !showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線', "為隱藏，匯出 PDF 時也不會顯示。")))), /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-slate-700"
+  }, "匯出設定"), /*#__PURE__*/React.createElement("label", {
     className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",

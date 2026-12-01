@@ -35,6 +35,7 @@ test('estimates selected PDF sections and total pages for the chosen date range'
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
+  await expect(modal.getByText('匯出設定', { exact: true })).toBeVisible();
   const careLogsOption = modal.locator('label').filter({ hasText: '照護日誌' });
   const pageEstimate = modal.getByRole('status');
   const estimatedPageCountOption = modal.getByRole('checkbox', { name: '顯示預估頁數' });

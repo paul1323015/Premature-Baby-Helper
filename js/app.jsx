@@ -7237,6 +7237,8 @@
                   ))}
                 </div>
 
+                <p className="font-bold text-slate-700">匯出設定</p>
+
                 <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
                   <input
                     type="checkbox"
