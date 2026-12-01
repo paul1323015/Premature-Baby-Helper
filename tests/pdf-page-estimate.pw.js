@@ -37,6 +37,11 @@ test('estimates selected PDF sections and total pages for the chosen date range'
   });
   const careLogsOption = modal.locator('label').filter({ hasText: '照護日誌' });
   const pageEstimate = modal.getByRole('status');
+  const estimatedPageCountOption = modal.getByRole('checkbox', { name: '顯示預估頁數' });
+  await expect(estimatedPageCountOption).not.toBeChecked();
+  await expect(pageEstimate).toHaveCount(0);
+  await expect(careLogsOption).not.toContainText('約 2 頁');
+  await estimatedPageCountOption.check();
   await expect(careLogsOption).toContainText('約 2 頁');
   await expect(pageEstimate).toContainText('預估總頁數：約 2 頁');
 
@@ -54,6 +59,10 @@ test('estimates selected PDF sections and total pages for the chosen date range'
   await careLogsOption.getByRole('checkbox').uncheck();
   await expect(careLogsOption).toContainText('未選取');
   await expect(pageEstimate).toContainText('預估總頁數：約 1 頁');
+  await modal.getByRole('button', { name: '儲存設定' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).showEstimatedPageCount
+  ))).toBe(true);
 });
 
 test('adds PDF page numbers only when the option is enabled', async ({ page }) => {
@@ -71,7 +80,7 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
     window.__originalPdfCreate = window.pdfMake.createPdf;
     window.pdfMake.createPdf = (definition) => {
       const footer = definition.footer;
-      window.__pdfFooterValues.push(typeof footer === 'function' ? footer(2, 5).text : null);
+      window.__pdfFooterValues.push(typeof footer === 'function' ? footer(2, 5) : null);
       return { download: (_filename, callback) => callback() };
     };
   });
@@ -82,8 +91,13 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
   await modal.getByRole('checkbox', { name: '顯示頁碼' }).check();
   await modal.getByRole('button', { name: '儲存設定' }).click();
   await page.getByTitle('依目前設定下載完整記錄 PDF').click();
-  await expect.poll(() => page.evaluate(() => window.__pdfFooterValues[1]))
-    .toBe('第 2 頁，共 5 頁');
+  await expect.poll(() => page.evaluate(() => ({
+    text: window.__pdfFooterValues[1]?.text,
+    alignment: window.__pdfFooterValues[1]?.alignment
+  }))).toEqual({
+    text: '第 2 頁，共 5 頁',
+    alignment: 'center'
+  });
 
   await page.evaluate(() => {
     window.pdfMake.createPdf = window.__originalPdfCreate;

@@ -1303,6 +1303,7 @@ function App() {
     encryptPdf: false,
     showExportTime: true,
     showPageNumbers: false,
+    showEstimatedPageCount: false,
     range: 'all',
     startDate: '',
     endDate: ''
@@ -2149,7 +2150,7 @@ function App() {
     if (hasOwn('pdfExportOptions')) {
       const options = backupData.pdfExportOptions;
       if (!isBackupRecord(options)) return false;
-      if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
+      if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers', 'showEstimatedPageCount'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
       if (Object.prototype.hasOwnProperty.call(options, 'range') && !['all', '7', '30', '90', 'custom'].includes(options.range)) return false;
       if (['startDate', 'endDate'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'string')) return false;
     }
@@ -3551,7 +3552,7 @@ function App() {
         ...(pdfExportOptions.showPageNumbers ? {
           footer: (currentPage, pageCount) => ({
             text: `第 ${currentPage} 頁，共 ${pageCount} 頁`,
-            alignment: 'right',
+            alignment: 'center',
             margin: [0, 10, 0, 0],
             fontSize: 10
           })
@@ -7147,22 +7148,14 @@ function App() {
     className: "accent-blue-600"
   }), /*#__PURE__*/React.createElement("span", {
     className: "font-bold text-slate-700"
-  }, label), /*#__PURE__*/React.createElement("span", {
+  }, label), pdfExportDraft.showEstimatedPageCount && /*#__PURE__*/React.createElement("span", {
     className: "shrink-0 text-[10px] text-slate-500",
     style: {
       marginLeft: 'auto'
     }
   }, pdfExportDraft[key] ? pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁` : '待設定日期' : '未選取')), key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && /*#__PURE__*/React.createElement("p", {
     className: "ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800"
-  }, "目前圖表的", !showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線', "為隱藏，匯出 PDF 時也不會顯示。")))), /*#__PURE__*/React.createElement("div", {
-    role: "status",
-    "aria-live": "polite",
-    className: "rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-amber-900 leading-relaxed"
-  }, /*#__PURE__*/React.createElement("p", {
-    className: "font-bold"
-  }, "預估總頁數：", pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.totalPages} 頁` : '設定有效日期範圍後顯示'), /*#__PURE__*/React.createElement("p", {
-    className: "text-[10px]"
-  }, "依目前勾選項目及資料量估算；區塊可能共用頁面，實際頁數會因文字換行與排版而異。")), /*#__PURE__*/React.createElement("label", {
+  }, "目前圖表的", !showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線', "為隱藏，匯出 PDF 時也不會顯示。")))), /*#__PURE__*/React.createElement("label", {
     className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",
@@ -7186,7 +7179,19 @@ function App() {
     className: "accent-blue-600"
   }), /*#__PURE__*/React.createElement("span", {
     className: "font-bold text-slate-700"
-  }, "顯示頁碼")), /*#__PURE__*/React.createElement("div", {
+  }, "顯示頁碼")), /*#__PURE__*/React.createElement("label", {
+    className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: pdfExportDraft.showEstimatedPageCount,
+    onChange: event => setPdfExportDraft(current => ({
+      ...current,
+      showEstimatedPageCount: event.target.checked
+    })),
+    className: "accent-blue-600"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-slate-700"
+  }, "顯示預估頁數")), /*#__PURE__*/React.createElement("div", {
     className: "space-y-1"
   }, /*#__PURE__*/React.createElement("label", {
     className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
@@ -7249,7 +7254,15 @@ function App() {
       endDate: event.target.value
     })),
     className: "w-full border border-slate-300 rounded-xl px-2 py-2"
-  })))), /*#__PURE__*/React.createElement("div", {
+  })))), pdfExportDraft.showEstimatedPageCount && /*#__PURE__*/React.createElement("div", {
+    role: "status",
+    "aria-live": "polite",
+    className: "rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-amber-900 leading-relaxed"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "font-bold"
+  }, "預估總頁數：", pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.totalPages} 頁` : '設定有效日期範圍後顯示'), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px]"
+  }, "依目前勾選項目及資料量估算；區塊可能共用頁面，實際頁數會因文字換行與排版而異。")), /*#__PURE__*/React.createElement("div", {
     className: "rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-amber-900 leading-relaxed"
   }, "PDF 可能包含寶寶健康與個人資料；請確認只匯出需要的項目，並妥善保管或刪除不再需要的檔案。"), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 gap-2 pt-1"
