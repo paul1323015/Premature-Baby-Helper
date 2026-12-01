@@ -147,8 +147,20 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
-  await notebookModal.getByPlaceholder('例如：下次回診請教醫師...').fill('瀏覽器測試筆記');
-  await notebookModal.getByPlaceholder('在此輸入筆記細節...').fill('記錄一項重要觀察');
+  const titleInput = notebookModal.getByPlaceholder('例如：下次回診請教醫師...');
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  await titleInput.focus();
+  await expect.poll(() => titleInput.evaluate(input => getComputedStyle(input).getPropertyValue('--tw-ring-color').trim()))
+    .toBe('#000000');
+  await titleInput.fill('瀏覽器測試筆記');
+  await contentInput.focus();
+  await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).getPropertyValue('--tw-ring-color').trim()))
+    .toBe('#000000');
+  await contentInput.fill('記錄一項重要觀察');
+  const searchInput = notebookModal.getByPlaceholder('搜尋筆記標題或內容...');
+  await searchInput.focus();
+  await expect.poll(() => searchInput.evaluate(input => getComputedStyle(input).borderColor))
+    .toBe('rgb(0, 0, 0)');
   await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(
     expect.arrayContaining([expect.objectContaining({

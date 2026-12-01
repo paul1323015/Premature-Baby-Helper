@@ -6560,6 +6560,9 @@ function App() {
       setIsCustomNoteCategory(value === '');
       setNoteCategory(value);
     },
+    style: {
+      '--tw-ring-color': '#000000'
+    },
     className: "w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
   }, availableNoteCategories.filter(category => category !== '未分類').map(category => /*#__PURE__*/React.createElement("option", {
     key: category,
@@ -6585,6 +6588,9 @@ function App() {
     onChange: e => setNoteCategory(e.target.value),
     placeholder: "請輸入分類名稱",
     "aria-label": "自訂標籤分類",
+    style: {
+      '--tw-ring-color': '#000000'
+    },
     className: "min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
   })))), /*#__PURE__*/React.createElement("div", {
     className: "w-full sm:w-2/3"
@@ -6600,6 +6606,9 @@ function App() {
     value: noteTitle,
     onFocus: () => setNoteVoiceTarget('title'),
     onChange: e => setNoteTitle(e.target.value),
+    style: {
+      '--tw-ring-color': '#000000'
+    },
     className: "w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
   }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "block text-[11px] font-bold text-slate-600 mb-1 flex justify-between"
@@ -6615,6 +6624,9 @@ function App() {
     value: noteContent,
     onFocus: () => setNoteVoiceTarget('content'),
     onChange: e => setNoteContent(e.target.value),
+    style: {
+      '--tw-ring-color': '#000000'
+    },
     className: "min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
   }), noteVoiceControls), noteVoiceField !== null && /*#__PURE__*/React.createElement("p", {
     role: "status",
@@ -6673,7 +6685,13 @@ function App() {
     ref: noteSearchInputRef,
     type: "search",
     value: noteSearchQuery,
-    onFocus: () => setNoteVoiceTarget('search'),
+    onFocus: e => {
+      setNoteVoiceTarget('search');
+      e.currentTarget.style.borderColor = '#000000';
+    },
+    onBlur: e => {
+      e.currentTarget.style.borderColor = '';
+    },
     onChange: e => setNoteSearchQuery(e.target.value),
     placeholder: "搜尋筆記標題或內容...",
     "aria-label": "搜尋筆記標題或內容",
@@ -6720,6 +6738,9 @@ function App() {
     },
     placeholder: "輸入新分類名稱",
     "aria-label": "新增分類名稱",
+    style: {
+      '--tw-ring-color': '#000000'
+    },
     className: "flex-1 min-w-0 p-2 text-xs border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
   }), /*#__PURE__*/React.createElement("button", {
     type: "button",
@@ -6735,6 +6756,9 @@ function App() {
     value: editedNoteCategory,
     onChange: e => setEditedNoteCategory(e.target.value),
     "aria-label": `編輯${category}分類`,
+    style: {
+      '--tw-ring-color': '#000000'
+    },
     className: "flex-1 min-w-0 p-1.5 text-xs border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400"
   }), /*#__PURE__*/React.createElement("button", {
     type: "button",
