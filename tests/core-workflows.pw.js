@@ -260,7 +260,7 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
-  const titleInput = notebookModal.getByPlaceholder('例如：下次回診請教醫師...');
+  const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
   await titleInput.click();
   await expect.poll(() => titleInput.evaluate(input => getComputedStyle(input).boxShadow))
@@ -313,7 +313,7 @@ test('confirms discarding an unsaved notebook draft when closing and clears it',
   let notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
-  const titleInput = notebookModal.getByPlaceholder('例如：下次回診請教醫師...');
+  const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
   await titleInput.fill('未儲存的草稿');
   await contentInput.fill('這段內容尚未保存');
@@ -335,10 +335,35 @@ test('confirms discarding an unsaved notebook draft when closing and clears it',
   notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
-  await expect(notebookModal.getByPlaceholder('例如：下次回診請教醫師...')).toHaveValue('');
+  await expect(notebookModal.getByPlaceholder('留白時會使用筆記內容第一行')).toHaveValue('');
   await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
   await expect(page.getByRole('alertdialog', { name: '筆記尚未儲存' })).toHaveCount(0);
+});
+
+test('allows an empty notebook title and uses the first content line as its display title', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect(page.getByText('⚠️ 請輸入標題或筆記內容！')).toBeVisible();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual([]);
+
+  await contentInput.fill('\n寶寶今天狀況穩定，吃奶量也有進步\n持續觀察');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual([
+    expect.objectContaining({
+      title: '',
+      content: '寶寶今天狀況穩定，吃奶量也有進步\n持續觀察'
+    })
+  ]);
+  await expect(notebookModal.getByRole('heading', { name: '寶寶今天狀況穩定，吃奶量也有進步' })).toBeVisible();
+  await expect(titleInput).toHaveValue('');
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 });
 
 test('exports a readable PDF report from the browser', async ({ page }) => {

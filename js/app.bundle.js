@@ -2903,8 +2903,8 @@ function App() {
   const handleSaveNote = e => {
     stopNoteVoiceInput(true);
     e.preventDefault();
-    if (!noteTitle.trim()) {
-      showToast('⚠️ 請輸入筆記標題！');
+    if (!noteTitle.trim() && !noteContent.trim()) {
+      showToast('⚠️ 請輸入標題或筆記內容！');
       return;
     }
     const category = noteCategory.trim();
@@ -2950,6 +2950,7 @@ function App() {
     }
     if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
   };
+  const getNoteDisplayTitle = note => note.title?.trim() || note.content?.split(/\r?\n/).map(line => line.trim()).find(Boolean)?.slice(0, 30) || '未命名筆記';
   const handleStartEditNote = note => {
     stopNoteVoiceInput(true);
     setEditingNoteId(note.id);
@@ -4204,7 +4205,7 @@ function App() {
                   margin: [9, 8, 9, 8],
                   stack: [{
                     text: [{
-                      text: `【${note.category}】${note.title} `,
+                      text: `【${note.category}】${getNoteDisplayTitle(note)} `,
                       bold: true
                     }, {
                       text: `(${note.createdAt})`,
@@ -7091,13 +7092,13 @@ function App() {
     className: "w-full sm:w-2/3"
   }, /*#__PURE__*/React.createElement("label", {
     className: "block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between"
-  }, /*#__PURE__*/React.createElement("span", null, "標題 (最多 30 字)"), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement("span", null, "標題（選填，最多 30 字）"), /*#__PURE__*/React.createElement("span", {
     className: "text-[10px] text-slate-400"
   }, noteTitle.length, "/30")), /*#__PURE__*/React.createElement("input", {
     ref: noteTitleInputRef,
     type: "text",
     maxLength: 30,
-    placeholder: "例如：下次回診請教醫師...",
+    placeholder: "留白時會使用筆記內容第一行",
     value: noteTitle,
     onFocus: () => setNoteVoiceTarget('title'),
     onChange: e => setNoteTitle(e.target.value),
@@ -7312,7 +7313,7 @@ function App() {
     className: "w-3.5 h-3.5"
   })))), /*#__PURE__*/React.createElement("h4", {
     className: "font-bold text-xs text-slate-800"
-  }, note.title), note.content && /*#__PURE__*/React.createElement("p", {
+  }, getNoteDisplayTitle(note)), note.content && /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-slate-600 whitespace-pre-wrap leading-relaxed bg-slate-50 p-2 rounded-lg border border-slate-100"
   }, note.content))))))), showNoteDiscardDialog && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[60]"

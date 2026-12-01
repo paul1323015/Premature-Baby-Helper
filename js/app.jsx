@@ -2951,8 +2951,8 @@
         stopNoteVoiceInput(true);
         e.preventDefault();
 
-        if (!noteTitle.trim()) {
-          showToast('⚠️ 請輸入筆記標題！');
+        if (!noteTitle.trim() && !noteContent.trim()) {
+          showToast('⚠️ 請輸入標題或筆記內容！');
           return;
         }
 
@@ -3003,6 +3003,12 @@
         }
         if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
       };
+
+      const getNoteDisplayTitle = note => (
+        note.title?.trim()
+        || note.content?.split(/\r?\n/).map(line => line.trim()).find(Boolean)?.slice(0, 30)
+        || '未命名筆記'
+      );
 
       const handleStartEditNote = (note) => {
         stopNoteVoiceInput(true);
@@ -4208,7 +4214,7 @@
                                 stack: [
                                   {
                                     text: [
-                                      { text: `【${note.category}】${note.title} `, bold: true },
+                                      { text: `【${note.category}】${getNoteDisplayTitle(note)} `, bold: true },
                                       { text: `(${note.createdAt})`, style: 'muted' }
                                     ],
                                     style: 'noteTitle'
@@ -7146,14 +7152,14 @@
                       </div>
                       <div className="w-full sm:w-2/3">
                         <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
-                          <span>標題 (最多 30 字)</span>
+                          <span>標題（選填，最多 30 字）</span>
                           <span className="text-[10px] text-slate-400">{noteTitle.length}/30</span>
                         </label>
                         <input
                           ref={noteTitleInputRef}
                           type="text"
                           maxLength={30}
-                          placeholder="例如：下次回診請教醫師..."
+                          placeholder="留白時會使用筆記內容第一行"
                           value={noteTitle}
                           onFocus={() => setNoteVoiceTarget('title')}
                           onChange={(e) => setNoteTitle(e.target.value)}
@@ -7408,7 +7414,7 @@
                               </button>
                             </div>
                           </div>
-                          <h4 className="font-bold text-xs text-slate-800">{note.title}</h4>
+                          <h4 className="font-bold text-xs text-slate-800">{getNoteDisplayTitle(note)}</h4>
                           {note.content && (
                             <p className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed bg-slate-50 p-2 rounded-lg border border-slate-100">
                               {note.content}
