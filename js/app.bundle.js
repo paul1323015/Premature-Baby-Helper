@@ -3088,7 +3088,7 @@ function App() {
     showToast(`🌱 已載入 ${missingDefaults.length} 項預設發展里程碑`);
   };
   const handleResetData = () => {
-    const confirmed = window.confirm("警告：此操作將清除所有資料！資料刪除後無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續清空所有資料嗎？");
+    const confirmed = window.confirm("警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？");
     if (!confirmed) return;
     clearAppStorageData();
     setBabyInfo({
@@ -3131,7 +3131,7 @@ function App() {
     setShowEditProfileModal(false);
     setShowDataMgmtModal(false);
     setShowStorageManagerModal(false);
-    showToast('🧹 已清除應用程式所有資料');
+    showToast('🧹 已清除應用程式所有資料並還原預設設定');
   };
   const handleClearLogs = () => {
     const confirmed = window.confirm('⚠️ 此操作將清除所有照護日誌（餵奶、尿布等紀錄）。確定要繼續嗎？');
@@ -7115,7 +7115,7 @@ function App() {
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "trash",
     className: "w-3.5 h-3.5"
-  }), "清除應用程式所有資料"))))), showPdfSettingsModal && /*#__PURE__*/React.createElement("div", {
+  }), "清除所有資料並還原預設設定"))))), showPdfSettingsModal && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 bg-black/40 backdrop-blur-sm flex items-start sm:items-center justify-center overflow-y-auto p-4 z-[60]"
   }, /*#__PURE__*/React.createElement("div", {
     className: "w-full max-w-md my-2 sm:my-0 p-5 rounded-2xl border shadow-xl bg-white space-y-4 max-h-[calc(100vh-2rem)] overflow-y-auto text-xs"

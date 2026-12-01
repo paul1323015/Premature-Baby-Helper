@@ -3103,7 +3103,7 @@
 
       const handleResetData = () => {
         const confirmed = window.confirm(
-          "警告：此操作將清除所有資料！資料刪除後無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續清空所有資料嗎？"
+          "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？"
         );
         if (!confirmed) return;
 
@@ -3149,7 +3149,7 @@
         setShowEditProfileModal(false);
         setShowDataMgmtModal(false);
         setShowStorageManagerModal(false);
-        showToast('🧹 已清除應用程式所有資料');
+        showToast('🧹 已清除應用程式所有資料並還原預設設定');
       };
 
       const handleClearLogs = () => {
@@ -7177,7 +7177,7 @@
                       className="w-full py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl font-bold flex items-center justify-center gap-1 transition-colors"
                     >
                       <Icon name="trash" className="w-3.5 h-3.5" />
-                      清除應用程式所有資料
+                      清除所有資料並還原預設設定
                     </button>
                   </div>
                 </div>

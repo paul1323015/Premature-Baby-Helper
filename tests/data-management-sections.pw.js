@@ -24,3 +24,18 @@ test('separates data clearing from resetting default settings', async ({ page })
     Boolean(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
   ), await resetButton.elementHandle())).toBe(true);
 });
+
+test('confirms clearing all data and restoring default settings', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟資料管理').click();
+
+  let confirmationMessage = '';
+  page.once('dialog', async (dialog) => {
+    confirmationMessage = dialog.message();
+    await dialog.accept();
+  });
+  await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
+
+  expect(confirmationMessage).toContain('清除所有應用程式資料並還原預設設定');
+  await expect(page.getByText('已清除應用程式所有資料並還原預設設定')).toBeVisible();
+});
