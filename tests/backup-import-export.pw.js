@@ -66,7 +66,16 @@ test('imports a backup, persists its records, and retains them after reload', as
     milestones: [],
     notes: [],
     noteCategories: ['回診提問'],
-    pdfExportOptions: {},
+    pdfExportOptions: {
+      careLogTypes: {
+        feeding: false,
+        diaper: true,
+        solidFood: false,
+        vaccination: false,
+        temperature: false,
+        other: false
+      }
+    },
     growthChartOptions: {},
     themeMode: 'light'
   };
@@ -93,6 +102,16 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1'))[0].id
   ))).toBe('vaccination-test');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
+  ))).toEqual({
+    feeding: false,
+    diaper: true,
+    solidFood: false,
+    vaccination: false,
+    temperature: false,
+    other: false
+  });
 
   await page.reload();
   await expect(page.getByTitle('開啟備份與還原')).toBeVisible();

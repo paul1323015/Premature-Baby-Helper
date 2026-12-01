@@ -66,6 +66,121 @@ test('estimates selected PDF sections and total pages for the chosen date range'
   ))).toBe(true);
 });
 
+test('filters care log types in the estimate and exported PDF', async ({ page }) => {
+  const logs = [
+    ...Array.from({ length: 30 }, (_, index) => ({
+      id: `feeding-${index}`,
+      date: '2026-11-10',
+      time: '12:00',
+      type: 'feeding',
+      detail: '配方奶',
+      amount: '46ml',
+      notes: ''
+    })),
+    ...Array.from({ length: 30 }, (_, index) => ({
+      id: `diaper-${index}`,
+      date: '2026-11-10',
+      time: '12:00',
+      type: 'diaper',
+      detail: '濕尿布',
+      amount: '',
+      notes: ''
+    })),
+    ...Array.from({ length: 30 }, (_, index) => ({
+      id: `temperature-${index}`,
+      date: '2026-11-10',
+      time: '12:00',
+      type: 'temperature',
+      temperatureC: '36.8',
+      notes: '體溫測試備註'
+    }))
+  ];
+  await page.addInitScript((initialLogs) => {
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify(initialLogs));
+    localStorage.setItem('sun_baby_pdf_export_options_v1', JSON.stringify({
+      profile: false,
+      growthRecords: false,
+      growthChart: false,
+      milestones: false,
+      todayMilkProgress: false,
+      careReminders: false,
+      careLogs: true,
+      doctor: false,
+      notes: false,
+      encryptPdf: false,
+      showExportTime: false,
+      showEstimatedPageCount: true,
+      range: 'all',
+      startDate: '',
+      endDate: ''
+    }));
+  }, logs);
+
+  await page.goto('/');
+  await page.getByTitle('匯出 PDF 設定').click();
+  const modal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '匯出 PDF 設定' })
+  });
+  const pageEstimate = modal.getByRole('status');
+  const careLogsOption = modal.getByRole('checkbox', { name: '照護日誌' });
+  const diaperOption = modal.getByRole('checkbox', { name: '尿布' });
+  const feedingOption = modal.getByRole('checkbox', { name: '餵奶' });
+  const temperatureOption = modal.getByRole('checkbox', { name: '體溫' });
+  await expect(careLogsOption).toBeChecked();
+  await expect(modal.getByRole('button', { name: '展開照護日誌類型' })).toBeVisible();
+  await expect(feedingOption).toHaveCount(0);
+  await modal.getByRole('button', { name: '展開照護日誌類型' }).click();
+  await expect(feedingOption).toBeChecked();
+  await expect(diaperOption).toBeChecked();
+  await expect(temperatureOption).toBeChecked();
+  const estimateBeforeFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
+
+  await diaperOption.uncheck();
+  await temperatureOption.uncheck();
+  const estimateAfterFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
+  expect(estimateAfterFilter).toBeLessThan(estimateBeforeFilter);
+  await modal.getByRole('button', { name: '收合照護日誌類型' }).click();
+  await expect(feedingOption).toHaveCount(0);
+  await expect(careLogsOption).toBeChecked();
+  await modal.getByRole('button', { name: '儲存設定' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
+  ))).toMatchObject({ feeding: true, diaper: false, temperature: false });
+
+  await page.evaluate(() => {
+    window.__exportedCareLogTypes = [];
+    window.__exportedCareLogAmounts = [];
+    window.__originalPdfCreate = window.pdfMake.createPdf;
+    window.pdfMake.createPdf = (definition) => {
+      const section = definition.content.find(item => (
+        Array.isArray(item.stack) && item.stack[0]?.text === '照護日誌'
+      ));
+      const table = section.stack.find(item => item.table);
+      window.__exportedCareLogTypes = table.table.body.slice(1).map(row => row[2].text);
+      window.__exportedCareLogAmounts = table.table.body.slice(1).map(row => row[4].text);
+      return { download: (_filename, callback) => callback() };
+    };
+  });
+  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogTypes.length)).toBe(30);
+  await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogTypes)]))
+    .toEqual(['餵奶']);
+
+  await page.getByTitle('匯出 PDF 設定').click();
+  const updatedModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '匯出 PDF 設定' })
+  });
+  await updatedModal.getByRole('button', { name: '展開照護日誌類型' }).click();
+  await updatedModal.getByRole('checkbox', { name: '餵奶' }).uncheck();
+  await updatedModal.getByRole('checkbox', { name: '體溫' }).check();
+  await updatedModal.getByRole('button', { name: '儲存設定' }).click();
+  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogTypes)]))
+    .toEqual(['體溫']);
+  await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogAmounts)]))
+    .toEqual(['36.8°C']);
+});
+
 test('adds PDF page numbers only when the option is enabled', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('匯出 PDF 設定').click();

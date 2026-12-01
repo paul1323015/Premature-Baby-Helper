@@ -1104,6 +1104,7 @@
       const firstThemeMenuItemRef = React.useRef(null);
       const [isExporting, setIsExporting] = React.useState(false);
       const [showPdfSettingsModal, setShowPdfSettingsModal] = React.useState(false);
+      const [isPdfCareLogTypesExpanded, setIsPdfCareLogTypesExpanded] = React.useState(false);
       const [showPdfPasswordModal, setShowPdfPasswordModal] = React.useState(false);
       const [pdfPassword, setPdfPassword] = React.useState('');
       const [pdfPasswordConfirm, setPdfPasswordConfirm] = React.useState('');
@@ -1118,6 +1119,14 @@
         todayMilkProgress: true,
         careReminders: true,
         careLogs: true,
+        careLogTypes: {
+          feeding: true,
+          diaper: true,
+          solidFood: true,
+          vaccination: true,
+          temperature: true,
+          other: true
+        },
         doctor: true,
         notes: true,
         encryptPdf: false,
@@ -1133,6 +1142,19 @@
           ...DEFAULT_PDF_EXPORT_OPTIONS,
           ...Object.fromEntries(Object.entries(options)
             .filter(([key]) => Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS, key)))
+        };
+        const savedCareLogTypes = options.careLogTypes
+          && typeof options.careLogTypes === 'object'
+          && !Array.isArray(options.careLogTypes)
+          ? options.careLogTypes
+          : {};
+        normalized.careLogTypes = {
+          ...DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes,
+          ...Object.fromEntries(Object.entries(savedCareLogTypes)
+            .filter(([key, value]) => (
+              Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key)
+              && typeof value === 'boolean'
+            )))
         };
         if (typeof options.growth === 'boolean') {
           if (!Object.prototype.hasOwnProperty.call(options, 'growthRecords')) normalized.growthRecords = options.growth;
@@ -1331,10 +1353,27 @@
       const [careLogStartDate, setCareLogStartDate] = React.useState('');
       const [careLogEndDate, setCareLogEndDate] = React.useState('');
       const [careLogCategory, setCareLogCategory] = React.useState('all');
-      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗' };
-      const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉' };
+      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫', other: '其他' };
+      const pdfCareLogTypeOptions = [
+        { key: 'feeding', label: '餵奶' },
+        { key: 'diaper', label: '尿布' },
+        { key: 'solidFood', label: '副食品' },
+        { key: 'vaccination', label: '疫苗' },
+        { key: 'temperature', label: '體溫' },
+        { key: 'other', label: '其他' }
+      ];
+      const getPdfCareLogType = log => (
+        Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, log.type)
+          ? log.type
+          : 'other'
+      );
+      const filterPdfCareLogs = (records, options) => records.filter(log => (
+        options.careLogTypes[getPdfCareLogType(log)]
+      ));
+      const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉', temperature: '🌡️' };
       const formatCareLogDetail = log => {
         const detail = log.detail || '';
+        if (log.type === 'temperature') return '';
         if (log.type === 'solidFood' || log.type === 'vaccination') {
           return detail.replace(/^(?:🥣|💉)\s*/, '') || '—';
         }
@@ -1486,6 +1525,9 @@
         return doseUnit ? `${dose} ${doseUnit}` : dose;
       };
       const formatCareLogAmount = log => {
+        if (log.type === 'temperature' && log.temperatureC !== undefined && log.temperatureC !== null && log.temperatureC !== '') {
+          return `${log.temperatureC}°C`;
+        }
         const solidFoodRecord = getSolidFoodRecordForLog(log);
         const vaccinationRecord = getVaccinationRecordForLog(log);
         if (vaccinationRecord && Object.prototype.hasOwnProperty.call(vaccinationRecord, 'dose')) {
@@ -2020,6 +2062,12 @@
           if (!isBackupRecord(options)) return false;
           if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers', 'showEstimatedPageCount']
             .some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
+          if (Object.prototype.hasOwnProperty.call(options, 'careLogTypes')
+            && (!isBackupRecord(options.careLogTypes)
+              || Object.entries(options.careLogTypes).some(([key, value]) => (
+                !Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key)
+                || typeof value !== 'boolean'
+              )))) return false;
           if (Object.prototype.hasOwnProperty.call(options, 'range')
             && !['all', '7', '30', '90', 'custom'].includes(options.range)) return false;
           if (['startDate', 'endDate']
@@ -3393,7 +3441,7 @@
         if (!dateRange.isValid) return { isValidRange: false, pagesBySection: {}, totalPages: null };
 
         const pdfGrowthHistory = growthHistory.filter(dateRange.includesRecord);
-        const pdfLogs = logs.filter(dateRange.includesRecord);
+        const pdfLogs = filterPdfCareLogs(logs.filter(dateRange.includesRecord), options);
         const pdfDoctorNotes = doctorNotes.filter(dateRange.includesRecord);
         const pdfNotes = notes.filter(dateRange.includesRecord);
         const estimateTextHeight = (value, charsPerLine, lineHeight = 13) => (
@@ -3519,7 +3567,7 @@
 
           const pdfRecordRange = getPdfRecordRange(pdfExportOptions);
           const pdfGrowthHistory = growthHistory.filter(pdfRecordRange.includesRecord);
-          const pdfLogs = logs.filter(pdfRecordRange.includesRecord);
+          const pdfLogs = filterPdfCareLogs(logs.filter(pdfRecordRange.includesRecord), pdfExportOptions);
           const pdfDoctorNotes = doctorNotes.filter(pdfRecordRange.includesRecord);
           const pdfNotes = notes.filter(pdfRecordRange.includesRecord);
           const pdfCareReminders = [...careReminders]
@@ -3907,7 +3955,13 @@
                 stack: [
                       { text: '照護日誌', style: 'sectionTitle' },
                   pdfLogs.length === 0
-                    ? { text: '尚無照護日誌', style: 'emptyState', margin: [0, 0, 0, 10] }
+                    ? {
+                        text: pdfCareLogTypeOptions.some(({ key }) => pdfExportOptions.careLogTypes[key])
+                          ? '尚無照護日誌'
+                          : '未選取任何照護日誌類型',
+                        style: 'emptyState',
+                        margin: [0, 0, 0, 10]
+                      }
                     : {
                         table: {
                           headerRows: 1,
@@ -4080,6 +4134,7 @@
       const [newLogFeedingMethod, setNewLogFeedingMethod] = React.useState('');
       const [newLogCustomFeedingMethod, setNewLogCustomFeedingMethod] = React.useState('');
       const [newLogAmount, setNewLogAmount] = React.useState('');
+      const [newLogTemperature, setNewLogTemperature] = React.useState('');
       const [showVaccinationModal, setShowVaccinationModal] = React.useState(false);
       const [showSolidFoodModal, setShowSolidFoodModal] = React.useState(false);
       const [vaccinationForm, setVaccinationForm] = React.useState({
@@ -4312,16 +4367,34 @@
         const feedingAmountInput = e.currentTarget.querySelector('input[name="feedingAmount"]');
         const normalizedAmount = String(feedingAmountInput?.value ?? newLogAmount ?? '').trim();
         const amount = newLogType === 'feeding' && normalizedAmount !== '' ? `${normalizedAmount}ml` : null;
+        const temperatureInput = e.currentTarget.querySelector('input[name="temperatureC"]');
+        const normalizedTemperature = String(temperatureInput?.value ?? newLogTemperature ?? '').trim();
+        if (newLogType === 'temperature'
+          && (!normalizedTemperature || !Number.isFinite(Number(normalizedTemperature)) || Number(normalizedTemperature) < 0)) {
+          showToast('⚠️ 請輸入有效的體溫數值。');
+          return;
+        }
         const feedingMetadata = newLogType === 'feeding'
           ? { milkType, feedingMethod, feedingDetail: customDetail }
           : { milkType: '', feedingMethod: '', feedingDetail: '' };
 
         if (editingLogId !== null) {
-          const updatedLogs = logs.map(log => (
-            log.id === editingLogId
-              ? { ...log, date: newLogDate, time: newLogTime, type: newLogType, detail, amount, notes: newLogNotes.trim(), ...feedingMetadata }
-              : log
-          ));
+          const updatedLogs = logs.map(log => {
+            if (log.id !== editingLogId) return log;
+            const updatedLog = {
+              ...log,
+              date: newLogDate,
+              time: newLogTime,
+              type: newLogType,
+              detail,
+              amount,
+              notes: newLogNotes.trim(),
+              ...feedingMetadata
+            };
+            if (newLogType === 'temperature') updatedLog.temperatureC = normalizedTemperature;
+            else delete updatedLog.temperatureC;
+            return updatedLog;
+          });
           if (!safeSetStorageItem('sun_baby_logs_v1', JSON.stringify(updatedLogs))) return;
           setLogs(updatedLogs);
           showToast('💾 已儲存照護紀錄修改！');
@@ -4335,7 +4408,8 @@
             detail,
             amount,
             notes: newLogNotes.trim(),
-            ...feedingMetadata
+            ...feedingMetadata,
+            ...(newLogType === 'temperature' ? { temperatureC: normalizedTemperature } : {})
           }, ...prevLogs]);
           showToast('🍼 已新增今日快照紀錄！');
         }
@@ -4349,6 +4423,7 @@
         setNewLogFeedingMethod('');
         setNewLogCustomFeedingMethod('');
         setNewLogAmount('');
+        setNewLogTemperature('');
       };
 
       const handleAddCareReminder = (e) => {
@@ -4504,6 +4579,7 @@
           setNewLogCustomFeedingMethod('');
         }
         setNewLogAmount(log.amount ? String(log.amount).replace(/ml$/i, '') : '');
+        setNewLogTemperature(log.type === 'temperature' ? String(log.temperatureC ?? '') : '');
         if (log.type === 'vaccination') {
           const record = vaccinationLogs.find(item => (
             item.id === log.sourceId
@@ -4552,6 +4628,7 @@
         setNewLogFeedingMethod('');
         setNewLogCustomFeedingMethod('');
         setNewLogAmount('');
+        setNewLogTemperature('');
       };
 
       const handleSaveVaccinationLog = (e) => {
@@ -5328,6 +5405,7 @@
                       setNewLogFeedingMethod('');
                       setNewLogCustomFeedingMethod('');
                       setNewLogAmount('');
+                      setNewLogTemperature('');
                       setShowAddLogModal(true);
                     }}
                     className="px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm"
@@ -6054,18 +6132,18 @@
                   </button>
                 </div>
                 <form onSubmit={handleAddLog} className="space-y-3 text-xs">
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setNewLogType('feeding')}
-                      className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'feeding' ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600'}`}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'feeding' ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600'}`}
                     >
                       🍼 餵奶
                     </button>
                     <button
                       type="button"
                       onClick={() => setNewLogType('diaper')}
-                      className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'diaper' ? 'bg-blue-500 text-white border-blue-500' : 'bg-slate-50 text-slate-600'}`}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'diaper' ? 'bg-blue-500 text-white border-blue-500' : 'bg-slate-50 text-slate-600'}`}
                     >
                       👶 尿布
                     </button>
@@ -6075,7 +6153,7 @@
                         setNewLogType('solidFood');
                         setSolidFoodForm(prev => ({ ...prev, date: newLogDate }));
                       }}
-                      className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'solidFood' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-slate-50 text-slate-600'}`}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'solidFood' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-slate-50 text-slate-600'}`}
                     >
                       🥣 副食品
                     </button>
@@ -6085,9 +6163,16 @@
                         setNewLogType('vaccination');
                         setVaccinationForm(prev => ({ ...prev, date: newLogDate }));
                       }}
-                      className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'vaccination' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'vaccination' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`}
                     >
                       💉 疫苗
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewLogType('temperature')}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'temperature' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`}
+                    >
+                      🌡️ 體溫
                     </button>
                   </div>
 
@@ -6160,6 +6245,36 @@
                         </p>
                       )}
                     </div>
+                  )}
+
+                  {newLogType === 'temperature' && (
+                    <>
+                      <div>
+                        <label className="font-bold block mb-1">體溫 (°C)</label>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.1"
+                          required
+                          name="temperatureC"
+                          placeholder="例如：36.8"
+                          value={newLogTemperature}
+                          onChange={(event) => setNewLogTemperature(event.target.value)}
+                          className="w-full p-2 border rounded-xl"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">備註（選填）</label>
+                        <textarea
+                          rows={3}
+                          placeholder="輸入其他備註"
+                          value={newLogNotes}
+                          onChange={(event) => setNewLogNotes(event.target.value)}
+                          className="w-full p-2 border rounded-xl resize-y"
+                        />
+                      </div>
+                    </>
                   )}
 
                   {newLogType === 'solidFood' && (
@@ -7212,24 +7327,61 @@
                     ['notes', '筆記本']
                   ].map(([key, label]) => (
                     <div key={key} className="space-y-1">
-                      <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
-                        <input
-                          type="checkbox"
-                          checked={pdfExportDraft[key]}
-                          onChange={(event) => setPdfExportDraft((current) => ({ ...current, [key]: event.target.checked }))}
-                          className="accent-blue-600"
-                        />
-                        <span className="font-bold text-slate-700">{label}</span>
-                        {pdfExportDraft.showEstimatedPageCount && (
-                          <span className="shrink-0 text-[10px] text-slate-500" style={{ marginLeft: 'auto' }}>
-                            {pdfExportDraft[key]
-                              ? pdfPageEstimate.isValidRange
-                                ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁`
-                                : '待設定日期'
-                              : '未選取'}
-                          </span>
+                      <div className={key === 'careLogs' && pdfExportDraft.careLogs ? 'flex items-center gap-2' : undefined}>
+                        <label
+                          className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
+                          style={key === 'careLogs' && pdfExportDraft.careLogs ? { flex: 1 } : undefined}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={pdfExportDraft[key]}
+                            onChange={(event) => setPdfExportDraft((current) => ({ ...current, [key]: event.target.checked }))}
+                            className="accent-blue-600"
+                          />
+                          <span className="font-bold text-slate-700">{label}</span>
+                          {pdfExportDraft.showEstimatedPageCount && (
+                            <span className="shrink-0 text-[10px] text-slate-500" style={{ marginLeft: 'auto' }}>
+                              {pdfExportDraft[key]
+                                ? pdfPageEstimate.isValidRange
+                                  ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁`
+                                  : '待設定日期'
+                                : '未選取'}
+                            </span>
+                          )}
+                        </label>
+                        {key === 'careLogs' && pdfExportDraft.careLogs && (
+                          <button
+                            type="button"
+                            aria-expanded={isPdfCareLogTypesExpanded}
+                            aria-label={`${isPdfCareLogTypesExpanded ? '收合' : '展開'}照護日誌類型`}
+                            onClick={() => setIsPdfCareLogTypesExpanded((expanded) => !expanded)}
+                            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 shrink-0"
+                          >
+                            {isPdfCareLogTypesExpanded ? '收合' : '展開'}
+                          </button>
                         )}
-                      </label>
+                      </div>
+                      {key === 'careLogs' && pdfExportDraft.careLogs && isPdfCareLogTypesExpanded && (
+                        <div className="space-y-1" style={{ marginLeft: '1.75rem' }}>
+                          {pdfCareLogTypeOptions.map(({ key: typeKey, label: typeLabel }) => (
+                            <label key={typeKey} className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={pdfExportDraft.careLogTypes[typeKey]}
+                                onChange={(event) => setPdfExportDraft((current) => ({
+                                  ...current,
+                                  careLogTypes: {
+                                    ...current.careLogTypes,
+                                    [typeKey]: event.target.checked
+                                  }
+                                }))}
+                                className="accent-blue-600"
+                              />
+                              <span className="text-slate-600">{typeLabel}</span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
                       {key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && (
                         <p className="ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
                           目前圖表的{!showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線'}為隱藏，匯出 PDF 時也不會顯示。

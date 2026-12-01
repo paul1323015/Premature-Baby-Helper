@@ -1284,6 +1284,7 @@ function App() {
   const firstThemeMenuItemRef = React.useRef(null);
   const [isExporting, setIsExporting] = React.useState(false);
   const [showPdfSettingsModal, setShowPdfSettingsModal] = React.useState(false);
+  const [isPdfCareLogTypesExpanded, setIsPdfCareLogTypesExpanded] = React.useState(false);
   const [showPdfPasswordModal, setShowPdfPasswordModal] = React.useState(false);
   const [pdfPassword, setPdfPassword] = React.useState('');
   const [pdfPasswordConfirm, setPdfPasswordConfirm] = React.useState('');
@@ -1298,6 +1299,14 @@ function App() {
     todayMilkProgress: true,
     careReminders: true,
     careLogs: true,
+    careLogTypes: {
+      feeding: true,
+      diaper: true,
+      solidFood: true,
+      vaccination: true,
+      temperature: true,
+      other: true
+    },
     doctor: true,
     notes: true,
     encryptPdf: false,
@@ -1312,6 +1321,11 @@ function App() {
     const normalized = {
       ...DEFAULT_PDF_EXPORT_OPTIONS,
       ...Object.fromEntries(Object.entries(options).filter(([key]) => Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS, key)))
+    };
+    const savedCareLogTypes = options.careLogTypes && typeof options.careLogTypes === 'object' && !Array.isArray(options.careLogTypes) ? options.careLogTypes : {};
+    normalized.careLogTypes = {
+      ...DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes,
+      ...Object.fromEntries(Object.entries(savedCareLogTypes).filter(([key, value]) => Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key) && typeof value === 'boolean'))
     };
     if (typeof options.growth === 'boolean') {
       if (!Object.prototype.hasOwnProperty.call(options, 'growthRecords')) normalized.growthRecords = options.growth;
@@ -1532,16 +1546,41 @@ function App() {
     feeding: '餵奶',
     diaper: '尿布',
     solidFood: '副食品',
-    vaccination: '疫苗'
+    vaccination: '疫苗',
+    temperature: '體溫',
+    other: '其他'
   };
+  const pdfCareLogTypeOptions = [{
+    key: 'feeding',
+    label: '餵奶'
+  }, {
+    key: 'diaper',
+    label: '尿布'
+  }, {
+    key: 'solidFood',
+    label: '副食品'
+  }, {
+    key: 'vaccination',
+    label: '疫苗'
+  }, {
+    key: 'temperature',
+    label: '體溫'
+  }, {
+    key: 'other',
+    label: '其他'
+  }];
+  const getPdfCareLogType = log => Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, log.type) ? log.type : 'other';
+  const filterPdfCareLogs = (records, options) => records.filter(log => options.careLogTypes[getPdfCareLogType(log)]);
   const careLogTypeIcons = {
     feeding: '🍼',
     diaper: '👶',
     solidFood: '🥣',
-    vaccination: '💉'
+    vaccination: '💉',
+    temperature: '🌡️'
   };
   const formatCareLogDetail = log => {
     const detail = log.detail || '';
+    if (log.type === 'temperature') return '';
     if (log.type === 'solidFood' || log.type === 'vaccination') {
       return detail.replace(/^(?:🥣|💉)\s*/, '') || '—';
     }
@@ -1680,6 +1719,9 @@ function App() {
     return doseUnit ? `${dose} ${doseUnit}` : dose;
   };
   const formatCareLogAmount = log => {
+    if (log.type === 'temperature' && log.temperatureC !== undefined && log.temperatureC !== null && log.temperatureC !== '') {
+      return `${log.temperatureC}°C`;
+    }
     const solidFoodRecord = getSolidFoodRecordForLog(log);
     const vaccinationRecord = getVaccinationRecordForLog(log);
     if (vaccinationRecord && Object.prototype.hasOwnProperty.call(vaccinationRecord, 'dose')) {
@@ -2151,6 +2193,7 @@ function App() {
       const options = backupData.pdfExportOptions;
       if (!isBackupRecord(options)) return false;
       if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers', 'showEstimatedPageCount'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
+      if (Object.prototype.hasOwnProperty.call(options, 'careLogTypes') && (!isBackupRecord(options.careLogTypes) || Object.entries(options.careLogTypes).some(([key, value]) => !Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key) || typeof value !== 'boolean'))) return false;
       if (Object.prototype.hasOwnProperty.call(options, 'range') && !['all', '7', '30', '90', 'custom'].includes(options.range)) return false;
       if (['startDate', 'endDate'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'string')) return false;
     }
@@ -3341,7 +3384,7 @@ function App() {
       totalPages: null
     };
     const pdfGrowthHistory = growthHistory.filter(dateRange.includesRecord);
-    const pdfLogs = logs.filter(dateRange.includesRecord);
+    const pdfLogs = filterPdfCareLogs(logs.filter(dateRange.includesRecord), options);
     const pdfDoctorNotes = doctorNotes.filter(dateRange.includesRecord);
     const pdfNotes = notes.filter(dateRange.includesRecord);
     const estimateTextHeight = (value, charsPerLine, lineHeight = 13) => Math.max(1, Math.ceil(Array.from(String(value || '')).length / charsPerLine)) * lineHeight;
@@ -3423,7 +3466,7 @@ function App() {
       }
       const pdfRecordRange = getPdfRecordRange(pdfExportOptions);
       const pdfGrowthHistory = growthHistory.filter(pdfRecordRange.includesRecord);
-      const pdfLogs = logs.filter(pdfRecordRange.includesRecord);
+      const pdfLogs = filterPdfCareLogs(logs.filter(pdfRecordRange.includesRecord), pdfExportOptions);
       const pdfDoctorNotes = doctorNotes.filter(pdfRecordRange.includesRecord);
       const pdfNotes = notes.filter(pdfRecordRange.includesRecord);
       const pdfCareReminders = [...careReminders].sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
@@ -3944,7 +3987,9 @@ function App() {
             text: '照護日誌',
             style: 'sectionTitle'
           }, pdfLogs.length === 0 ? {
-            text: '尚無照護日誌',
+            text: pdfCareLogTypeOptions.some(({
+              key
+            }) => pdfExportOptions.careLogTypes[key]) ? '尚無照護日誌' : '未選取任何照護日誌類型',
             style: 'emptyState',
             margin: [0, 0, 0, 10]
           } : {
@@ -4128,6 +4173,7 @@ function App() {
   const [newLogFeedingMethod, setNewLogFeedingMethod] = React.useState('');
   const [newLogCustomFeedingMethod, setNewLogCustomFeedingMethod] = React.useState('');
   const [newLogAmount, setNewLogAmount] = React.useState('');
+  const [newLogTemperature, setNewLogTemperature] = React.useState('');
   const [showVaccinationModal, setShowVaccinationModal] = React.useState(false);
   const [showSolidFoodModal, setShowSolidFoodModal] = React.useState(false);
   const [vaccinationForm, setVaccinationForm] = React.useState({
@@ -4344,6 +4390,12 @@ function App() {
     const feedingAmountInput = e.currentTarget.querySelector('input[name="feedingAmount"]');
     const normalizedAmount = String(feedingAmountInput?.value ?? newLogAmount ?? '').trim();
     const amount = newLogType === 'feeding' && normalizedAmount !== '' ? `${normalizedAmount}ml` : null;
+    const temperatureInput = e.currentTarget.querySelector('input[name="temperatureC"]');
+    const normalizedTemperature = String(temperatureInput?.value ?? newLogTemperature ?? '').trim();
+    if (newLogType === 'temperature' && (!normalizedTemperature || !Number.isFinite(Number(normalizedTemperature)) || Number(normalizedTemperature) < 0)) {
+      showToast('⚠️ 請輸入有效的體溫數值。');
+      return;
+    }
     const feedingMetadata = newLogType === 'feeding' ? {
       milkType,
       feedingMethod,
@@ -4354,16 +4406,21 @@ function App() {
       feedingDetail: ''
     };
     if (editingLogId !== null) {
-      const updatedLogs = logs.map(log => log.id === editingLogId ? {
-        ...log,
-        date: newLogDate,
-        time: newLogTime,
-        type: newLogType,
-        detail,
-        amount,
-        notes: newLogNotes.trim(),
-        ...feedingMetadata
-      } : log);
+      const updatedLogs = logs.map(log => {
+        if (log.id !== editingLogId) return log;
+        const updatedLog = {
+          ...log,
+          date: newLogDate,
+          time: newLogTime,
+          type: newLogType,
+          detail,
+          amount,
+          notes: newLogNotes.trim(),
+          ...feedingMetadata
+        };
+        if (newLogType === 'temperature') updatedLog.temperatureC = normalizedTemperature;else delete updatedLog.temperatureC;
+        return updatedLog;
+      });
       if (!safeSetStorageItem('sun_baby_logs_v1', JSON.stringify(updatedLogs))) return;
       setLogs(updatedLogs);
       showToast('💾 已儲存照護紀錄修改！');
@@ -4377,7 +4434,10 @@ function App() {
         detail,
         amount,
         notes: newLogNotes.trim(),
-        ...feedingMetadata
+        ...feedingMetadata,
+        ...(newLogType === 'temperature' ? {
+          temperatureC: normalizedTemperature
+        } : {})
       }, ...prevLogs]);
       showToast('🍼 已新增今日快照紀錄！');
     }
@@ -4390,6 +4450,7 @@ function App() {
     setNewLogFeedingMethod('');
     setNewLogCustomFeedingMethod('');
     setNewLogAmount('');
+    setNewLogTemperature('');
   };
   const handleAddCareReminder = e => {
     e.preventDefault();
@@ -4561,6 +4622,7 @@ function App() {
       setNewLogCustomFeedingMethod('');
     }
     setNewLogAmount(log.amount ? String(log.amount).replace(/ml$/i, '') : '');
+    setNewLogTemperature(log.type === 'temperature' ? String(log.temperatureC ?? '') : '');
     if (log.type === 'vaccination') {
       const record = vaccinationLogs.find(item => item.id === log.sourceId || item.date === log.date && log.detail?.includes(item.vaccineName));
       if (record) {
@@ -4602,6 +4664,7 @@ function App() {
     setNewLogFeedingMethod('');
     setNewLogCustomFeedingMethod('');
     setNewLogAmount('');
+    setNewLogTemperature('');
   };
   const handleSaveVaccinationLog = e => {
     e.preventDefault();
@@ -5291,6 +5354,7 @@ function App() {
       setNewLogFeedingMethod('');
       setNewLogCustomFeedingMethod('');
       setNewLogAmount('');
+      setNewLogTemperature('');
       setShowAddLogModal(true);
     },
     className: "px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm"
@@ -5941,15 +6005,15 @@ function App() {
     onSubmit: handleAddLog,
     className: "space-y-3 text-xs"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2"
+    className: "grid grid-cols-3 gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setNewLogType('feeding'),
-    className: `flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'feeding' ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600'}`
+    className: `py-2 rounded-xl font-bold border transition-colors ${newLogType === 'feeding' ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-600'}`
   }, "🍼 餵奶"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setNewLogType('diaper'),
-    className: `flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'diaper' ? 'bg-blue-500 text-white border-blue-500' : 'bg-slate-50 text-slate-600'}`
+    className: `py-2 rounded-xl font-bold border transition-colors ${newLogType === 'diaper' ? 'bg-blue-500 text-white border-blue-500' : 'bg-slate-50 text-slate-600'}`
   }, "👶 尿布"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
@@ -5959,7 +6023,7 @@ function App() {
         date: newLogDate
       }));
     },
-    className: `flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'solidFood' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-slate-50 text-slate-600'}`
+    className: `py-2 rounded-xl font-bold border transition-colors ${newLogType === 'solidFood' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-slate-50 text-slate-600'}`
   }, "🥣 副食品"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
@@ -5969,8 +6033,12 @@ function App() {
         date: newLogDate
       }));
     },
-    className: `flex-1 py-2 rounded-xl font-bold border transition-colors ${newLogType === 'vaccination' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`
-  }, "💉 疫苗")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: `py-2 rounded-xl font-bold border transition-colors ${newLogType === 'vaccination' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`
+  }, "💉 疫苗"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => setNewLogType('temperature'),
+    className: `py-2 rounded-xl font-bold border transition-colors ${newLogType === 'temperature' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`
+  }, "🌡️ 體溫")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between mb-1"
   }, /*#__PURE__*/React.createElement("label", {
     className: "font-bold"
@@ -6037,7 +6105,28 @@ function App() {
     className: "w-full p-2 border rounded-xl"
   }), editingLogId !== null && /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] leading-relaxed text-slate-500 mt-1"
-  }, "點入欄位後會自動全選原數值，直接輸入新數字；儲存前請確認欄位內容。")), newLogType === 'solidFood' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+  }, "點入欄位後會自動全選原數值，直接輸入新數字；儲存前請確認欄位內容。")), newLogType === 'temperature' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "font-bold block mb-1"
+  }, "體溫 (°C)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    inputMode: "decimal",
+    min: "0",
+    step: "0.1",
+    required: true,
+    name: "temperatureC",
+    placeholder: "例如：36.8",
+    value: newLogTemperature,
+    onChange: event => setNewLogTemperature(event.target.value),
+    className: "w-full p-2 border rounded-xl"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "font-bold block mb-1"
+  }, "備註（選填）"), /*#__PURE__*/React.createElement("textarea", {
+    rows: 3,
+    placeholder: "輸入其他備註",
+    value: newLogNotes,
+    onChange: event => setNewLogNotes(event.target.value),
+    className: "w-full p-2 border rounded-xl resize-y"
+  }))), newLogType === 'solidFood' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
   }, "食材名稱"), /*#__PURE__*/React.createElement("input", {
     required: true,
@@ -7140,8 +7229,13 @@ function App() {
   }, "匯出資料"), [['profile', '寶寶基本資料與最新數值'], ['growthRecords', '生長測量紀錄表'], ['growthChart', '矯正月齡生長曲線圖'], ['milestones', '矯正月齡發展里程碑檢核'], ['todayMilkProgress', '今日總奶量進度'], ['careReminders', '照護提醒'], ['careLogs', '照護日誌'], ['doctor', '看診備忘與門診提問'], ['notes', '筆記本']].map(([key, label]) => /*#__PURE__*/React.createElement("div", {
     key: key,
     className: "space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: key === 'careLogs' && pdfExportDraft.careLogs ? 'flex items-center gap-2' : undefined
   }, /*#__PURE__*/React.createElement("label", {
-    className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
+    className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60",
+    style: key === 'careLogs' && pdfExportDraft.careLogs ? {
+      flex: 1
+    } : undefined
   }, /*#__PURE__*/React.createElement("input", {
     type: "checkbox",
     checked: pdfExportDraft[key],
@@ -7157,7 +7251,37 @@ function App() {
     style: {
       marginLeft: 'auto'
     }
-  }, pdfExportDraft[key] ? pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁` : '待設定日期' : '未選取')), key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && /*#__PURE__*/React.createElement("p", {
+  }, pdfExportDraft[key] ? pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁` : '待設定日期' : '未選取')), key === 'careLogs' && pdfExportDraft.careLogs && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-expanded": isPdfCareLogTypesExpanded,
+    "aria-label": `${isPdfCareLogTypesExpanded ? '收合' : '展開'}照護日誌類型`,
+    onClick: () => setIsPdfCareLogTypesExpanded(expanded => !expanded),
+    className: "p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 shrink-0"
+  }, isPdfCareLogTypesExpanded ? '收合' : '展開')), key === 'careLogs' && pdfExportDraft.careLogs && isPdfCareLogTypesExpanded && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-1",
+    style: {
+      marginLeft: '1.75rem'
+    }
+  }, pdfCareLogTypeOptions.map(({
+    key: typeKey,
+    label: typeLabel
+  }) => /*#__PURE__*/React.createElement("label", {
+    key: typeKey,
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: pdfExportDraft.careLogTypes[typeKey],
+    onChange: event => setPdfExportDraft(current => ({
+      ...current,
+      careLogTypes: {
+        ...current.careLogTypes,
+        [typeKey]: event.target.checked
+      }
+    })),
+    className: "accent-blue-600"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-600"
+  }, typeLabel)))), key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && /*#__PURE__*/React.createElement("p", {
     className: "ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800"
   }, "目前圖表的", !showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線', "為隱藏，匯出 PDF 時也不會顯示。")))), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-slate-700"

@@ -109,6 +109,42 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
       amount: 2
     })])
   );
+
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /體溫/ }).click();
+  await logModal.getByPlaceholder('例如：36.8').fill('36.8');
+  await logModal.getByPlaceholder('輸入其他備註').fill('瀏覽器測試體溫備註');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'temperature',
+      temperatureC: '36.8',
+      notes: '瀏覽器測試體溫備註'
+    })])
+  );
+  const temperatureRow = page.getByRole('main')
+    .getByText('36.8°C', { exact: true })
+    .locator('xpath=../..');
+  await expect(temperatureRow).toBeVisible();
+  await temperatureRow.getByTitle('編輯這筆照護紀錄').click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  await expect(logModal.getByPlaceholder('例如：36.8')).toHaveValue('36.8');
+  await expect(logModal.getByPlaceholder('輸入其他備註')).toHaveValue('瀏覽器測試體溫備註');
+  await logModal.getByPlaceholder('例如：36.8').fill('37.2');
+  await logModal.getByRole('button', { name: '儲存修改' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'temperature',
+      temperatureC: '37.2',
+      notes: '瀏覽器測試體溫備註'
+    })])
+  );
+  await expect(page.getByRole('main').getByText('37.2°C', { exact: true })).toBeVisible();
 });
 
 test('creates and completes a repeating care reminder', async ({ page }) => {
