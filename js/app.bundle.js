@@ -1073,7 +1073,7 @@ const PretermGrowthChart = ({
     onSubmit: handleFormSubmit,
     className: "space-y-3 text-xs"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between mb-1"
+    className: "flex flex-wrap items-center justify-between mb-1"
   }, /*#__PURE__*/React.createElement("label", {
     className: "font-bold"
   }, "測量日期"), /*#__PURE__*/React.createElement("button", {
@@ -1161,7 +1161,7 @@ const PretermGrowthChart = ({
       cursor: 'ns-resize'
     }
   })), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 pt-2"
+    className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
@@ -5246,7 +5246,7 @@ function App() {
   }), "重複提醒"), repeatReminder && /*#__PURE__*/React.createElement("div", {
     className: "mt-2 space-y-1"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+    className: "flex flex-wrap items-center gap-2"
   }, /*#__PURE__*/React.createElement("span", {
     className: "shrink-0"
   }, "每隔"), /*#__PURE__*/React.createElement("input", {
@@ -5271,7 +5271,7 @@ function App() {
   }, "小時"))), /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] font-normal text-slate-500"
   }, "未完成時會每隔所選時間再次提醒；按「完成本次」後重新計時。"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2"
+    className: "flex flex-wrap items-center gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "submit",
     className: "rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600"
@@ -5537,9 +5537,9 @@ function App() {
       className: "inline-flex items-center gap-1 text-xs font-medium"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true"
-    }, careLogTypeIcons[log.type]), log.type === 'feeding' && log.detail === '瓶餵母乳/配方奶' ? '' : formatCareLogDetail(log))), temperatureMethod && /*#__PURE__*/React.createElement("p", {
+    }, careLogTypeIcons[log.type]), log.type === 'feeding' && log.detail === '瓶餵母乳/配方奶' ? '' : formatCareLogDetail(log)), temperatureMethod && /*#__PURE__*/React.createElement("span", {
       className: "text-xs text-slate-500"
-    }, temperatureMethod), solidFoodRecord && /*#__PURE__*/React.createElement("div", {
+    }, temperatureMethod)), solidFoodRecord && /*#__PURE__*/React.createElement("div", {
       className: "space-y-0.5 text-xs text-slate-500"
     }, solidFoodRecord.allergySeverity === 'mild' && /*#__PURE__*/React.createElement("p", null, "過敏等級：輕微"), solidFoodRecord.allergySeverity === 'severe' && /*#__PURE__*/React.createElement("p", null, "過敏等級：嚴重"), solidFoodReactions && /*#__PURE__*/React.createElement("p", null, "反應：", solidFoodReactions), solidFoodNotes && /*#__PURE__*/React.createElement("p", {
       className: "whitespace-pre-wrap"
@@ -5616,7 +5616,7 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-3 gap-2"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between"
+    className: "flex flex-wrap items-center justify-between"
   }, /*#__PURE__*/React.createElement("label", {
     htmlFor: "doctor-note-date",
     className: "font-bold"
@@ -5673,7 +5673,7 @@ function App() {
     rows: 2,
     className: "w-full p-2 border rounded-xl bg-white resize-y"
   })), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 pt-2"
+    className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "submit",
     className: "flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
@@ -5981,12 +5981,10 @@ function App() {
   }))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 gap-2 sm:grid-cols-2"
   }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
     style: {
       gridColumn: '1 / -1',
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-      alignItems: 'end',
-      gap: '8px'
+      alignItems: 'end'
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
@@ -6070,7 +6068,7 @@ function App() {
     }),
     className: "w-full p-2 border rounded-xl"
   })), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 pt-2"
+    className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setShowEditProfileModal(false),
@@ -6130,7 +6128,7 @@ function App() {
     onClick: () => setNewLogType('temperature'),
     className: `py-2 rounded-xl font-bold border transition-colors ${newLogType === 'temperature' ? 'bg-purple-500 text-white border-purple-500' : 'bg-slate-50 text-slate-600'}`
   }, "🌡️ 體溫")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between mb-1"
+    className: "flex flex-wrap items-center justify-between mb-1"
   }, /*#__PURE__*/React.createElement("label", {
     className: "font-bold"
   }, "日期"), /*#__PURE__*/React.createElement("button", {
@@ -6531,7 +6529,7 @@ function App() {
     onChange: e => setNewLogNotes(e.target.value),
     className: "w-full p-2 border rounded-xl resize-y"
   })), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 pt-2"
+    className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: handleCancelEditLog,
@@ -6662,7 +6660,7 @@ function App() {
     placeholder: "記錄試吃情形或其他觀察...",
     className: "w-full p-2 border rounded-xl resize-y"
   })), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 pt-2"
+    className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setShowSolidFoodModal(false),
@@ -6816,7 +6814,7 @@ function App() {
     rows: "2",
     className: "w-full p-2 border rounded-xl resize-y"
   })), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 pt-2"
+    className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setShowVaccinationModal(false),
@@ -6853,7 +6851,7 @@ function App() {
     onSubmit: handleSaveNote,
     className: `p-3 rounded-xl border space-y-2.5 transition-colors ${editingNoteId !== null ? 'bg-amber-100/60 border-amber-400 shadow-md ring-2 ring-amber-300' : 'bg-amber-50/70 border-amber-200'}`
   }, editingNoteId !== null && /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between text-xs text-amber-900 font-bold bg-amber-200 px-2.5 py-1 rounded-lg"
+    className: "flex flex-wrap items-center justify-between text-xs text-amber-900 font-bold bg-amber-200 px-2.5 py-1 rounded-lg"
   }, /*#__PURE__*/React.createElement("span", {
     className: "flex items-center gap-1"
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -6893,7 +6891,7 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0"
   }, /*#__PURE__*/React.createElement("label", {
-    className: "block text-[11px] font-bold text-slate-600 mb-1 flex justify-between"
+    className: "block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between"
   }, /*#__PURE__*/React.createElement("span", null, "自訂分類（最多 ", NOTE_CATEGORY_MAX_LENGTH, " 字）"), /*#__PURE__*/React.createElement("span", {
     className: "text-[10px] text-slate-400"
   }, noteCategory.length, "/", NOTE_CATEGORY_MAX_LENGTH)), /*#__PURE__*/React.createElement("input", {
@@ -6912,7 +6910,7 @@ function App() {
   })))), /*#__PURE__*/React.createElement("div", {
     className: "w-full sm:w-2/3"
   }, /*#__PURE__*/React.createElement("label", {
-    className: "block text-[11px] font-bold text-slate-600 mb-1 flex justify-between"
+    className: "block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between"
   }, /*#__PURE__*/React.createElement("span", null, "標題 (最多 30 字)"), /*#__PURE__*/React.createElement("span", {
     className: "text-[10px] text-slate-400"
   }, noteTitle.length, "/30")), /*#__PURE__*/React.createElement("input", {
@@ -6928,7 +6926,7 @@ function App() {
     },
     className: "w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
   }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-[11px] font-bold text-slate-600 mb-1 flex justify-between"
+    className: "block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between"
   }, /*#__PURE__*/React.createElement("span", null, "筆記內容 (純文字，最多 1000 字)"), /*#__PURE__*/React.createElement("span", {
     className: `text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`
   }, noteContent.length, "/1000")), /*#__PURE__*/React.createElement("div", {
@@ -6986,7 +6984,7 @@ function App() {
     role: "alert",
     className: "mt-1 text-[10px] font-bold text-red-600"
   }, noteMicTestError)), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2"
+    className: "flex flex-wrap gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "submit",
     className: "flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-sm transition-colors"

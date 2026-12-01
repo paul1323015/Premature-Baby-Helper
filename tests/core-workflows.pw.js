@@ -176,7 +176,21 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
     })])
   );
   await expect(page.getByRole('main').getByText('37.2°C', { exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByText('額耳兩用', { exact: true })).toBeVisible();
+  const temperatureMethod = page.getByRole('main').getByText('額耳兩用', { exact: true });
+  await expect(temperatureMethod).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const updatedTemperatureRow = page.getByRole('main')
+    .getByText('37.2°C', { exact: true })
+    .locator('xpath=../..');
+  const temperatureHeader = updatedTemperatureRow.locator('.flex.flex-wrap.items-center.gap-2').first();
+  const wideDatePosition = await temperatureHeader.locator('span').first().boundingBox();
+  const wideMethodPosition = await temperatureMethod.boundingBox();
+  expect(Math.abs(wideDatePosition.y - wideMethodPosition.y)).toBeLessThan(2);
+  await page.setViewportSize({ width: 320, height: 900 });
+  const narrowDatePosition = await temperatureHeader.locator('span').first().boundingBox();
+  const narrowMethodPosition = await temperatureMethod.boundingBox();
+  expect(narrowMethodPosition.y).toBeGreaterThan(narrowDatePosition.y);
+  await page.setViewportSize({ width: 440, height: 900 });
 });
 
 test('clears only saved name suggestions without deleting records', async ({ page }) => {
@@ -357,6 +371,10 @@ test('keeps the main page and profile form within a mobile viewport', async ({ p
 
   await page.getByRole('button', { name: '自訂/修改' }).click();
   await expect(page.getByRole('heading', { name: '寶寶基本資料' })).toBeVisible();
+  const profileDates = await page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '寶寶基本資料' })
+  }).locator('input[type="date"]').evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().top));
+  expect(profileDates[1]).toBeGreaterThan(profileDates[0]);
   await expect.poll(() => page.evaluate(() => (
     document.documentElement.scrollWidth <= window.innerWidth
   ))).toBe(true);

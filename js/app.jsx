@@ -882,7 +882,7 @@
                 </div>
                 <form onSubmit={handleFormSubmit} className="space-y-3 text-xs">
                   <div>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex flex-wrap items-center justify-between mb-1">
                       <label className="font-bold">測量日期</label>
                       <button
                         type="button"
@@ -958,7 +958,7 @@
                       style={{ touchAction: 'none', minHeight: '44px', cursor: 'ns-resize' }}
                     />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button type="button" onClick={() => { setShowRecordModal(false); setEditingRecordId(null); }} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">{editingRecordId !== null ? '儲存修改' : '儲存數據'}</button>
                   </div>
@@ -5285,7 +5285,7 @@
                         </label>
                         {repeatReminder && (
                           <div className="mt-2 space-y-1">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="shrink-0">每隔</span>
                               <input
                                 type="number"
@@ -5314,7 +5314,7 @@
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button type="submit" className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600">
                           {editingReminderId !== null ? '更新' : '儲存'}
                         </button>
@@ -5647,10 +5647,10 @@
                             <span aria-hidden="true">{careLogTypeIcons[log.type]}</span>
                             {log.type === 'feeding' && log.detail === '瓶餵母乳/配方奶' ? '' : formatCareLogDetail(log)}
                           </span>
+                          {temperatureMethod && (
+                            <span className="text-xs text-slate-500">{temperatureMethod}</span>
+                          )}
                         </div>
-                        {temperatureMethod && (
-                          <p className="text-xs text-slate-500">{temperatureMethod}</p>
-                        )}
                         {solidFoodRecord && (
                           <div className="space-y-0.5 text-xs text-slate-500">
                             {solidFoodRecord.allergySeverity === 'mild' && <p>過敏等級：輕微</p>}
@@ -5766,7 +5766,7 @@
                 <form onSubmit={handleAddDoctorNote} className="p-3 rounded-xl border border-amber-200 bg-white space-y-3 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between">
                         <label htmlFor="doctor-note-date" className="font-bold">日期</label>
                         <button
                           type="button"
@@ -5834,7 +5834,7 @@
                       className="w-full p-2 border rounded-xl bg-white resize-y"
                     />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button type="submit" className="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">
                       {editingDoctorNoteId !== null ? '儲存修改' : '新增紀錄'}
                     </button>
@@ -6162,7 +6162,7 @@
                     </div>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', alignItems: 'end', gap: '8px' }}>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" style={{ gridColumn: '1 / -1', alignItems: 'end' }}>
                       <div>
                         <label className="font-bold block mb-1">實際出生日期</label>
                         <input
@@ -6239,7 +6239,7 @@
                       className="w-full p-2 border rounded-xl"
                     />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button type="button" onClick={() => setShowEditProfileModal(false)} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">儲存設定</button>
                   </div>
@@ -6304,7 +6304,7 @@
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex flex-wrap items-center justify-between mb-1">
                       <label className="font-bold">日期</label>
                       <button
                         type="button"
@@ -6672,7 +6672,7 @@
                     />
                   </div>}
 
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button type="button" onClick={handleCancelEditLog} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">{editingLogId !== null ? '儲存修改' : '儲存紀錄'}</button>
                   </div>
@@ -6756,7 +6756,7 @@
                       className="w-full p-2 border rounded-xl resize-y"
                     />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button type="button" onClick={() => setShowSolidFoodModal(false)} className="flex-1 py-2 border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl">儲存紀錄</button>
                   </div>
@@ -6852,7 +6852,7 @@
                     <label className="font-bold block mb-1">備註（選填）</label>
                     <textarea value={vaccinationForm.notes} onChange={(e) => setVaccinationForm({ ...vaccinationForm, notes: e.target.value })} rows="2" className="w-full p-2 border rounded-xl resize-y" />
                   </div>
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button type="button" onClick={() => setShowVaccinationModal(false)} className="flex-1 py-2 border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-xl">儲存紀錄</button>
                   </div>
@@ -6891,7 +6891,7 @@
                       : 'bg-amber-50/70 border-amber-200'
                   }`}>
                     {editingNoteId !== null && (
-                      <div className="flex items-center justify-between text-xs text-amber-900 font-bold bg-amber-200 px-2.5 py-1 rounded-lg">
+                      <div className="flex flex-wrap items-center justify-between text-xs text-amber-900 font-bold bg-amber-200 px-2.5 py-1 rounded-lg">
                         <span className="flex items-center gap-1">
                           <Icon name="edit" className="w-3.5 h-3.5" />
                           正於編輯模式修改中...
@@ -6929,7 +6929,7 @@
                         {isCustomNoteCategory && (
                           <div className="flex items-center gap-2 mt-2">
                             <div className="flex-1 min-w-0">
-                              <label className="block text-[11px] font-bold text-slate-600 mb-1 flex justify-between">
+                              <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                                 <span>自訂分類（最多 {NOTE_CATEGORY_MAX_LENGTH} 字）</span>
                                 <span className="text-[10px] text-slate-400">{noteCategory.length}/{NOTE_CATEGORY_MAX_LENGTH}</span>
                               </label>
@@ -6950,7 +6950,7 @@
                         )}
                       </div>
                       <div className="w-full sm:w-2/3">
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1 flex justify-between">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                           <span>標題 (最多 30 字)</span>
                           <span className="text-[10px] text-slate-400">{noteTitle.length}/30</span>
                         </label>
@@ -6969,7 +6969,7 @@
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1 flex justify-between">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                         <span>筆記內容 (純文字，最多 1000 字)</span>
                         <span className={`text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
                           {noteContent.length}/1000
@@ -7026,7 +7026,7 @@
                       )}
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="submit"
                         className="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-sm transition-colors"
