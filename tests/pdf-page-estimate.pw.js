@@ -92,6 +92,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
       time: '12:00',
       type: 'temperature',
       temperatureC: '36.8',
+      temperatureMethod: 'axillary',
       notes: '體溫測試備註'
     }))
   ];
@@ -152,6 +153,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   await page.evaluate(() => {
     window.__exportedCareLogTypes = [];
     window.__exportedCareLogAmounts = [];
+    window.__exportedCareLogDetails = [];
     window.__originalPdfCreate = window.pdfMake.createPdf;
     window.pdfMake.createPdf = (definition) => {
       const section = definition.content.find(item => (
@@ -159,6 +161,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
       ));
       const table = section.stack.find(item => item.table);
       window.__exportedCareLogTypes = table.table.body.slice(1).map(row => row[2].text);
+      window.__exportedCareLogDetails = table.table.body.slice(1).map(row => row[3].text);
       window.__exportedCareLogAmounts = table.table.body.slice(1).map(row => row[4].text);
       return { download: (_filename, callback) => callback() };
     };
@@ -183,6 +186,8 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
     .toEqual(['體溫']);
   await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogAmounts)]))
     .toEqual(['36.8°C']);
+  await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogDetails)]))
+    .toEqual(['測量方式：腋溫\n備註：體溫測試備註']);
 });
 
 test('adds PDF page numbers only when the option is enabled', async ({ page }) => {

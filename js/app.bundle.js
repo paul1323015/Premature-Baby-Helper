@@ -1549,6 +1549,11 @@ function App() {
     vaccination: '疫苗',
     temperature: '體溫'
   };
+  const careLogTemperatureMethodLabels = {
+    axillary: '腋溫',
+    ear: '耳溫',
+    forehead: '額溫'
+  };
   const pdfCareLogTypeOptions = [{
     key: 'feeding',
     label: '餵奶'
@@ -1573,6 +1578,10 @@ function App() {
     solidFood: '🥣',
     vaccination: '💉',
     temperature: '🌡️'
+  };
+  const formatCareLogTemperatureMethod = log => {
+    if (log.temperatureMethod === 'custom') return String(log.temperatureMethodCustom || '').trim() || '其他';
+    return careLogTemperatureMethodLabels[log.temperatureMethod] || '';
   };
   const formatCareLogDetail = log => {
     const detail = log.detail || '';
@@ -1648,6 +1657,8 @@ function App() {
     const solidFoodRecord = getSolidFoodRecordForLog(log);
     const vaccinationRecord = getVaccinationRecordForLog(log);
     const details = [];
+    const temperatureMethod = log.type === 'temperature' ? formatCareLogTemperatureMethod(log) : '';
+    if (temperatureMethod) details.push(`測量方式：${temperatureMethod}`);
     if (solidFoodRecord) {
       const allergySeverity = solidFoodRecord.allergySeverity === 'mild' ? '輕微' : solidFoodRecord.allergySeverity === 'severe' ? '嚴重' : '';
       const reactions = Array.isArray(solidFoodRecord.reactions) ? solidFoodRecord.reactions.join('、') : solidFoodRecord.reactions || '';
@@ -4170,6 +4181,8 @@ function App() {
   const [newLogCustomFeedingMethod, setNewLogCustomFeedingMethod] = React.useState('');
   const [newLogAmount, setNewLogAmount] = React.useState('');
   const [newLogTemperature, setNewLogTemperature] = React.useState('');
+  const [newLogTemperatureMethod, setNewLogTemperatureMethod] = React.useState('');
+  const [newLogTemperatureMethodCustom, setNewLogTemperatureMethodCustom] = React.useState('');
   const [showVaccinationModal, setShowVaccinationModal] = React.useState(false);
   const [showSolidFoodModal, setShowSolidFoodModal] = React.useState(false);
   const [vaccinationForm, setVaccinationForm] = React.useState({
@@ -4392,6 +4405,19 @@ function App() {
       showToast('⚠️ 請輸入有效的體溫數值。');
       return;
     }
+    if (newLogType === 'temperature' && newLogTemperatureMethod === 'custom' && !newLogTemperatureMethodCustom.trim()) {
+      showToast('⚠️ 請輸入自訂測量方式。');
+      return;
+    }
+    const temperatureMetadata = newLogType === 'temperature' ? {
+      temperatureC: normalizedTemperature,
+      ...(newLogTemperatureMethod ? {
+        temperatureMethod: newLogTemperatureMethod
+      } : {}),
+      ...(newLogTemperatureMethod === 'custom' ? {
+        temperatureMethodCustom: newLogTemperatureMethodCustom.trim()
+      } : {})
+    } : {};
     const feedingMetadata = newLogType === 'feeding' ? {
       milkType,
       feedingMethod,
@@ -4414,7 +4440,10 @@ function App() {
           notes: newLogNotes.trim(),
           ...feedingMetadata
         };
-        if (newLogType === 'temperature') updatedLog.temperatureC = normalizedTemperature;else delete updatedLog.temperatureC;
+        delete updatedLog.temperatureC;
+        delete updatedLog.temperatureMethod;
+        delete updatedLog.temperatureMethodCustom;
+        Object.assign(updatedLog, temperatureMetadata);
         return updatedLog;
       });
       if (!safeSetStorageItem('sun_baby_logs_v1', JSON.stringify(updatedLogs))) return;
@@ -4431,9 +4460,7 @@ function App() {
         amount,
         notes: newLogNotes.trim(),
         ...feedingMetadata,
-        ...(newLogType === 'temperature' ? {
-          temperatureC: normalizedTemperature
-        } : {})
+        ...temperatureMetadata
       }, ...prevLogs]);
       showToast('🍼 已新增今日快照紀錄！');
     }
@@ -4447,6 +4474,8 @@ function App() {
     setNewLogCustomFeedingMethod('');
     setNewLogAmount('');
     setNewLogTemperature('');
+    setNewLogTemperatureMethod('');
+    setNewLogTemperatureMethodCustom('');
   };
   const handleAddCareReminder = e => {
     e.preventDefault();
@@ -4619,6 +4648,8 @@ function App() {
     }
     setNewLogAmount(log.amount ? String(log.amount).replace(/ml$/i, '') : '');
     setNewLogTemperature(log.type === 'temperature' ? String(log.temperatureC ?? '') : '');
+    setNewLogTemperatureMethod(log.type === 'temperature' ? String(log.temperatureMethod || '') : '');
+    setNewLogTemperatureMethodCustom(log.type === 'temperature' ? String(log.temperatureMethodCustom || '') : '');
     if (log.type === 'vaccination') {
       const record = vaccinationLogs.find(item => item.id === log.sourceId || item.date === log.date && log.detail?.includes(item.vaccineName));
       if (record) {
@@ -4661,6 +4692,8 @@ function App() {
     setNewLogCustomFeedingMethod('');
     setNewLogAmount('');
     setNewLogTemperature('');
+    setNewLogTemperatureMethod('');
+    setNewLogTemperatureMethodCustom('');
   };
   const handleSaveVaccinationLog = e => {
     e.preventDefault();
@@ -5351,6 +5384,8 @@ function App() {
       setNewLogCustomFeedingMethod('');
       setNewLogAmount('');
       setNewLogTemperature('');
+      setNewLogTemperatureMethod('');
+      setNewLogTemperatureMethodCustom('');
       setShowAddLogModal(true);
     },
     className: "px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm"
@@ -5431,6 +5466,7 @@ function App() {
     const vaccinationSideEffects = Array.isArray(vaccinationRecord?.sideEffects) ? vaccinationRecord.sideEffects.join('、') : vaccinationRecord?.sideEffects || '';
     const vaccinationNotes = log.notes || vaccinationRecord?.notes;
     const careLogAmount = formatCareLogAmount(log);
+    const temperatureMethod = log.type === 'temperature' ? formatCareLogTemperatureMethod(log) : '';
     return /*#__PURE__*/React.createElement("div", {
       key: log.id,
       className: `p-3 rounded-xl border flex justify-between items-start gap-2 ${cardBg}`
@@ -5444,7 +5480,9 @@ function App() {
       className: "inline-flex items-center gap-1 text-xs font-medium"
     }, /*#__PURE__*/React.createElement("span", {
       "aria-hidden": "true"
-    }, careLogTypeIcons[log.type]), log.type === 'feeding' && log.detail === '瓶餵母乳/配方奶' ? '' : formatCareLogDetail(log))), solidFoodRecord && /*#__PURE__*/React.createElement("div", {
+    }, careLogTypeIcons[log.type]), log.type === 'feeding' && log.detail === '瓶餵母乳/配方奶' ? '' : formatCareLogDetail(log))), temperatureMethod && /*#__PURE__*/React.createElement("p", {
+      className: "text-xs text-slate-500"
+    }, "測量方式：", temperatureMethod), solidFoodRecord && /*#__PURE__*/React.createElement("div", {
       className: "space-y-0.5 text-xs text-slate-500"
     }, solidFoodRecord.allergySeverity === 'mild' && /*#__PURE__*/React.createElement("p", null, "過敏等級：輕微"), solidFoodRecord.allergySeverity === 'severe' && /*#__PURE__*/React.createElement("p", null, "過敏等級：嚴重"), solidFoodReactions && /*#__PURE__*/React.createElement("p", null, "反應：", solidFoodReactions), solidFoodNotes && /*#__PURE__*/React.createElement("p", {
       className: "whitespace-pre-wrap"
@@ -6102,6 +6140,47 @@ function App() {
   }), editingLogId !== null && /*#__PURE__*/React.createElement("p", {
     className: "text-[10px] leading-relaxed text-slate-500 mt-1"
   }, "點入欄位後會自動全選原數值，直接輸入新數字；儲存前請確認欄位內容。")), newLogType === 'temperature' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    className: "font-bold block mb-1"
+  }, "測量方式（選填）"), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2",
+    role: "group",
+    "aria-label": "測量方式"
+  }, [{
+    value: 'axillary',
+    label: '腋溫'
+  }, {
+    value: 'ear',
+    label: '耳溫'
+  }, {
+    value: 'forehead',
+    label: '額溫'
+  }, {
+    value: 'custom',
+    label: '其他（自訂）'
+  }].map(({
+    value,
+    label
+  }) => /*#__PURE__*/React.createElement("button", {
+    key: value,
+    type: "button",
+    "aria-pressed": newLogTemperatureMethod === value,
+    onClick: () => {
+      if (newLogTemperatureMethod === value) {
+        setNewLogTemperatureMethod('');
+        setNewLogTemperatureMethodCustom('');
+        return;
+      }
+      setNewLogTemperatureMethod(value);
+      if (value !== 'custom') setNewLogTemperatureMethodCustom('');
+    },
+    className: `px-3 py-1.5 rounded-full border font-medium transition-colors ${newLogTemperatureMethod === value ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-300'}`
+  }, label))), newLogTemperatureMethod === 'custom' && /*#__PURE__*/React.createElement("input", {
+    required: true,
+    value: newLogTemperatureMethodCustom,
+    onChange: event => setNewLogTemperatureMethodCustom(event.target.value),
+    placeholder: "輸入測量方式",
+    className: "w-full mt-2 p-2 border rounded-xl"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
   }, "體溫 (°C)"), /*#__PURE__*/React.createElement("input", {
     type: "number",
