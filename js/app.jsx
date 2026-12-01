@@ -1371,6 +1371,33 @@
         options.careLogTypes[getPdfCareLogType(log)]
       ));
       const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉', temperature: '🌡️' };
+      const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
+      const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
+      const normalizeInputSuggestions = suggestions => {
+        const seen = new Set();
+        return suggestions
+          .filter(value => typeof value === 'string')
+          .map(value => value.trim())
+          .filter(value => {
+            const normalized = value.toLocaleLowerCase();
+            if (!normalized || seen.has(normalized)) return false;
+            seen.add(normalized);
+            return true;
+          });
+      };
+      const loadInputSuggestions = (storageKey, records, field) => {
+        const saved = localStorage.getItem(storageKey);
+        if (saved !== null) {
+          try {
+            const parsed = JSON.parse(saved);
+            return normalizeInputSuggestions(Array.isArray(parsed) ? parsed : []);
+          } catch (error) {
+            console.error('Failed to load input suggestions:', storageKey, error);
+            return [];
+          }
+        }
+        return normalizeInputSuggestions(records.map(record => record[field]));
+      };
       const formatCareLogTemperatureMethod = log => {
         if (log.temperatureMethod === 'custom') return String(log.temperatureMethodCustom || '').trim() || '其他';
         return careLogTemperatureMethodLabels[log.temperatureMethod] || '';
@@ -1459,6 +1486,12 @@
         }
         return [];
       });
+      const [vaccineNameSuggestions, setVaccineNameSuggestions] = React.useState(() => (
+        loadInputSuggestions(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, vaccinationLogs, 'vaccineName')
+      ));
+      const [foodNameSuggestions, setFoodNameSuggestions] = React.useState(() => (
+        loadInputSuggestions(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, solidFoodLogs, 'foodName')
+      ));
       const getSolidFoodRecordForLog = log => log.type === 'solidFood' ? solidFoodLogs.find(record => (
         record.id === log.sourceId
         || (record.date === log.date && log.detail?.includes(record.foodName))
@@ -1659,6 +1692,8 @@
         'sun_baby_care_reminders_v1',
         'sun_baby_vaccination_logs_v1',
         'sun_baby_solid_food_logs_v1',
+        VACCINE_NAME_SUGGESTIONS_STORAGE_KEY,
+        FOOD_NAME_SUGGESTIONS_STORAGE_KEY,
         'sun_baby_doctor_notes_v1',
         'sun_baby_doctor_visit_summary_v1',
         'sun_baby_notes_v1',
@@ -2001,6 +2036,8 @@
         careReminders,
         vaccinationLogs,
         solidFoodLogs,
+        vaccineNameSuggestions,
+        foodNameSuggestions,
         nightMode: isNightMode,
         doctorNotes,
         doctorVisitSummary,
@@ -2058,6 +2095,10 @@
           'notebookNotes'
         ];
         if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
+        if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => (
+          hasOwn(key)
+          && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string'))
+        ))) return false;
         if (hasOwn('noteCategories') && (!Array.isArray(backupData.noteCategories)
           || !backupData.noteCategories.every(category => typeof category === 'string'))) return false;
         if (hasOwn('nightMode') && typeof backupData.nightMode !== 'boolean') return false;
@@ -2151,6 +2192,16 @@
         addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
         addEntry('sun_baby_vaccination_logs_v1', Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []);
         addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
+        addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(
+          Array.isArray(backupData.vaccineNameSuggestions)
+            ? backupData.vaccineNameSuggestions
+            : (Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []).map(record => record.vaccineName)
+        ));
+        addEntry(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(
+          Array.isArray(backupData.foodNameSuggestions)
+            ? backupData.foodNameSuggestions
+            : (Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []).map(record => record.foodName)
+        ));
         addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
         addEntry('sun_baby_milestones_v1', restoredMilestones);
 
@@ -2363,6 +2414,16 @@
         const restoredSolidFoodLogs = Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : [];
         setVaccinationLogs(restoredVaccinationLogs);
         setSolidFoodLogs(restoredSolidFoodLogs);
+        setVaccineNameSuggestions(normalizeInputSuggestions(
+          Array.isArray(backupData.vaccineNameSuggestions)
+            ? backupData.vaccineNameSuggestions
+            : restoredVaccinationLogs.map(record => record.vaccineName)
+        ));
+        setFoodNameSuggestions(normalizeInputSuggestions(
+          Array.isArray(backupData.foodNameSuggestions)
+            ? backupData.foodNameSuggestions
+            : restoredSolidFoodLogs.map(record => record.foodName)
+        ));
 
         const restoredDoctorNotes = Array.isArray(backupData.doctorNotes)
           ? backupData.doctorNotes
@@ -3182,6 +3243,8 @@
         repeatedReminderToastTimesRef.current.clear();
         setVaccinationLogs([]);
         setSolidFoodLogs([]);
+        setVaccineNameSuggestions([]);
+        setFoodNameSuggestions([]);
         setDoctorNotes([]);
         setDoctorVisitSummary('');
         setDoctorVisitSummaryDraft('');
@@ -4217,6 +4280,15 @@
       const targetMilkNum = parseInt(babyInfo.targetDailyMilk || '0', 10);
       const milkPercent = targetMilkNum > 0 ? Math.min(100, Math.round((todayTotalMilk / targetMilkNum) * 100)) : 0;
 
+      const rememberInputSuggestion = (value, suggestions, setSuggestions, storageKey) => {
+        const normalizedValue = String(value || '').trim();
+        if (!normalizedValue) return;
+        const updatedSuggestions = normalizeInputSuggestions([normalizedValue, ...suggestions]);
+        if (safeSetStorageItem(storageKey, JSON.stringify(updatedSuggestions))) {
+          setSuggestions(updatedSuggestions);
+        }
+      };
+
       const handleAddLog = (e) => {
         e.preventDefault();
         if (newLogType === 'vaccination') {
@@ -4242,6 +4314,7 @@
               : vaccinationLogs;
             setVaccinationLogs(updatedVaccinationLogs);
             safeSetStorageItem('sun_baby_vaccination_logs_v1', JSON.stringify(updatedVaccinationLogs));
+            rememberInputSuggestion(vaccinationForm.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
             setLogs(prevLogs => prevLogs.map(log => (
               log.id === editingLogId
                 ? {
@@ -4272,6 +4345,7 @@
           };
           setVaccinationLogs(prevLogs => [vaccinationRecord, ...prevLogs]);
           safeSetStorageItem('sun_baby_vaccination_logs_v1', JSON.stringify([vaccinationRecord, ...vaccinationLogs]));
+          rememberInputSuggestion(vaccinationRecord.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
           setLogs(prevLogs => [{
             id: `${Date.now()}-vaccination`,
             date: vaccinationForm.date,
@@ -4308,6 +4382,7 @@
               : solidFoodLogs;
             setSolidFoodLogs(updatedSolidFoodLogs);
             safeSetStorageItem('sun_baby_solid_food_logs_v1', JSON.stringify(updatedSolidFoodLogs));
+            rememberInputSuggestion(solidFoodForm.foodName, foodNameSuggestions, setFoodNameSuggestions, FOOD_NAME_SUGGESTIONS_STORAGE_KEY);
             setLogs(prevLogs => prevLogs.map(log => (
               log.id === editingLogId
                 ? {
@@ -4337,6 +4412,7 @@
           };
           setSolidFoodLogs(prevLogs => [solidFoodRecord, ...prevLogs]);
           safeSetStorageItem('sun_baby_solid_food_logs_v1', JSON.stringify([solidFoodRecord, ...solidFoodLogs]));
+          rememberInputSuggestion(solidFoodRecord.foodName, foodNameSuggestions, setFoodNameSuggestions, FOOD_NAME_SUGGESTIONS_STORAGE_KEY);
           setLogs(prevLogs => [{
             id: `${Date.now()}-solid-food`,
             type: 'solidFood',
@@ -4451,6 +4527,18 @@
         setNewLogTemperature('');
         setNewLogTemperatureMethod('');
         setNewLogTemperatureMethodCustom('');
+      };
+
+      const handleClearInputSuggestions = () => {
+        const confirmed = window.confirm(
+          '⚠️ 此操作只會清除已記住的疫苗名稱與食材名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？'
+        );
+        if (!confirmed) return;
+        if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
+          || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+        setVaccineNameSuggestions([]);
+        setFoodNameSuggestions([]);
+        showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
       };
 
       const handleAddCareReminder = (e) => {
@@ -4678,6 +4766,7 @@
         };
         setVaccinationLogs(prevLogs => [record, ...prevLogs]);
         localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify([record, ...vaccinationLogs]));
+        rememberInputSuggestion(record.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
         setShowVaccinationModal(false);
         setVaccinationForm({ vaccineName: '', doseNumber: 1, dose: '', doseUnit: 'ml', customDoseUnit: '', date: getLocalDateInputValue(), location: '', sideEffects: '', notes: '' });
         showToast('💉 已新增疫苗接種紀錄！');
@@ -4698,6 +4787,7 @@
         };
         setSolidFoodLogs(prevLogs => [record, ...prevLogs]);
         localStorage.setItem('sun_baby_solid_food_logs_v1', JSON.stringify([record, ...solidFoodLogs]));
+        rememberInputSuggestion(record.foodName, foodNameSuggestions, setFoodNameSuggestions, FOOD_NAME_SUGGESTIONS_STORAGE_KEY);
         setShowSolidFoodModal(false);
         setSolidFoodForm({ foodName: '', date: getLocalDateInputValue(), amount: '', allergySeverity: 'none', reactions: '', notes: '' });
         showToast('🥣 已新增副食品試吃紀錄！');
@@ -6356,7 +6446,10 @@
                     <>
                       <div>
                         <label className="font-bold block mb-1">食材名稱</label>
-                        <input required value={solidFoodForm.foodName} onChange={(e) => setSolidFoodForm({ ...solidFoodForm, foodName: e.target.value })} placeholder="例如：南瓜泥" className="w-full p-2 border rounded-xl" />
+                        <input required list="care-log-food-name-suggestions" value={solidFoodForm.foodName} onChange={(e) => setSolidFoodForm({ ...solidFoodForm, foodName: e.target.value })} placeholder="例如：南瓜泥" className="w-full p-2 border rounded-xl" />
+                        <datalist id="care-log-food-name-suggestions">
+                          {foodNameSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                        </datalist>
                       </div>
                       <div>
                         <label className="font-bold block mb-1">份量 (ml/湯匙)</label>
@@ -6411,7 +6504,10 @@
                     <>
                       <div>
                         <label className="font-bold block mb-1">疫苗名稱</label>
-                        <input required value={vaccinationForm.vaccineName} onChange={(e) => setVaccinationForm({ ...vaccinationForm, vaccineName: e.target.value })} placeholder="例如：五合一、水痘" className="w-full p-2 border rounded-xl" />
+                        <input required list="care-log-vaccine-name-suggestions" value={vaccinationForm.vaccineName} onChange={(e) => setVaccinationForm({ ...vaccinationForm, vaccineName: e.target.value })} placeholder="例如：五合一、水痘" className="w-full p-2 border rounded-xl" />
+                        <datalist id="care-log-vaccine-name-suggestions">
+                          {vaccineNameSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                        </datalist>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -6603,7 +6699,10 @@
                 <form onSubmit={handleSaveSolidFoodLog} className="space-y-3 text-xs">
                   <div>
                     <label className="font-bold block mb-1">食材名稱</label>
-                    <input required value={solidFoodForm.foodName} onChange={(e) => setSolidFoodForm({ ...solidFoodForm, foodName: e.target.value })} placeholder="例如：南瓜泥" className="w-full p-2 border rounded-xl" />
+                    <input required list="modal-food-name-suggestions" value={solidFoodForm.foodName} onChange={(e) => setSolidFoodForm({ ...solidFoodForm, foodName: e.target.value })} placeholder="例如：南瓜泥" className="w-full p-2 border rounded-xl" />
+                    <datalist id="modal-food-name-suggestions">
+                      {foodNameSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                    </datalist>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -6678,7 +6777,10 @@
                 <form onSubmit={handleSaveVaccinationLog} className="space-y-3 text-xs">
                   <div>
                     <label className="font-bold block mb-1">疫苗名稱</label>
-                    <input required value={vaccinationForm.vaccineName} onChange={(e) => setVaccinationForm({ ...vaccinationForm, vaccineName: e.target.value })} placeholder="例如：五合一、水痘" className="w-full p-2 border rounded-xl" />
+                    <input required list="modal-vaccine-name-suggestions" value={vaccinationForm.vaccineName} onChange={(e) => setVaccinationForm({ ...vaccinationForm, vaccineName: e.target.value })} placeholder="例如：五合一、水痘" className="w-full p-2 border rounded-xl" />
+                    <datalist id="modal-vaccine-name-suggestions">
+                      {vaccineNameSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                    </datalist>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -7287,6 +7389,13 @@
                     >
                       <Icon name="trash" className="w-4 h-4" />
                       清除照護日誌
+                    </button>
+                    <button
+                      onClick={handleClearInputSuggestions}
+                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Icon name="trash" className="w-4 h-4" />
+                      清除所有輸入建議
                     </button>
                     <button
                       onClick={handleClearCareReminders}

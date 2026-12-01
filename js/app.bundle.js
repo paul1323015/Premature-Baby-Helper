@@ -1579,6 +1579,30 @@ function App() {
     vaccination: '💉',
     temperature: '🌡️'
   };
+  const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
+  const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
+  const normalizeInputSuggestions = suggestions => {
+    const seen = new Set();
+    return suggestions.filter(value => typeof value === 'string').map(value => value.trim()).filter(value => {
+      const normalized = value.toLocaleLowerCase();
+      if (!normalized || seen.has(normalized)) return false;
+      seen.add(normalized);
+      return true;
+    });
+  };
+  const loadInputSuggestions = (storageKey, records, field) => {
+    const saved = localStorage.getItem(storageKey);
+    if (saved !== null) {
+      try {
+        const parsed = JSON.parse(saved);
+        return normalizeInputSuggestions(Array.isArray(parsed) ? parsed : []);
+      } catch (error) {
+        console.error('Failed to load input suggestions:', storageKey, error);
+        return [];
+      }
+    }
+    return normalizeInputSuggestions(records.map(record => record[field]));
+  };
   const formatCareLogTemperatureMethod = log => {
     if (log.temperatureMethod === 'custom') return String(log.temperatureMethodCustom || '').trim() || '其他';
     return careLogTemperatureMethodLabels[log.temperatureMethod] || '';
@@ -1651,6 +1675,8 @@ function App() {
     }
     return [];
   });
+  const [vaccineNameSuggestions, setVaccineNameSuggestions] = React.useState(() => loadInputSuggestions(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, vaccinationLogs, 'vaccineName'));
+  const [foodNameSuggestions, setFoodNameSuggestions] = React.useState(() => loadInputSuggestions(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, solidFoodLogs, 'foodName'));
   const getSolidFoodRecordForLog = log => log.type === 'solidFood' ? solidFoodLogs.find(record => record.id === log.sourceId || record.date === log.date && log.detail?.includes(record.foodName)) : null;
   const getVaccinationRecordForLog = log => log.type === 'vaccination' ? vaccinationLogs.find(record => record.id === log.sourceId || record.date === log.date && log.detail?.includes(record.vaccineName)) : null;
   const formatCareLogSupplement = log => {
@@ -1850,7 +1876,7 @@ function App() {
   });
   const [pastedJson, setPastedJson] = React.useState('');
   const LEGACY_BACKUP_STORAGE_KEYS = ['sun_baby_recent_auto_backups_v1', 'sun_baby_advanced_restore_enabled_v1', 'sun_baby_emergency_snapshot_v1'];
-  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', 'sun_baby_doctor_notes_v1', 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', 'sun_baby_note_categories_v1', 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
+  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', 'sun_baby_note_categories_v1', 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
   const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
   const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
   const calculateStorageUsage = () => {
@@ -2167,6 +2193,8 @@ function App() {
     careReminders,
     vaccinationLogs,
     solidFoodLogs,
+    vaccineNameSuggestions,
+    foodNameSuggestions,
     nightMode: isNightMode,
     doctorNotes,
     doctorVisitSummary,
@@ -2192,6 +2220,7 @@ function App() {
     if (!isBackupRecord(backupData.babyInfo) || !isBackupRecordArray(backupData.growthHistory) || !isBackupRecordArray(backupData.logs)) return false;
     const recordArrayFields = ['careReminders', 'vaccinationLogs', 'solidFoodLogs', 'doctorNotes', 'doctorQuestions', 'milestones', 'notes', 'notebook', 'notebookNotes'];
     if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
+    if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => hasOwn(key) && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string')))) return false;
     if (hasOwn('noteCategories') && (!Array.isArray(backupData.noteCategories) || !backupData.noteCategories.every(category => typeof category === 'string'))) return false;
     if (hasOwn('nightMode') && typeof backupData.nightMode !== 'boolean') return false;
     if (hasOwn('themeMode') && !['light', 'dark', 'system'].includes(backupData.themeMode)) return false;
@@ -2256,6 +2285,8 @@ function App() {
     addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
     addEntry('sun_baby_vaccination_logs_v1', Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []);
     addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
+    addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.vaccineNameSuggestions) ? backupData.vaccineNameSuggestions : (Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []).map(record => record.vaccineName)));
+    addEntry(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.foodNameSuggestions) ? backupData.foodNameSuggestions : (Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []).map(record => record.foodName)));
     addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
     addEntry('sun_baby_milestones_v1', restoredMilestones);
     const importedNotebookNotes = Array.isArray(backupData.notes) ? backupData.notes : Array.isArray(backupData.notebook) ? backupData.notebook : Array.isArray(backupData.notebookNotes) ? backupData.notebookNotes : [];
@@ -2435,6 +2466,8 @@ function App() {
     const restoredSolidFoodLogs = Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : [];
     setVaccinationLogs(restoredVaccinationLogs);
     setSolidFoodLogs(restoredSolidFoodLogs);
+    setVaccineNameSuggestions(normalizeInputSuggestions(Array.isArray(backupData.vaccineNameSuggestions) ? backupData.vaccineNameSuggestions : restoredVaccinationLogs.map(record => record.vaccineName)));
+    setFoodNameSuggestions(normalizeInputSuggestions(Array.isArray(backupData.foodNameSuggestions) ? backupData.foodNameSuggestions : restoredSolidFoodLogs.map(record => record.foodName)));
     const restoredDoctorNotes = Array.isArray(backupData.doctorNotes) ? backupData.doctorNotes : Array.isArray(backupData.doctorQuestions) ? backupData.doctorQuestions : [];
     setDoctorNotes(restoredDoctorNotes);
     const restoredDoctorVisitSummary = typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '';
@@ -3160,6 +3193,8 @@ function App() {
     repeatedReminderToastTimesRef.current.clear();
     setVaccinationLogs([]);
     setSolidFoodLogs([]);
+    setVaccineNameSuggestions([]);
+    setFoodNameSuggestions([]);
     setDoctorNotes([]);
     setDoctorVisitSummary('');
     setDoctorVisitSummaryDraft('');
@@ -4265,6 +4300,14 @@ function App() {
   }, [logs]);
   const targetMilkNum = parseInt(babyInfo.targetDailyMilk || '0', 10);
   const milkPercent = targetMilkNum > 0 ? Math.min(100, Math.round(todayTotalMilk / targetMilkNum * 100)) : 0;
+  const rememberInputSuggestion = (value, suggestions, setSuggestions, storageKey) => {
+    const normalizedValue = String(value || '').trim();
+    if (!normalizedValue) return;
+    const updatedSuggestions = normalizeInputSuggestions([normalizedValue, ...suggestions]);
+    if (safeSetStorageItem(storageKey, JSON.stringify(updatedSuggestions))) {
+      setSuggestions(updatedSuggestions);
+    }
+  };
   const handleAddLog = e => {
     e.preventDefault();
     if (newLogType === 'vaccination') {
@@ -4285,6 +4328,7 @@ function App() {
         const updatedVaccinationLogs = updatedRecord ? vaccinationLogs.map(record => record.id === updatedRecord.id ? updatedRecord : record) : vaccinationLogs;
         setVaccinationLogs(updatedVaccinationLogs);
         safeSetStorageItem('sun_baby_vaccination_logs_v1', JSON.stringify(updatedVaccinationLogs));
+        rememberInputSuggestion(vaccinationForm.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
         setLogs(prevLogs => prevLogs.map(log => log.id === editingLogId ? {
           ...log,
           date: vaccinationForm.date,
@@ -4311,6 +4355,7 @@ function App() {
       };
       setVaccinationLogs(prevLogs => [vaccinationRecord, ...prevLogs]);
       safeSetStorageItem('sun_baby_vaccination_logs_v1', JSON.stringify([vaccinationRecord, ...vaccinationLogs]));
+      rememberInputSuggestion(vaccinationRecord.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
       setLogs(prevLogs => [{
         id: `${Date.now()}-vaccination`,
         date: vaccinationForm.date,
@@ -4342,6 +4387,7 @@ function App() {
         const updatedSolidFoodLogs = updatedRecord ? solidFoodLogs.map(record => record.id === updatedRecord.id ? updatedRecord : record) : solidFoodLogs;
         setSolidFoodLogs(updatedSolidFoodLogs);
         safeSetStorageItem('sun_baby_solid_food_logs_v1', JSON.stringify(updatedSolidFoodLogs));
+        rememberInputSuggestion(solidFoodForm.foodName, foodNameSuggestions, setFoodNameSuggestions, FOOD_NAME_SUGGESTIONS_STORAGE_KEY);
         setLogs(prevLogs => prevLogs.map(log => log.id === editingLogId ? {
           ...log,
           date: solidFoodForm.date,
@@ -4367,6 +4413,7 @@ function App() {
       };
       setSolidFoodLogs(prevLogs => [solidFoodRecord, ...prevLogs]);
       safeSetStorageItem('sun_baby_solid_food_logs_v1', JSON.stringify([solidFoodRecord, ...solidFoodLogs]));
+      rememberInputSuggestion(solidFoodRecord.foodName, foodNameSuggestions, setFoodNameSuggestions, FOOD_NAME_SUGGESTIONS_STORAGE_KEY);
       setLogs(prevLogs => [{
         id: `${Date.now()}-solid-food`,
         type: 'solidFood',
@@ -4476,6 +4523,14 @@ function App() {
     setNewLogTemperature('');
     setNewLogTemperatureMethod('');
     setNewLogTemperatureMethodCustom('');
+  };
+  const handleClearInputSuggestions = () => {
+    const confirmed = window.confirm('⚠️ 此操作只會清除已記住的疫苗名稱與食材名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？');
+    if (!confirmed) return;
+    if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]') || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+    setVaccineNameSuggestions([]);
+    setFoodNameSuggestions([]);
+    showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
   };
   const handleAddCareReminder = e => {
     e.preventDefault();
@@ -4711,6 +4766,7 @@ function App() {
     };
     setVaccinationLogs(prevLogs => [record, ...prevLogs]);
     localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify([record, ...vaccinationLogs]));
+    rememberInputSuggestion(record.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
     setShowVaccinationModal(false);
     setVaccinationForm({
       vaccineName: '',
@@ -4740,6 +4796,7 @@ function App() {
     };
     setSolidFoodLogs(prevLogs => [record, ...prevLogs]);
     localStorage.setItem('sun_baby_solid_food_logs_v1', JSON.stringify([record, ...solidFoodLogs]));
+    rememberInputSuggestion(record.foodName, foodNameSuggestions, setFoodNameSuggestions, FOOD_NAME_SUGGESTIONS_STORAGE_KEY);
     setShowSolidFoodModal(false);
     setSolidFoodForm({
       foodName: '',
@@ -6205,6 +6262,7 @@ function App() {
     className: "font-bold block mb-1"
   }, "食材名稱"), /*#__PURE__*/React.createElement("input", {
     required: true,
+    list: "care-log-food-name-suggestions",
     value: solidFoodForm.foodName,
     onChange: e => setSolidFoodForm({
       ...solidFoodForm,
@@ -6212,7 +6270,12 @@ function App() {
     }),
     placeholder: "例如：南瓜泥",
     className: "w-full p-2 border rounded-xl"
-  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+  }), /*#__PURE__*/React.createElement("datalist", {
+    id: "care-log-food-name-suggestions"
+  }, foodNameSuggestions.map(suggestion => /*#__PURE__*/React.createElement("option", {
+    key: suggestion,
+    value: suggestion
+  })))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
   }, "份量 (ml/湯匙)"), /*#__PURE__*/React.createElement("input", {
     type: "number",
@@ -6284,6 +6347,7 @@ function App() {
     className: "font-bold block mb-1"
   }, "疫苗名稱"), /*#__PURE__*/React.createElement("input", {
     required: true,
+    list: "care-log-vaccine-name-suggestions",
     value: vaccinationForm.vaccineName,
     onChange: e => setVaccinationForm({
       ...vaccinationForm,
@@ -6291,7 +6355,12 @@ function App() {
     }),
     placeholder: "例如：五合一、水痘",
     className: "w-full p-2 border rounded-xl"
-  })), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("datalist", {
+    id: "care-log-vaccine-name-suggestions"
+  }, vaccineNameSuggestions.map(suggestion => /*#__PURE__*/React.createElement("option", {
+    key: suggestion,
+    value: suggestion
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 gap-2"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
@@ -6499,6 +6568,7 @@ function App() {
     className: "font-bold block mb-1"
   }, "食材名稱"), /*#__PURE__*/React.createElement("input", {
     required: true,
+    list: "modal-food-name-suggestions",
     value: solidFoodForm.foodName,
     onChange: e => setSolidFoodForm({
       ...solidFoodForm,
@@ -6506,7 +6576,12 @@ function App() {
     }),
     placeholder: "例如：南瓜泥",
     className: "w-full p-2 border rounded-xl"
-  })), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("datalist", {
+    id: "modal-food-name-suggestions"
+  }, foodNameSuggestions.map(suggestion => /*#__PURE__*/React.createElement("option", {
+    key: suggestion,
+    value: suggestion
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 gap-2"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
@@ -6616,6 +6691,7 @@ function App() {
     className: "font-bold block mb-1"
   }, "疫苗名稱"), /*#__PURE__*/React.createElement("input", {
     required: true,
+    list: "modal-vaccine-name-suggestions",
     value: vaccinationForm.vaccineName,
     onChange: e => setVaccinationForm({
       ...vaccinationForm,
@@ -6623,7 +6699,12 @@ function App() {
     }),
     placeholder: "例如：五合一、水痘",
     className: "w-full p-2 border rounded-xl"
-  })), /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("datalist", {
+    id: "modal-vaccine-name-suggestions"
+  }, vaccineNameSuggestions.map(suggestion => /*#__PURE__*/React.createElement("option", {
+    key: suggestion,
+    value: suggestion
+  })))), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 gap-2"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
@@ -7210,6 +7291,12 @@ function App() {
     name: "trash",
     className: "w-4 h-4"
   }), "清除照護日誌"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleClearInputSuggestions,
+    className: "w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "trash",
+    className: "w-4 h-4"
+  }), "清除所有輸入建議"), /*#__PURE__*/React.createElement("button", {
     onClick: handleClearCareReminders,
     className: "w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
   }, /*#__PURE__*/React.createElement(Icon, {

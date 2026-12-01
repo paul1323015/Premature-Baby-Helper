@@ -95,6 +95,17 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(
     expect.arrayContaining([expect.objectContaining({ vaccineName: '瀏覽器測試疫苗' })])
   );
+  await expect.poll(() => readStoredValue(page, 'sun_baby_vaccine_name_suggestions_v1'))
+    .toContain('瀏覽器測試疫苗');
+
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /疫苗/ }).click();
+  await expect(logModal.locator('#care-log-vaccine-name-suggestions option'))
+    .toHaveAttribute('value', '瀏覽器測試疫苗');
+  await logModal.getByRole('button', { name: '取消' }).click();
 
   await page.getByRole('button', { name: '新增紀錄' }).click();
   logModal = page.locator('.fixed.inset-0').filter({
@@ -110,6 +121,17 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
       amount: 2
     })])
   );
+  await expect.poll(() => readStoredValue(page, 'sun_baby_food_name_suggestions_v1'))
+    .toContain('瀏覽器測試南瓜泥');
+
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /副食品/ }).click();
+  await expect(logModal.locator('#care-log-food-name-suggestions option'))
+    .toHaveAttribute('value', '瀏覽器測試南瓜泥');
+  await logModal.getByRole('button', { name: '取消' }).click();
 
   await page.getByRole('button', { name: '新增紀錄' }).click();
   logModal = page.locator('.fixed.inset-0').filter({
@@ -155,6 +177,37 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   );
   await expect(page.getByRole('main').getByText('37.2°C', { exact: true })).toBeVisible();
   await expect(page.getByRole('main').getByText('測量方式：額耳兩用')).toBeVisible();
+});
+
+test('clears only saved name suggestions without deleting records', async ({ page }) => {
+  const vaccination = [{ id: 'vaccination-kept', vaccineName: '保留疫苗' }];
+  const solidFood = [{ id: 'food-kept', foodName: '保留食材' }];
+  const logs = [
+    { id: 'vaccination-log-kept', type: 'vaccination', detail: '保留疫苗' },
+    { id: 'food-log-kept', type: 'solidFood', detail: '保留食材' }
+  ];
+  await page.addInitScript(({ vaccinationRecords, solidFoodRecords, careLogs }) => {
+    localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify(vaccinationRecords));
+    localStorage.setItem('sun_baby_solid_food_logs_v1', JSON.stringify(solidFoodRecords));
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify(careLogs));
+    localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['疫苗建議']));
+    localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['食材建議']));
+  }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, careLogs: logs });
+
+  await page.goto('/');
+  await page.getByTitle('開啟資料管理').click();
+  const dataModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '資料管理與清除' })
+  });
+  page.once('dialog', dialog => dialog.accept());
+  await dataModal.getByRole('button', { name: '清除所有輸入建議' }).click();
+
+  await expect(page.getByText('已清除所有輸入建議，既有紀錄未受影響。')).toBeVisible();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_vaccine_name_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_food_name_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(vaccination);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_solid_food_logs_v1')).toEqual(solidFood);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(logs);
 });
 
 test('creates and completes a repeating care reminder', async ({ page }) => {

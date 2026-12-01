@@ -1,5 +1,9 @@
 const { test, expect } = require('@playwright/test');
 
+const readStoredSuggestions = (page, key) => page.evaluate((storageKey) => (
+  JSON.parse(localStorage.getItem(storageKey) || '[]')
+), key);
+
 const backupFile = (data) => ({
   name: 'baby-backup.json',
   mimeType: 'application/json',
@@ -13,6 +17,10 @@ const openBackupModal = async (page) => {
 };
 
 test('exports a downloadable backup containing the app data', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['五合一']));
+    localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['南瓜泥']));
+  });
   await openBackupModal(page);
 
   const [download] = await Promise.all([
@@ -26,7 +34,9 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     version: '1.3',
     babyInfo: expect.any(Object),
     growthHistory: expect.any(Array),
-    logs: expect.any(Array)
+    logs: expect.any(Array),
+    vaccineNameSuggestions: ['五合一'],
+    foodNameSuggestions: ['南瓜泥']
   });
   expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
 });
@@ -61,6 +71,8 @@ test('imports a backup, persists its records, and retains them after reload', as
       date: '2026-11-01'
     }],
     solidFoodLogs: [],
+    vaccineNameSuggestions: ['測試疫苗', '五合一'],
+    foodNameSuggestions: ['南瓜泥'],
     doctorNotes: [],
     doctorVisitSummary: '',
     milestones: [],
@@ -102,6 +114,10 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1'))[0].id
   ))).toBe('vaccination-test');
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_vaccine_name_suggestions_v1'))
+    .toEqual(['測試疫苗', '五合一']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_food_name_suggestions_v1'))
+    .toEqual(['南瓜泥']);
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
   ))).toEqual({
@@ -151,10 +167,14 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
 
   await expect.poll(() => page.evaluate(() => ({
     vaccinationLogs: JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1') || '[]'),
-    solidFoodLogs: JSON.parse(localStorage.getItem('sun_baby_solid_food_logs_v1') || '[]')
+    solidFoodLogs: JSON.parse(localStorage.getItem('sun_baby_solid_food_logs_v1') || '[]'),
+    vaccineSuggestions: JSON.parse(localStorage.getItem('sun_baby_vaccine_name_suggestions_v1') || '[]'),
+    foodSuggestions: JSON.parse(localStorage.getItem('sun_baby_food_name_suggestions_v1') || '[]')
   }))).toEqual({
     vaccinationLogs: [],
-    solidFoodLogs: []
+    solidFoodLogs: [],
+    vaccineSuggestions: [],
+    foodSuggestions: []
   });
 });
 
