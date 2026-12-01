@@ -5539,7 +5539,7 @@ function App() {
       "aria-hidden": "true"
     }, careLogTypeIcons[log.type]), log.type === 'feeding' && log.detail === '瓶餵母乳/配方奶' ? '' : formatCareLogDetail(log))), temperatureMethod && /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-slate-500"
-    }, "測量方式：", temperatureMethod), solidFoodRecord && /*#__PURE__*/React.createElement("div", {
+    }, temperatureMethod), solidFoodRecord && /*#__PURE__*/React.createElement("div", {
       className: "space-y-0.5 text-xs text-slate-500"
     }, solidFoodRecord.allergySeverity === 'mild' && /*#__PURE__*/React.createElement("p", null, "過敏等級：輕微"), solidFoodRecord.allergySeverity === 'severe' && /*#__PURE__*/React.createElement("p", null, "過敏等級：嚴重"), solidFoodReactions && /*#__PURE__*/React.createElement("p", null, "反應：", solidFoodReactions), solidFoodNotes && /*#__PURE__*/React.createElement("p", {
       className: "whitespace-pre-wrap"

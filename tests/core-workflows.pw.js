@@ -154,7 +154,7 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
     .getByText('36.8°C', { exact: true })
     .locator('xpath=../..');
   await expect(temperatureRow).toBeVisible();
-  await expect(temperatureRow).toContainText('測量方式：腋溫');
+  await expect(temperatureRow).toContainText('腋溫');
   await temperatureRow.getByTitle('編輯這筆照護紀錄').click();
   logModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '編輯照護紀錄' })
@@ -176,7 +176,7 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
     })])
   );
   await expect(page.getByRole('main').getByText('37.2°C', { exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByText('測量方式：額耳兩用')).toBeVisible();
+  await expect(page.getByRole('main').getByText('額耳兩用', { exact: true })).toBeVisible();
 });
 
 test('clears only saved name suggestions without deleting records', async ({ page }) => {

@@ -5649,7 +5649,7 @@
                           </span>
                         </div>
                         {temperatureMethod && (
-                          <p className="text-xs text-slate-500">測量方式：{temperatureMethod}</p>
+                          <p className="text-xs text-slate-500">{temperatureMethod}</p>
                         )}
                         {solidFoodRecord && (
                           <div className="space-y-0.5 text-xs text-slate-500">
