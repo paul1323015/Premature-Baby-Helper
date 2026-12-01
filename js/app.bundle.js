@@ -1287,6 +1287,12 @@ const PretermGrowthChart = ({
 };
 function App() {
   const defaultNoteCategories = ['回診提問', '成長大事記', '其他備忘'];
+  const defaultNoteCategory = defaultNoteCategories[0];
+  const noteCategoryStorageKey = 'sun_baby_note_category_v1';
+  const defaultDoctorNoteCategory = '門診提問';
+  const doctorNoteCategoryStorageKey = 'sun_baby_doctor_note_category_v1';
+  const normalizeDoctorNoteCategorySelection = category => ['門診提問', '看診備忘'].includes(category) ? category : defaultDoctorNoteCategory;
+  const normalizeNoteCategorySelection = (category, categories) => category === '未分類' || defaultNoteCategories.includes(category) || categories.includes(category) ? category : defaultNoteCategory;
   const [themeMode, setThemeMode] = React.useState(() => {
     try {
       const savedThemeMode = localStorage.getItem('sun_baby_theme_mode_v1');
@@ -1871,7 +1877,10 @@ function App() {
 
   // Notebook Form & Editing States
   const NOTE_CATEGORY_MAX_LENGTH = 20;
-  const [noteCategory, setNoteCategory] = React.useState(() => noteCategories.includes('回診提問') ? '回診提問' : '未分類');
+  const [noteCategory, setNoteCategory] = React.useState(() => {
+    const saved = localStorage.getItem(noteCategoryStorageKey);
+    return normalizeNoteCategorySelection(saved, noteCategories);
+  });
   const [isCustomNoteCategory, setIsCustomNoteCategory] = React.useState(false);
   const [showNoteCategoryManager, setShowNoteCategoryManager] = React.useState(false);
   const [newNoteCategory, setNewNoteCategory] = React.useState('');
@@ -1939,7 +1948,7 @@ function App() {
   });
   const [pastedJson, setPastedJson] = React.useState('');
   const LEGACY_BACKUP_STORAGE_KEYS = ['sun_baby_recent_auto_backups_v1', 'sun_baby_advanced_restore_enabled_v1', 'sun_baby_emergency_snapshot_v1'];
-  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', 'sun_baby_note_categories_v1', 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
+  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
   const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
   const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
   const calculateStorageUsage = () => {
@@ -2223,6 +2232,9 @@ function App() {
     safeSetStorageItem('sun_baby_note_categories_v1', JSON.stringify(noteCategories));
   }, [noteCategories]);
   React.useEffect(() => {
+    safeSetStorageItem(noteCategoryStorageKey, noteCategory);
+  }, [noteCategory]);
+  React.useEffect(() => {
     safeSetStorageItem('sun_baby_milestones_v1', JSON.stringify(milestones));
   }, [milestones]);
   React.useEffect(() => {
@@ -2260,10 +2272,12 @@ function App() {
     foodNameSuggestions,
     nightMode: isNightMode,
     doctorNotes,
+    doctorNoteCategory,
     doctorVisitSummary,
     milestones,
     notes,
     noteCategories,
+    noteCategory,
     notebook: notes,
     notebookNotes: notes,
     doctorQuestions: doctorNotes,
@@ -2285,6 +2299,8 @@ function App() {
     if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
     if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => hasOwn(key) && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string')))) return false;
     if (hasOwn('noteCategories') && (!Array.isArray(backupData.noteCategories) || !backupData.noteCategories.every(category => typeof category === 'string'))) return false;
+    if (hasOwn('noteCategory') && typeof backupData.noteCategory !== 'string') return false;
+    if (hasOwn('doctorNoteCategory') && typeof backupData.doctorNoteCategory !== 'string') return false;
     if (hasOwn('nightMode') && typeof backupData.nightMode !== 'boolean') return false;
     if (hasOwn('themeMode') && !['light', 'dark', 'system'].includes(backupData.themeMode)) return false;
     if (hasOwn('doctorVisitSummary') && typeof backupData.doctorVisitSummary !== 'string') return false;
@@ -2351,14 +2367,13 @@ function App() {
     addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.vaccineNameSuggestions) ? backupData.vaccineNameSuggestions : (Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []).map(record => record.vaccineName)));
     addEntry(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.foodNameSuggestions) ? backupData.foodNameSuggestions : (Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []).map(record => record.foodName)));
     addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
+    addEntry(doctorNoteCategoryStorageKey, normalizeDoctorNoteCategorySelection(backupData.doctorNoteCategory));
     addEntry('sun_baby_milestones_v1', restoredMilestones);
     const importedNotebookNotes = Array.isArray(backupData.notes) ? backupData.notes : Array.isArray(backupData.notebook) ? backupData.notebook : Array.isArray(backupData.notebookNotes) ? backupData.notebookNotes : [];
     addEntry('sun_baby_notes_v1', importedNotebookNotes);
-    if (Array.isArray(backupData.noteCategories)) {
-      addEntry('sun_baby_note_categories_v1', backupData.noteCategories.filter(category => category.trim() && category !== '全部' && category !== '未分類'));
-    } else {
-      addEntry('sun_baby_note_categories_v1', [...new Set([...defaultNoteCategories, ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')])]);
-    }
+    const restoredNoteCategories = Array.isArray(backupData.noteCategories) ? backupData.noteCategories.filter(category => category.trim() && category !== '全部' && category !== '未分類') : [...new Set([...defaultNoteCategories, ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')])];
+    addEntry(noteCategoryStorageKey, normalizeNoteCategorySelection(backupData.noteCategory, restoredNoteCategories));
+    addEntry('sun_baby_note_categories_v1', restoredNoteCategories);
     return entries;
   };
   const ensureStorageCapacityForBackupImport = entries => {
@@ -2533,6 +2548,7 @@ function App() {
     setFoodNameSuggestions(normalizeInputSuggestions(Array.isArray(backupData.foodNameSuggestions) ? backupData.foodNameSuggestions : restoredSolidFoodLogs.map(record => record.foodName)));
     const restoredDoctorNotes = Array.isArray(backupData.doctorNotes) ? backupData.doctorNotes : Array.isArray(backupData.doctorQuestions) ? backupData.doctorQuestions : [];
     setDoctorNotes(restoredDoctorNotes);
+    setDoctorNoteCategory(normalizeDoctorNoteCategorySelection(backupData.doctorNoteCategory));
     const restoredDoctorVisitSummary = typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '';
     setDoctorVisitSummary(restoredDoctorVisitSummary);
     setDoctorVisitSummaryDraft(restoredDoctorVisitSummary);
@@ -2541,11 +2557,10 @@ function App() {
     setMilestones(restoredMilestones);
     const importedNotebookNotes = Array.isArray(backupData.notes) ? backupData.notes : Array.isArray(backupData.notebook) ? backupData.notebook : Array.isArray(backupData.notebookNotes) ? backupData.notebookNotes : [];
     setNotes(importedNotebookNotes);
-    if (Array.isArray(backupData.noteCategories)) {
-      setNoteCategories(backupData.noteCategories.filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類'));
-    } else {
-      setNoteCategories([...new Set([...defaultNoteCategories, ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')])]);
-    }
+    const restoredNoteCategories = Array.isArray(backupData.noteCategories) ? backupData.noteCategories.filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類') : [...new Set([...defaultNoteCategories, ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')])];
+    setNoteCategories(restoredNoteCategories);
+    setNoteCategory(normalizeNoteCategorySelection(backupData.noteCategory, restoredNoteCategories));
+    setIsCustomNoteCategory(false);
     const restoredSections = [];
     if (backupData.notes || backupData.notebook || backupData.notebookNotes) restoredSections.push('筆記本');
     if (backupData.babyInfo) restoredSections.push('今日快照');
@@ -2965,7 +2980,6 @@ function App() {
     if (confirmDiscard && hasUnsavedChanges && !window.confirm('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？')) return false;
     stopNoteVoiceInput(true);
     setEditingNoteId(null);
-    setNoteCategory(noteCategories.includes('回診提問') ? '回診提問' : '未分類');
     setIsCustomNoteCategory(false);
     setNoteTitle('');
     setNoteContent('');
@@ -2973,7 +2987,7 @@ function App() {
   };
   const handleCloseNotesModal = () => {
     const originalNote = notes.find(note => note.id === editingNoteId);
-    const hasUnsavedChanges = editingNoteId !== null ? !originalNote || noteCategory !== (originalNote.category || originalNote.tag || '未分類') || noteTitle !== (originalNote.title || '') || noteContent !== (originalNote.content || '') : isCustomNoteCategory || noteCategory !== (noteCategories.includes('回診提問') ? '回診提問' : '未分類') || noteTitle !== '' || noteContent !== '';
+    const hasUnsavedChanges = editingNoteId !== null ? !originalNote || noteCategory !== (originalNote.category || originalNote.tag || '未分類') || noteTitle !== (originalNote.title || '') || noteContent !== (originalNote.content || '') : isCustomNoteCategory || noteTitle !== '' || noteContent !== '';
     if (hasUnsavedChanges) {
       stopNoteVoiceInput(true);
       setShowNoteDiscardDialog(true);
@@ -3272,12 +3286,13 @@ function App() {
     setVaccineNameSuggestions([]);
     setFoodNameSuggestions([]);
     setDoctorNotes([]);
+    setDoctorNoteCategory(defaultDoctorNoteCategory);
     setDoctorVisitSummary('');
     setDoctorVisitSummaryDraft('');
     setIsEditingDoctorVisitSummary(false);
     setNotes([]);
     setNoteCategories(defaultNoteCategories);
-    setNoteCategory('回診提問');
+    setNoteCategory(defaultNoteCategory);
     setIsCustomNoteCategory(false);
     setFilterNoteCategory('全部');
     setNoteSearchQuery('');
@@ -3330,6 +3345,7 @@ function App() {
     const confirmed = window.confirm('⚠️ 此操作將清除看診摘要與所有看診備忘，但不會刪除筆記。確定要繼續嗎？');
     if (!confirmed) return;
     setDoctorNotes([]);
+    setDoctorNoteCategory(defaultDoctorNoteCategory);
     setDoctorVisitSummary('');
     setDoctorVisitSummaryDraft('');
     setIsEditingDoctorVisitSummary(false);
@@ -3340,7 +3356,7 @@ function App() {
     if (!confirmed) return;
     setNotes([]);
     setNoteCategories(defaultNoteCategories);
-    setNoteCategory('回診提問');
+    setNoteCategory(defaultNoteCategory);
     setIsCustomNoteCategory(false);
     setFilterNoteCategory('全部');
     setEditingNoteId(null);
@@ -4278,7 +4294,10 @@ function App() {
   const [editingDoctorNoteId, setEditingDoctorNoteId] = React.useState(null);
   const [doctorNoteDate, setDoctorNoteDate] = React.useState(getLocalDateInputValue);
   const [doctorNoteTime, setDoctorNoteTime] = React.useState(getLocalTimeInputValue);
-  const [doctorNoteCategory, setDoctorNoteCategory] = React.useState('門診提問');
+  const [doctorNoteCategory, setDoctorNoteCategory] = React.useState(() => normalizeDoctorNoteCategorySelection(localStorage.getItem(doctorNoteCategoryStorageKey)));
+  React.useEffect(() => {
+    safeSetStorageItem(doctorNoteCategoryStorageKey, doctorNoteCategory);
+  }, [doctorNoteCategory]);
   const doctorNoteInitialDraftRef = React.useRef({
     date: doctorNoteDate,
     time: doctorNoteTime,
@@ -5008,16 +5027,17 @@ function App() {
   const resetDoctorNoteForm = () => {
     const date = getLocalDateInputValue();
     const time = getLocalTimeInputValue();
+    const category = doctorNoteCategory;
     setEditingDoctorNoteId(null);
     setDoctorNoteDate(date);
     setDoctorNoteTime(time);
-    setDoctorNoteCategory('門診提問');
+    setDoctorNoteCategory(category);
     setNewDoctorQuestion('');
     setNewDoctorAnswer('');
     doctorNoteInitialDraftRef.current = {
       date,
       time,
-      category: '門診提問',
+      category,
       question: '',
       answer: ''
     };

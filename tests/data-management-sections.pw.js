@@ -26,6 +26,11 @@ test('separates data clearing from resetting default settings', async ({ page })
 });
 
 test('confirms clearing all data and restoring default settings', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
+    localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
+    localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
+  });
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
 
@@ -38,4 +43,10 @@ test('confirms clearing all data and restoring default settings', async ({ page 
 
   expect(confirmationMessage).toContain('清除所有應用程式資料並還原預設設定');
   await expect(page.getByText('已清除應用程式所有資料並還原預設設定')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_note_category_v1')
+  ))).toBe('回診提問');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_doctor_note_category_v1')
+  ))).toBe('門診提問');
 });

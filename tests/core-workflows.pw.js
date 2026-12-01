@@ -366,6 +366,79 @@ test('allows an empty notebook title and uses the first content line as its disp
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 });
 
+test('persists the selected notebook category and resets it when clearing the notebook', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  let notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const categorySelect = notebookModal.locator('form select').first();
+  await categorySelect.selectOption('成長大事記');
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_note_category_v1')
+  ))).toBe('成長大事記');
+
+  await page.reload();
+  await page.getByTitle('開啟筆記本').click();
+  notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal.locator('form select').first()).toHaveValue('成長大事記');
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
+
+  await page.getByTitle('開啟資料管理').click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '清除筆記本' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_note_category_v1')
+  ))).toBe('回診提問');
+  const dataManagementModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '資料管理與清除' })
+  });
+  await dataManagementModal.locator('button').first().click();
+
+  await page.getByTitle('開啟筆記本').click();
+  notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal.locator('form select').first()).toHaveValue('回診提問');
+});
+
+test('persists the selected doctor-note category and resets it when clearing doctor notes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /看診備忘/ }).click();
+  let doctorNoteForm = page.locator('form').filter({
+    has: page.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...')
+  });
+  const categorySelect = doctorNoteForm.locator('select').first();
+  await categorySelect.selectOption('看診備忘');
+  await doctorNoteForm.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...')
+    .fill('記錄一項看診備忘');
+  await doctorNoteForm.getByRole('button', { name: '新增紀錄' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_doctor_note_category_v1')
+  ))).toBe('看診備忘');
+  await expect(categorySelect).toHaveValue('看診備忘');
+
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_doctor_note_category_v1')
+  ))).toBe('看診備忘');
+  await page.getByRole('button', { name: /看診備忘/ }).click();
+  doctorNoteForm = page.locator('form').filter({
+    has: page.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...')
+  });
+  await expect(doctorNoteForm.locator('select').first()).toHaveValue('看診備忘');
+
+  await page.getByTitle('開啟資料管理').click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '清除看診備忘' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_doctor_note_category_v1')
+  ))).toBe('門診提問');
+});
+
 test('exports a readable PDF report from the browser', async ({ page }) => {
   await page.goto('/');
 

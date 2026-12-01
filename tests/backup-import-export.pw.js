@@ -20,6 +20,9 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['五合一']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['南瓜泥']));
+    localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
+    localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
+    localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
   });
   await openBackupModal(page);
 
@@ -36,7 +39,9 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     growthHistory: expect.any(Array),
     logs: expect.any(Array),
     vaccineNameSuggestions: ['五合一'],
-    foodNameSuggestions: ['南瓜泥']
+    foodNameSuggestions: ['南瓜泥'],
+    noteCategory: '成長大事記',
+    doctorNoteCategory: '看診備忘'
   });
   expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
 });
@@ -77,7 +82,9 @@ test('imports a backup, persists its records, and retains them after reload', as
     doctorVisitSummary: '',
     milestones: [],
     notes: [],
-    noteCategories: ['回診提問'],
+    noteCategories: ['回診提問', '成長大事記'],
+    noteCategory: '成長大事記',
+    doctorNoteCategory: '看診備忘',
     pdfExportOptions: {
       careLogTypes: {
         feeding: false,
@@ -127,12 +134,23 @@ test('imports a backup, persists its records, and retains them after reload', as
     vaccination: false,
     temperature: false
   });
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_note_category_v1')
+  ))).toBe('成長大事記');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_doctor_note_category_v1')
+  ))).toBe('看診備忘');
 
   await page.reload();
   await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('亮愷測試');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal.locator('form select').first()).toHaveValue('成長大事記');
 });
 
 test('clears records omitted from a legacy backup', async ({ page }) => {
@@ -176,6 +194,12 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
     vaccineSuggestions: [],
     foodSuggestions: []
   });
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_note_category_v1')
+  ))).toBe('回診提問');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_doctor_note_category_v1')
+  ))).toBe('門診提問');
 });
 
 test('rejects an invalid backup without replacing the saved profile', async ({ page }) => {
