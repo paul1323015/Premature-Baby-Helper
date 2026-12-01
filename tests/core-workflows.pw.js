@@ -149,18 +149,25 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   });
   const titleInput = notebookModal.getByPlaceholder('例如：下次回診請教醫師...');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  await titleInput.focus();
-  await expect.poll(() => titleInput.evaluate(input => getComputedStyle(input).getPropertyValue('--tw-ring-color').trim()))
-    .toBe('#000000');
+  await titleInput.click();
+  await expect.poll(() => titleInput.evaluate(input => getComputedStyle(input).boxShadow))
+    .toBe('none');
   await titleInput.fill('瀏覽器測試筆記');
-  await contentInput.focus();
-  await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).getPropertyValue('--tw-ring-color').trim()))
-    .toBe('#000000');
+  await page.keyboard.press('Tab');
+  await expect(contentInput).toBeFocused();
+  await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).boxShadow))
+    .not.toBe('none');
   await contentInput.fill('記錄一項重要觀察');
   const searchInput = notebookModal.getByPlaceholder('搜尋筆記標題或內容...');
-  await searchInput.focus();
+  const searchBorderColor = await searchInput.evaluate(input => getComputedStyle(input).borderColor);
+  await searchInput.click();
   await expect.poll(() => searchInput.evaluate(input => getComputedStyle(input).borderColor))
-    .toBe('rgb(0, 0, 0)');
+    .toBe(searchBorderColor);
+  await expect.poll(() => searchInput.evaluate(input => getComputedStyle(input).boxShadow))
+    .toBe('none');
+  await page.keyboard.press('Tab');
+  await expect.poll(() => page.locator(':focus').evaluate(element => getComputedStyle(element).outlineStyle))
+    .not.toBe('none');
   await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(
     expect.arrayContaining([expect.objectContaining({

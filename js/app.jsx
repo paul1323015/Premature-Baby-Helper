@@ -1674,6 +1674,23 @@
       }, []);
 
       React.useEffect(() => {
+        const root = document.documentElement;
+        const setPointerModality = () => {
+          root.dataset.focusModality = 'pointer';
+        };
+        const setKeyboardModality = (event) => {
+          if (event.key === 'Tab') root.dataset.focusModality = 'keyboard';
+        };
+        root.dataset.focusModality = 'pointer';
+        window.addEventListener('pointerdown', setPointerModality, true);
+        window.addEventListener('keydown', setKeyboardModality, true);
+        return () => {
+          window.removeEventListener('pointerdown', setPointerModality, true);
+          window.removeEventListener('keydown', setKeyboardModality, true);
+        };
+      }, []);
+
+      React.useEffect(() => {
         if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         const handleSystemColorChange = event => {
@@ -6635,17 +6652,11 @@
                         ref={noteSearchInputRef}
                         type="search"
                         value={noteSearchQuery}
-                        onFocus={(e) => {
-                          setNoteVoiceTarget('search');
-                          e.currentTarget.style.borderColor = '#000000';
-                        }}
-                        onBlur={(e) => {
-                          e.currentTarget.style.borderColor = '';
-                        }}
+                        onFocus={() => setNoteVoiceTarget('search')}
                         onChange={(e) => setNoteSearchQuery(e.target.value)}
                         placeholder="搜尋筆記標題或內容..."
                         aria-label="搜尋筆記標題或內容"
-                        className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white focus:outline-none focus:border-amber-400"
+                        className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white focus:outline-none"
                       />
                     </div>
                     <div className="flex gap-1 overflow-x-auto no-scrollbar">
