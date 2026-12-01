@@ -1122,6 +1122,7 @@
         notes: true,
         encryptPdf: false,
         showExportTime: true,
+        showPageNumbers: false,
         range: 'all',
         startDate: '',
         endDate: ''
@@ -2016,7 +2017,7 @@
         if (hasOwn('pdfExportOptions')) {
           const options = backupData.pdfExportOptions;
           if (!isBackupRecord(options)) return false;
-          if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime']
+          if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers']
             .some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
           if (Object.prototype.hasOwnProperty.call(options, 'range')
             && !['all', '7', '30', '90', 'custom'].includes(options.range)) return false;
@@ -3341,6 +3342,138 @@
         setPdfPasswordError('');
       };
 
+      const getPdfRecordDate = record => {
+        if (typeof record?.date === 'string') {
+          const match = record.date.match(/^\d{4}-\d{2}-\d{2}/);
+          if (match) return match[0];
+        }
+        if (typeof record?.createdAt === 'string') {
+          const match = record.createdAt.match(/\d{4}-\d{2}-\d{2}/);
+          if (match) return match[0];
+        }
+        return '';
+      };
+
+      const getPdfRecordRange = options => {
+        const now = new Date();
+        const rangeEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        let rangeStart = '';
+        if (options.range === '7' || options.range === '30' || options.range === '90') {
+          const start = parseDateOnly(rangeEnd);
+          if (start) {
+            start.setDate(start.getDate() - (Number(options.range) - 1));
+            rangeStart = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+          }
+        } else if (options.range === 'custom') {
+          rangeStart = options.startDate;
+        }
+
+        const startDate = options.range === 'custom' ? options.startDate : rangeStart;
+        const endDate = options.range === 'custom' ? options.endDate : rangeEnd;
+        const isValid = options.range !== 'custom'
+          || Boolean(startDate && endDate && startDate <= endDate);
+
+        return {
+          isValid,
+          includesRecord: record => {
+            if (options.range === 'all') return true;
+            if (!isValid) return false;
+            const recordDate = getPdfRecordDate(record);
+            if (!recordDate) return false;
+            if (startDate && recordDate < startDate) return false;
+            if (endDate && recordDate > endDate) return false;
+            return true;
+          }
+        };
+      };
+
+      const calculatePdfPageEstimate = options => {
+        const dateRange = getPdfRecordRange(options);
+        if (!dateRange.isValid) return { isValidRange: false, pagesBySection: {}, totalPages: null };
+
+        const pdfGrowthHistory = growthHistory.filter(dateRange.includesRecord);
+        const pdfLogs = logs.filter(dateRange.includesRecord);
+        const pdfDoctorNotes = doctorNotes.filter(dateRange.includesRecord);
+        const pdfNotes = notes.filter(dateRange.includesRecord);
+        const estimateTextHeight = (value, charsPerLine, lineHeight = 13) => (
+          Math.max(1, Math.ceil(Array.from(String(value || '')).length / charsPerLine)) * lineHeight
+        );
+        const estimateRowsHeight = (items, getText, charsPerLine) => items.length === 0
+          ? 26
+          : items.reduce((height, item) => (
+            height + 12 + estimateTextHeight(getText(item), charsPerLine)
+          ), 0);
+        const sectionHeights = [];
+        const addSection = (key, height) => {
+          if (options[key]) sectionHeights.push({ key, height });
+        };
+
+        addSection('profile', 92);
+        addSection('growthRecords', 40 + estimateRowsHeight(
+          pdfGrowthHistory,
+          record => [record.date, record.time, record.weight, record.height, record.head, record.notes].filter(Boolean).join(' '),
+          32
+        ) + 14);
+        addSection('growthChart', 62 + 3 * 286);
+        addSection('milestones', 40 + estimateRowsHeight(
+          milestones,
+          milestone => milestone.text || '',
+          48
+        ) + 14);
+        addSection('todayMilkProgress', 100);
+        addSection('careReminders', 40 + estimateRowsHeight(
+          careReminders,
+          reminder => reminder.title || '照護提醒',
+          30
+        ) + 14);
+        addSection('careLogs', 40 + estimateRowsHeight(
+          pdfLogs,
+          log => [
+            log.date,
+            formatCareLogDetail(log),
+            formatCareLogSupplement(log),
+            formatCareLogAmount(log)
+          ].filter(Boolean).join(' '),
+          42
+        ) + 14);
+        addSection('doctor', 68
+          + estimateTextHeight(doctorVisitSummary.trim(), 76)
+          + estimateRowsHeight(
+            pdfDoctorNotes,
+            note => [note.date, note.category || note.tag, note.question, note.answer].filter(Boolean).join(' '),
+            58
+          ));
+        addSection('notes', 40 + (pdfNotes.length === 0
+          ? 26
+          : pdfNotes.reduce((height, note) => (
+            height + 30
+              + estimateTextHeight(`${note.category || ''} ${note.title || ''} ${note.createdAt || ''}`, 54)
+              + estimateTextHeight(note.content || '', 60)
+          ), 0)) + 14);
+
+        const pageContentHeight = 758;
+        const pagesBySection = {};
+        let contentHeight = 128;
+        sectionHeights.forEach(({ key, height }) => {
+          const firstPage = Math.floor(contentHeight / pageContentHeight) + 1;
+          const lastPage = Math.floor((contentHeight + Math.max(1, height) - 1) / pageContentHeight) + 1;
+          pagesBySection[key] = Math.max(1, lastPage - firstPage + 1);
+          contentHeight += height + 14;
+        });
+        contentHeight += 36;
+
+        return {
+          isValidRange: true,
+          pagesBySection,
+          totalPages: Math.max(1, Math.ceil(contentHeight / pageContentHeight))
+        };
+      };
+
+      const pdfPageEstimate = React.useMemo(
+        () => calculatePdfPageEstimate(pdfExportDraft),
+        [pdfExportDraft, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, milestones, careReminders, vaccinationLogs, solidFoodLogs]
+      );
+
       const handleDownloadPDF = (password) => {
         if (pdfExportOptions.range === 'custom' && (!pdfExportOptions.startDate || !pdfExportOptions.endDate)) {
           openPdfSettingsModal();
@@ -3383,45 +3516,11 @@
             throw new Error('PDFMake 或繁體中文字型尚未載入。');
           }
 
-          const getPdfRecordDate = (record) => {
-            if (typeof record?.date === 'string') {
-              const match = record.date.match(/^\d{4}-\d{2}-\d{2}/);
-              if (match) return match[0];
-            }
-            if (typeof record?.createdAt === 'string') {
-              const match = record.createdAt.match(/\d{4}-\d{2}-\d{2}/);
-              if (match) return match[0];
-            }
-            return '';
-          };
-          const pdfExportRangeEnd = getLocalDateInputValue();
-          let pdfExportRangeStart = '';
-          if (pdfExportOptions.range === '7') {
-            const start = parseDateOnly(pdfExportRangeEnd);
-            if (start) { start.setDate(start.getDate() - 6); pdfExportRangeStart = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`; }
-          } else if (pdfExportOptions.range === '30') {
-            const start = parseDateOnly(pdfExportRangeEnd);
-            if (start) { start.setDate(start.getDate() - 29); pdfExportRangeStart = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`; }
-          } else if (pdfExportOptions.range === '90') {
-            const start = parseDateOnly(pdfExportRangeEnd);
-            if (start) { start.setDate(start.getDate() - 89); pdfExportRangeStart = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`; }
-          } else if (pdfExportOptions.range === 'custom') {
-            pdfExportRangeStart = pdfExportOptions.startDate;
-          }
-          const isPdfRecordInRange = (record) => {
-            if (pdfExportOptions.range === 'all') return true;
-            const recordDate = getPdfRecordDate(record);
-            if (!recordDate) return false;
-            const rangeStart = pdfExportOptions.range === 'custom' ? pdfExportOptions.startDate : pdfExportRangeStart;
-            const rangeEnd = pdfExportOptions.range === 'custom' ? (pdfExportOptions.endDate || pdfExportRangeEnd) : pdfExportRangeEnd;
-            if (rangeStart && recordDate < rangeStart) return false;
-            if (rangeEnd && recordDate > rangeEnd) return false;
-            return true;
-          };
-          const pdfGrowthHistory = growthHistory.filter(isPdfRecordInRange);
-          const pdfLogs = logs.filter(isPdfRecordInRange);
-          const pdfDoctorNotes = doctorNotes.filter(isPdfRecordInRange);
-          const pdfNotes = notes.filter(isPdfRecordInRange);
+          const pdfRecordRange = getPdfRecordRange(pdfExportOptions);
+          const pdfGrowthHistory = growthHistory.filter(pdfRecordRange.includesRecord);
+          const pdfLogs = logs.filter(pdfRecordRange.includesRecord);
+          const pdfDoctorNotes = doctorNotes.filter(pdfRecordRange.includesRecord);
+          const pdfNotes = notes.filter(pdfRecordRange.includesRecord);
           const pdfCareReminders = [...careReminders]
             .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
           const pdfExportDate = getLocalDateInputValue();
@@ -3525,6 +3624,14 @@
             ...(pdfExportOptions.encryptPdf ? { userPassword: password, version: '1.7ext3' } : {}),
             // 頁面留白，避免表格與卡片貼近紙張邊緣。
             pageMargins: [40, 42, 40, 42],
+            ...(pdfExportOptions.showPageNumbers ? {
+              footer: (currentPage, pageCount) => ({
+                text: `第 ${currentPage} 頁，共 ${pageCount} 頁`,
+                alignment: 'right',
+                margin: [0, 10, 0, 0],
+                fontSize: 10
+              })
+            } : {}),
             defaultStyle: {
               font: 'MicrosoftJhengHei',
               fontSize: 12,
@@ -7110,6 +7217,13 @@
                           className="accent-blue-600"
                         />
                         <span className="font-bold text-slate-700">{label}</span>
+                        <span className="shrink-0 text-[10px] text-slate-500" style={{ marginLeft: 'auto' }}>
+                          {pdfExportDraft[key]
+                            ? pdfPageEstimate.isValidRange
+                              ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁`
+                              : '待設定日期'
+                            : '未選取'}
+                        </span>
                       </label>
                       {key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && (
                         <p className="ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
@@ -7120,6 +7234,17 @@
                   ))}
                 </div>
 
+                <div role="status" aria-live="polite" className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-amber-900 leading-relaxed">
+                  <p className="font-bold">
+                    預估總頁數：{pdfPageEstimate.isValidRange
+                      ? `約 ${pdfPageEstimate.totalPages} 頁`
+                      : '設定有效日期範圍後顯示'}
+                  </p>
+                  <p className="text-[10px]">
+                    依目前勾選項目及資料量估算；區塊可能共用頁面，實際頁數會因文字換行與排版而異。
+                  </p>
+                </div>
+
                 <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
                   <input
                     type="checkbox"
@@ -7128,6 +7253,16 @@
                     className="accent-blue-600"
                   />
                   <span className="font-bold text-slate-700">顯示匯出時間</span>
+                </label>
+
+                <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
+                  <input
+                    type="checkbox"
+                    checked={pdfExportDraft.showPageNumbers}
+                    onChange={(event) => setPdfExportDraft((current) => ({ ...current, showPageNumbers: event.target.checked }))}
+                    className="accent-blue-600"
+                  />
+                  <span className="font-bold text-slate-700">顯示頁碼</span>
                 </label>
 
                 <div className="space-y-1">
