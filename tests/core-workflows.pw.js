@@ -58,6 +58,7 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   await page.setViewportSize({ width: 440, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: /照護日誌/ }).click();
+  await expect(page.getByRole('combobox', { name: '類別' }).locator('option', { hasText: '其他' })).toHaveCount(0);
   await page.getByRole('button', { name: '新增紀錄' }).click();
 
   let logModal = page.locator('.fixed.inset-0').filter({

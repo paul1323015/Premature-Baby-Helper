@@ -109,8 +109,7 @@ test('imports a backup, persists its records, and retains them after reload', as
     diaper: true,
     solidFood: false,
     vaccination: false,
-    temperature: false,
-    other: false
+    temperature: false
   });
 
   await page.reload();

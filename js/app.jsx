@@ -1104,7 +1104,7 @@
       const firstThemeMenuItemRef = React.useRef(null);
       const [isExporting, setIsExporting] = React.useState(false);
       const [showPdfSettingsModal, setShowPdfSettingsModal] = React.useState(false);
-      const [isPdfCareLogTypesExpanded, setIsPdfCareLogTypesExpanded] = React.useState(false);
+      const [showPdfCareLogTypesModal, setShowPdfCareLogTypesModal] = React.useState(false);
       const [showPdfPasswordModal, setShowPdfPasswordModal] = React.useState(false);
       const [pdfPassword, setPdfPassword] = React.useState('');
       const [pdfPasswordConfirm, setPdfPasswordConfirm] = React.useState('');
@@ -1124,8 +1124,7 @@
           diaper: true,
           solidFood: true,
           vaccination: true,
-          temperature: true,
-          other: true
+          temperature: true
         },
         doctor: true,
         notes: true,
@@ -1201,6 +1200,7 @@
         const savedOptions = loadSavedPdfExportOptions();
         setPdfExportOptions(savedOptions);
         setPdfExportDraft({ ...savedOptions });
+        setShowPdfCareLogTypesModal(false);
         setShowPdfSettingsModal(false);
       };
 
@@ -1353,19 +1353,18 @@
       const [careLogStartDate, setCareLogStartDate] = React.useState('');
       const [careLogEndDate, setCareLogEndDate] = React.useState('');
       const [careLogCategory, setCareLogCategory] = React.useState('all');
-      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫', other: '其他' };
+      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫' };
       const pdfCareLogTypeOptions = [
         { key: 'feeding', label: '餵奶' },
         { key: 'diaper', label: '尿布' },
         { key: 'solidFood', label: '副食品' },
         { key: 'vaccination', label: '疫苗' },
-        { key: 'temperature', label: '體溫' },
-        { key: 'other', label: '其他' }
+        { key: 'temperature', label: '體溫' }
       ];
       const getPdfCareLogType = log => (
         Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, log.type)
           ? log.type
-          : 'other'
+          : null
       );
       const filterPdfCareLogs = (records, options) => records.filter(log => (
         options.careLogTypes[getPdfCareLogType(log)]
@@ -2065,7 +2064,7 @@
           if (Object.prototype.hasOwnProperty.call(options, 'careLogTypes')
             && (!isBackupRecord(options.careLogTypes)
               || Object.entries(options.careLogTypes).some(([key, value]) => (
-                !Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key)
+                (key !== 'other' && !Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key))
                 || typeof value !== 'boolean'
               )))) return false;
           if (Object.prototype.hasOwnProperty.call(options, 'range')
@@ -7352,36 +7351,13 @@
                         {key === 'careLogs' && pdfExportDraft.careLogs && (
                           <button
                             type="button"
-                            aria-expanded={isPdfCareLogTypesExpanded}
-                            aria-label={`${isPdfCareLogTypesExpanded ? '收合' : '展開'}照護日誌類型`}
-                            onClick={() => setIsPdfCareLogTypesExpanded((expanded) => !expanded)}
-                            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 shrink-0"
+                            onClick={() => setShowPdfCareLogTypesModal(true)}
+                            className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-2 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
                           >
-                            {isPdfCareLogTypesExpanded ? '收合' : '展開'}
+                            選擇類型（{Object.values(pdfExportDraft.careLogTypes).filter(Boolean).length}/{pdfCareLogTypeOptions.length}）
                           </button>
                         )}
                       </div>
-                      {key === 'careLogs' && pdfExportDraft.careLogs && isPdfCareLogTypesExpanded && (
-                        <div className="space-y-1" style={{ marginLeft: '1.75rem' }}>
-                          {pdfCareLogTypeOptions.map(({ key: typeKey, label: typeLabel }) => (
-                            <label key={typeKey} className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={pdfExportDraft.careLogTypes[typeKey]}
-                                onChange={(event) => setPdfExportDraft((current) => ({
-                                  ...current,
-                                  careLogTypes: {
-                                    ...current.careLogTypes,
-                                    [typeKey]: event.target.checked
-                                  }
-                                }))}
-                                className="accent-blue-600"
-                              />
-                              <span className="text-slate-600">{typeLabel}</span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
                       {key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && (
                         <p className="ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
                           目前圖表的{!showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線'}為隱藏，匯出 PDF 時也不會顯示。
@@ -7506,6 +7482,7 @@
                       try {
                         localStorage.setItem('sun_baby_pdf_export_options_v1', JSON.stringify(pdfExportDraft));
                         setPdfExportOptions({ ...pdfExportDraft });
+                        setShowPdfCareLogTypesModal(false);
                         setShowPdfSettingsModal(false);
                         showToast('✅ PDF 匯出設定已儲存');
                       } catch (error) {
@@ -7518,6 +7495,56 @@
                     儲存設定
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {showPdfCareLogTypesModal && showPdfSettingsModal && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pdf-care-log-types-title"
+                className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <h3 id="pdf-care-log-types-title" className="font-bold text-base text-amber-800">選擇照護日誌類型</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowPdfCareLogTypesModal(false)}
+                    className="p-1.5 rounded-lg hover:bg-slate-100"
+                    title="關閉"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-slate-500">選擇要納入 PDF 的照護紀錄</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {pdfCareLogTypeOptions.map(({ key: typeKey, label: typeLabel }) => (
+                    <label key={typeKey} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
+                      <input
+                        type="checkbox"
+                        checked={pdfExportDraft.careLogTypes[typeKey]}
+                        onChange={(event) => setPdfExportDraft((current) => ({
+                          ...current,
+                          careLogTypes: {
+                            ...current.careLogTypes,
+                            [typeKey]: event.target.checked
+                          }
+                        }))}
+                        className="accent-blue-600"
+                      />
+                      <span className="font-bold text-slate-700">{typeLabel}</span>
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPdfCareLogTypesModal(false)}
+                  className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                >
+                  完成
+                </button>
               </div>
             </div>
           )}

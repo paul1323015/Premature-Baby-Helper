@@ -1284,7 +1284,7 @@ function App() {
   const firstThemeMenuItemRef = React.useRef(null);
   const [isExporting, setIsExporting] = React.useState(false);
   const [showPdfSettingsModal, setShowPdfSettingsModal] = React.useState(false);
-  const [isPdfCareLogTypesExpanded, setIsPdfCareLogTypesExpanded] = React.useState(false);
+  const [showPdfCareLogTypesModal, setShowPdfCareLogTypesModal] = React.useState(false);
   const [showPdfPasswordModal, setShowPdfPasswordModal] = React.useState(false);
   const [pdfPassword, setPdfPassword] = React.useState('');
   const [pdfPasswordConfirm, setPdfPasswordConfirm] = React.useState('');
@@ -1304,8 +1304,7 @@ function App() {
       diaper: true,
       solidFood: true,
       vaccination: true,
-      temperature: true,
-      other: true
+      temperature: true
     },
     doctor: true,
     notes: true,
@@ -1380,6 +1379,7 @@ function App() {
     setPdfExportDraft({
       ...savedOptions
     });
+    setShowPdfCareLogTypesModal(false);
     setShowPdfSettingsModal(false);
   };
   const [toastMsg, setToastMsg] = React.useState('');
@@ -1547,8 +1547,7 @@ function App() {
     diaper: '尿布',
     solidFood: '副食品',
     vaccination: '疫苗',
-    temperature: '體溫',
-    other: '其他'
+    temperature: '體溫'
   };
   const pdfCareLogTypeOptions = [{
     key: 'feeding',
@@ -1565,11 +1564,8 @@ function App() {
   }, {
     key: 'temperature',
     label: '體溫'
-  }, {
-    key: 'other',
-    label: '其他'
   }];
-  const getPdfCareLogType = log => Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, log.type) ? log.type : 'other';
+  const getPdfCareLogType = log => Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, log.type) ? log.type : null;
   const filterPdfCareLogs = (records, options) => records.filter(log => options.careLogTypes[getPdfCareLogType(log)]);
   const careLogTypeIcons = {
     feeding: '🍼',
@@ -2193,7 +2189,7 @@ function App() {
       const options = backupData.pdfExportOptions;
       if (!isBackupRecord(options)) return false;
       if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers', 'showEstimatedPageCount'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
-      if (Object.prototype.hasOwnProperty.call(options, 'careLogTypes') && (!isBackupRecord(options.careLogTypes) || Object.entries(options.careLogTypes).some(([key, value]) => !Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key) || typeof value !== 'boolean'))) return false;
+      if (Object.prototype.hasOwnProperty.call(options, 'careLogTypes') && (!isBackupRecord(options.careLogTypes) || Object.entries(options.careLogTypes).some(([key, value]) => key !== 'other' && !Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, key) || typeof value !== 'boolean'))) return false;
       if (Object.prototype.hasOwnProperty.call(options, 'range') && !['all', '7', '30', '90', 'custom'].includes(options.range)) return false;
       if (['startDate', 'endDate'].some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'string')) return false;
     }
@@ -7253,35 +7249,9 @@ function App() {
     }
   }, pdfExportDraft[key] ? pdfPageEstimate.isValidRange ? `約 ${pdfPageEstimate.pagesBySection[key] || 1} 頁` : '待設定日期' : '未選取')), key === 'careLogs' && pdfExportDraft.careLogs && /*#__PURE__*/React.createElement("button", {
     type: "button",
-    "aria-expanded": isPdfCareLogTypesExpanded,
-    "aria-label": `${isPdfCareLogTypesExpanded ? '收合' : '展開'}照護日誌類型`,
-    onClick: () => setIsPdfCareLogTypesExpanded(expanded => !expanded),
-    className: "p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 shrink-0"
-  }, isPdfCareLogTypesExpanded ? '收合' : '展開')), key === 'careLogs' && pdfExportDraft.careLogs && isPdfCareLogTypesExpanded && /*#__PURE__*/React.createElement("div", {
-    className: "space-y-1",
-    style: {
-      marginLeft: '1.75rem'
-    }
-  }, pdfCareLogTypeOptions.map(({
-    key: typeKey,
-    label: typeLabel
-  }) => /*#__PURE__*/React.createElement("label", {
-    key: typeKey,
-    className: "flex items-center gap-2"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "checkbox",
-    checked: pdfExportDraft.careLogTypes[typeKey],
-    onChange: event => setPdfExportDraft(current => ({
-      ...current,
-      careLogTypes: {
-        ...current.careLogTypes,
-        [typeKey]: event.target.checked
-      }
-    })),
-    className: "accent-blue-600"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "text-slate-600"
-  }, typeLabel)))), key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && /*#__PURE__*/React.createElement("p", {
+    onClick: () => setShowPdfCareLogTypesModal(true),
+    className: "shrink-0 rounded-lg border border-slate-200 px-2.5 py-2 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
+  }, "選擇類型（", Object.values(pdfExportDraft.careLogTypes).filter(Boolean).length, "/", pdfCareLogTypeOptions.length, "）")), key === 'growthChart' && pdfExportDraft.growthChart && (!showPercentiles || !showZeroBaseline) && /*#__PURE__*/React.createElement("p", {
     className: "ml-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-800"
   }, "目前圖表的", !showPercentiles && !showZeroBaseline ? '百分位曲線與基準線' : !showPercentiles ? '百分位曲線' : '基準線', "為隱藏，匯出 PDF 時也不會顯示。")))), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-slate-700"
@@ -7406,6 +7376,7 @@ function App() {
         setPdfExportOptions({
           ...pdfExportDraft
         });
+        setShowPdfCareLogTypesModal(false);
         setShowPdfSettingsModal(false);
         showToast('✅ PDF 匯出設定已儲存');
       } catch (error) {
@@ -7414,7 +7385,54 @@ function App() {
       }
     },
     className: "py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
-  }, "儲存設定")))), showPdfPasswordModal && /*#__PURE__*/React.createElement("div", {
+  }, "儲存設定")))), showPdfCareLogTypesModal && showPdfSettingsModal && /*#__PURE__*/React.createElement("div", {
+    className: "fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]"
+  }, /*#__PURE__*/React.createElement("div", {
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "pdf-care-log-types-title",
+    className: "w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between pb-2 border-b"
+  }, /*#__PURE__*/React.createElement("h3", {
+    id: "pdf-care-log-types-title",
+    className: "font-bold text-base text-amber-800"
+  }, "選擇照護日誌類型"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => setShowPdfCareLogTypesModal(false),
+    className: "p-1.5 rounded-lg hover:bg-slate-100",
+    title: "關閉"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "x",
+    className: "w-4 h-4"
+  }))), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-500"
+  }, "選擇要納入 PDF 的照護紀錄"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-2"
+  }, pdfCareLogTypeOptions.map(({
+    key: typeKey,
+    label: typeLabel
+  }) => /*#__PURE__*/React.createElement("label", {
+    key: typeKey,
+    className: "flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: pdfExportDraft.careLogTypes[typeKey],
+    onChange: event => setPdfExportDraft(current => ({
+      ...current,
+      careLogTypes: {
+        ...current.careLogTypes,
+        [typeKey]: event.target.checked
+      }
+    })),
+    className: "accent-blue-600"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-slate-700"
+  }, typeLabel)))), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => setShowPdfCareLogTypesModal(false),
+    className: "w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+  }, "完成"))), showPdfPasswordModal && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[70]"
   }, /*#__PURE__*/React.createElement("form", {
     autoComplete: "off",
