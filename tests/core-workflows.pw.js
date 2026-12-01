@@ -321,6 +321,7 @@ test('confirms discarding an unsaved notebook draft when closing and clears it',
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
   let discardDialog = page.getByRole('alertdialog', { name: '筆記尚未儲存' });
   await expect(discardDialog).toBeVisible();
+  await expect(discardDialog).toContainText('放棄後會清除這次尚未儲存的筆記，已儲存的筆記不受影響。');
   await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
   await expect(titleInput).toHaveValue('未儲存的草稿');
   await expect(contentInput).toHaveValue('這段內容尚未保存');
@@ -411,4 +412,171 @@ test('keeps the main page and profile form within a mobile viewport', async ({ p
   await expect.poll(() => page.evaluate(() => (
     document.documentElement.scrollWidth <= window.innerWidth
   ))).toBe(true);
+});
+
+test('confirms discarding an unsaved care log and clears the form', async ({ page }) => {
+  await page.addInitScript(() => {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{
+      id: 'existing-care-log',
+      date,
+      time: '10:00',
+      type: 'feeding',
+      detail: '配方奶',
+      amount: '40ml',
+      notes: ''
+    }]));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  const feedingAmount = logModal.getByPlaceholder('例如：60');
+  await feedingAmount.fill('42');
+  await logModal.getByRole('button', { name: '取消' }).click();
+
+  let discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await expect(discardDialog).toBeVisible();
+  await expect(discardDialog).toContainText('尚未儲存的照護紀錄，已儲存的紀錄不受影響。');
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(feedingAmount).toHaveValue('42');
+
+  await logModal.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect(page.getByRole('heading', { name: '新增照護日誌' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await expect(logModal.getByPlaceholder('例如：60')).toHaveValue('');
+  await logModal.getByRole('button', { name: '關閉照護日誌' }).click();
+  await expect(page.getByRole('alertdialog', { name: '有尚未儲存的內容' })).toHaveCount(0);
+
+  await page.getByTitle('編輯這筆照護紀錄').click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  const editedAmount = logModal.getByPlaceholder('例如：60');
+  await editedAmount.fill('45');
+  await logModal.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual([
+    expect.objectContaining({ id: 'existing-care-log', amount: '40ml' })
+  ]);
+});
+
+test('confirms discarding an unsaved growth measurement and clears the form', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /矯正月齡生長曲線/ }).click();
+  await page.getByRole('button', { name: '新增測量點' }).click();
+  let growthModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增生長數據紀錄' })
+  });
+  const weightInput = growthModal.locator('input[type="number"]').nth(0);
+  await weightInput.fill('5.2');
+  await growthModal.getByRole('button', { name: '取消' }).click();
+
+  let discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await expect(discardDialog).toBeVisible();
+  await expect(discardDialog).toContainText('尚未儲存的生長測量紀錄，已儲存的紀錄不受影響。');
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(weightInput).toHaveValue('5.2');
+
+  await growthModal.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect(page.getByRole('heading', { name: '新增生長數據紀錄' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '新增測量點' }).click();
+  growthModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增生長數據紀錄' })
+  });
+  await expect(growthModal.locator('input[type="number"]').nth(0)).not.toHaveValue('5.2');
+  await growthModal.getByRole('button', { name: '關閉生長測量視窗' }).click();
+  await expect(page.getByRole('alertdialog', { name: '有尚未儲存的內容' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '新增測量點' }).click();
+  growthModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增生長數據紀錄' })
+  });
+  await growthModal.locator('input[type="number"]').nth(0).fill('4.5');
+  await growthModal.getByRole('button', { name: '儲存數據' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_growth_history_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ weight: '4.5' })])
+  );
+  await page.getByRole('button', { name: '編輯紀錄' }).first().click();
+  growthModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯生長數據紀錄' })
+  });
+  const editedWeight = growthModal.locator('input[type="number"]').nth(0);
+  await editedWeight.fill('4.8');
+  await growthModal.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await expect(discardDialog).toBeVisible();
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(editedWeight).toHaveValue('4.8');
+  await growthModal.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_growth_history_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ weight: '4.5' })])
+  );
+});
+
+test('confirms discarding unsaved doctor notes and visit summaries', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /看診備忘/ }).click();
+  const questionInput = page.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...');
+  await questionInput.fill('尚未儲存的回診問題');
+  await page.getByRole('button', { name: '清除草稿' }).click();
+
+  let discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await expect(discardDialog).toBeVisible();
+  await expect(discardDialog).toContainText('尚未儲存的看診備忘或門診提問，已儲存的紀錄不受影響。');
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(questionInput).toHaveValue('尚未儲存的回診問題');
+  await page.getByRole('button', { name: '清除草稿' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect(questionInput).toHaveValue('');
+
+  await questionInput.fill('已儲存的回診問題');
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_doctor_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ question: '已儲存的回診問題' })])
+  );
+  await page.getByRole('button', { name: '編輯', exact: true }).click();
+  await questionInput.fill('尚未儲存的修改');
+  await page.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await expect(discardDialog).toBeVisible();
+  await expect(discardDialog).toContainText('尚未儲存的看診備忘或門診提問，已儲存的紀錄不受影響。');
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(questionInput).toHaveValue('尚未儲存的修改');
+  await page.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_doctor_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ question: '已儲存的回診問題' })])
+  );
+
+  await page.getByRole('button', { name: '新增看診摘要' }).click();
+  const summaryInput = page.locator('#doctor-visit-summary');
+  await summaryInput.fill('尚未儲存的摘要');
+  await page.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await expect(discardDialog).toBeVisible();
+  await expect(discardDialog).toContainText('尚未儲存的看診摘要，已儲存的摘要不受影響。');
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(summaryInput).toHaveValue('尚未儲存的摘要');
+  await page.getByRole('button', { name: '取消' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect(page.locator('#doctor-visit-summary')).toHaveCount(0);
 });

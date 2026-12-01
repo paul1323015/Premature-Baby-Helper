@@ -257,7 +257,7 @@
       return ages.chronoMonths;
     };
 
-    const PretermGrowthChart = ({ metric, gender, babyInfo, growthHistory, onAddGrowthRecord, onUpdateGrowthRecord, onDeleteGrowthRecord, onToggleGrowthRecordPlot, showPercentiles, setShowPercentiles, showZeroBaseline, setShowZeroBaseline, useChronoAxis, setUseChronoAxis, showToast }) => {
+    const PretermGrowthChart = ({ metric, gender, babyInfo, growthHistory, onAddGrowthRecord, onUpdateGrowthRecord, onDeleteGrowthRecord, onToggleGrowthRecordPlot, showPercentiles, setShowPercentiles, showZeroBaseline, setShowZeroBaseline, useChronoAxis, setUseChronoAxis, showToast, requestUnsavedChangeConfirmation }) => {
       const [showRecordModal, setShowRecordModal] = React.useState(false);
       const [editingRecordId, setEditingRecordId] = React.useState(null);
       const [pendingDuplicateGrowthRecord, setPendingDuplicateGrowthRecord] = React.useState(null);
@@ -268,6 +268,37 @@
       const [recHeight, setRecHeight] = React.useState(babyInfo.currentHeight || '');
       const [recHead, setRecHead] = React.useState(babyInfo.currentHead || '');
       const [recNotes, setRecNotes] = React.useState('');
+      const growthRecordInitialDraftRef = React.useRef(null);
+      const getGrowthRecordDraft = () => ({
+        date: recDate,
+        time: recTime,
+        weight: recWeight,
+        height: recHeight,
+        head: recHead,
+        notes: recNotes
+      });
+      const hasGrowthRecordDraftChanges = () => {
+        const initialDraft = growthRecordInitialDraftRef.current;
+        if (!initialDraft) return false;
+        return Object.keys(initialDraft).some(key => (
+          String(getGrowthRecordDraft()[key] ?? '') !== String(initialDraft[key] ?? '')
+        ));
+      };
+      const closeGrowthRecordModal = () => {
+        setShowRecordModal(false);
+        setEditingRecordId(null);
+        growthRecordInitialDraftRef.current = null;
+      };
+      const requestCloseGrowthRecordModal = () => {
+        if (hasGrowthRecordDraftChanges()) {
+          requestUnsavedChangeConfirmation(
+            closeGrowthRecordModal,
+            '放棄後會清除這次尚未儲存的生長測量紀錄，已儲存的紀錄不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        closeGrowthRecordModal();
+      };
       const [recNotesHeight, setRecNotesHeight] = React.useState(72);
       const recNotesResizeRef = React.useRef(null);
       const handleRecNotesResizeStart = event => {
@@ -499,6 +530,7 @@
           plotOnChart: window.confirm('是否要將這筆測量資料繪製在生長圖表上？')
         });
         setShowRecordModal(false);
+        growthRecordInitialDraftRef.current = null;
       };
 
       const processGrowthRecordSubmission = (skipDateWarning = false) => {
@@ -542,6 +574,7 @@
           });
           setEditingRecordId(null);
           setShowRecordModal(false);
+          growthRecordInitialDraftRef.current = null;
           return;
         }
 
@@ -682,13 +715,22 @@
                 )}
                 <button
                   onClick={() => {
+                    const date = getLocalDateString();
                     setEditingRecordId(null);
-                    setRecDate(getLocalDateString());
+                    setRecDate(date);
                     setRecTime('');
                     setRecWeight(babyInfo.currentWeight || '');
                     setRecHeight(babyInfo.currentHeight || '');
                     setRecHead(babyInfo.currentHead || '');
                     setRecNotes('');
+                    growthRecordInitialDraftRef.current = {
+                      date,
+                      time: '',
+                      weight: babyInfo.currentWeight || '',
+                      height: babyInfo.currentHeight || '',
+                      head: babyInfo.currentHead || '',
+                      notes: ''
+                    };
                     setShowRecordModal(true);
                   }}
                   className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-sm transition-colors"
@@ -844,12 +886,21 @@
                       <button
                         onClick={() => {
                           setEditingRecordId(rec.id);
-                          setRecDate(cleanDate);
-                          setRecTime(rec.time || '');
-                          setRecWeight(rec.weight || '');
-                          setRecHeight(rec.height || '');
-                          setRecHead(rec.head || '');
-                          setRecNotes(rec.notes || '');
+                          const draft = {
+                            date: cleanDate,
+                            time: rec.time || '',
+                            weight: rec.weight || '',
+                            height: rec.height || '',
+                            head: rec.head || '',
+                            notes: rec.notes || ''
+                          };
+                          setRecDate(draft.date);
+                          setRecTime(draft.time);
+                          setRecWeight(draft.weight);
+                          setRecHeight(draft.height);
+                          setRecHead(draft.head);
+                          setRecNotes(draft.notes);
+                          growthRecordInitialDraftRef.current = draft;
                           setShowRecordModal(true);
                         }}
                         className="p-1 text-slate-400 hover:text-amber-600 transition-colors"
@@ -876,7 +927,7 @@
               <div className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3 max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center border-b pb-2">
                   <h3 className="font-bold text-sm text-amber-700">{editingRecordId !== null ? '編輯生長數據紀錄' : '新增生長數據紀錄'}</h3>
-                  <button onClick={() => { setShowRecordModal(false); setEditingRecordId(null); }} className="text-slate-400 hover:text-slate-600">
+                  <button type="button" onClick={requestCloseGrowthRecordModal} aria-label="關閉生長測量視窗" className="text-slate-400 hover:text-slate-600">
                     <Icon name="x" className="w-4 h-4" />
                   </button>
                 </div>
@@ -959,7 +1010,7 @@
                     />
                   </div>
                   <div className="flex flex-wrap gap-2 pt-2">
-                    <button type="button" onClick={() => { setShowRecordModal(false); setEditingRecordId(null); }} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
+                    <button type="button" onClick={requestCloseGrowthRecordModal} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">{editingRecordId !== null ? '儲存修改' : '儲存數據'}</button>
                   </div>
                 </form>
@@ -1106,6 +1157,7 @@
       const [showPdfSettingsModal, setShowPdfSettingsModal] = React.useState(false);
       const [showPdfCareLogTypesModal, setShowPdfCareLogTypesModal] = React.useState(false);
       const [showPdfPasswordModal, setShowPdfPasswordModal] = React.useState(false);
+      const [pendingUnsavedChange, setPendingUnsavedChange] = React.useState(null);
       const [pdfPassword, setPdfPassword] = React.useState('');
       const [pdfPasswordConfirm, setPdfPasswordConfirm] = React.useState('');
       const [showPdfPassword, setShowPdfPassword] = React.useState(false);
@@ -1196,12 +1248,33 @@
         setShowPdfSettingsModal(true);
       };
 
-      const closePdfSettingsModal = () => {
+      const discardPdfSettingsChanges = () => {
         const savedOptions = loadSavedPdfExportOptions();
         setPdfExportOptions(savedOptions);
         setPdfExportDraft({ ...savedOptions });
         setShowPdfCareLogTypesModal(false);
         setShowPdfSettingsModal(false);
+      };
+
+      const closePdfSettingsModal = () => {
+        if (JSON.stringify(pdfExportDraft) !== JSON.stringify(pdfExportOptions)) {
+          requestUnsavedChangeConfirmation(
+            discardPdfSettingsChanges,
+            '放棄後會清除這次尚未儲存的 PDF 設定，已儲存的設定不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        discardPdfSettingsChanges();
+      };
+
+      const requestUnsavedChangeConfirmation = (onDiscard, message) => {
+        setPendingUnsavedChange({ onDiscard, message });
+      };
+
+      const handleConfirmDiscardUnsavedChange = () => {
+        const onDiscard = pendingUnsavedChange?.onDiscard;
+        setPendingUnsavedChange(null);
+        if (onDiscard) onDiscard();
       };
 
       const [toastMsg, setToastMsg] = React.useState('');
@@ -2947,7 +3020,7 @@
           || noteTitle !== (originalNote.title || '')
           || noteContent !== (originalNote.content || '')
         );
-        if (confirmDiscard && hasUnsavedChanges && !window.confirm('有尚未儲存的修改，確定要放棄嗎？')) return false;
+        if (confirmDiscard && hasUnsavedChanges && !window.confirm('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？')) return false;
         stopNoteVoiceInput(true);
         setEditingNoteId(null);
         setNoteCategory(noteCategories.includes('回診提問') ? '回診提問' : '未分類');
@@ -4215,6 +4288,23 @@
       const [doctorNoteDate, setDoctorNoteDate] = React.useState(getLocalDateInputValue);
       const [doctorNoteTime, setDoctorNoteTime] = React.useState(getLocalTimeInputValue);
       const [doctorNoteCategory, setDoctorNoteCategory] = React.useState('門診提問');
+      const doctorNoteInitialDraftRef = React.useRef({
+        date: doctorNoteDate,
+        time: doctorNoteTime,
+        category: doctorNoteCategory,
+        question: newDoctorQuestion,
+        answer: newDoctorAnswer
+      });
+      const getDoctorNoteDraft = () => ({
+        date: doctorNoteDate,
+        time: doctorNoteTime,
+        category: doctorNoteCategory,
+        question: newDoctorQuestion,
+        answer: newDoctorAnswer
+      });
+      const hasDoctorNoteDraftChanges = () => (
+        JSON.stringify(getDoctorNoteDraft()) !== JSON.stringify(doctorNoteInitialDraftRef.current)
+      );
       const [showAddLogModal, setShowAddLogModal] = React.useState(false);
       const [editingLogId, setEditingLogId] = React.useState(null);
       const [newLogType, setNewLogType] = React.useState('feeding');
@@ -4238,6 +4328,34 @@
       const [solidFoodForm, setSolidFoodForm] = React.useState({
         foodName: '', date: getLocalDateInputValue(), amount: '', allergySeverity: 'none', reactions: '', notes: ''
       });
+      const careLogInitialDraftRef = React.useRef(null);
+      const getCareLogDraft = () => ({
+        type: newLogType,
+        date: newLogDate,
+        time: newLogTime,
+        detail: newLogDetail,
+        notes: newLogNotes,
+        milkType: newLogMilkType,
+        customMilkType: newLogCustomMilkType,
+        feedingMethod: newLogFeedingMethod,
+        customFeedingMethod: newLogCustomFeedingMethod,
+        amount: newLogAmount,
+        temperature: newLogTemperature,
+        temperatureMethod: newLogTemperatureMethod,
+        customTemperatureMethod: newLogTemperatureMethodCustom,
+        vaccinationForm,
+        solidFoodForm
+      });
+      const hasCareLogDraftChanges = () => {
+        const initialDraft = careLogInitialDraftRef.current;
+        if (!initialDraft) return false;
+        const currentDraft = getCareLogDraft();
+        if (editingLogId === null) currentDraft.type = initialDraft.type;
+        return JSON.stringify(currentDraft) !== JSON.stringify(initialDraft);
+      };
+      React.useEffect(() => {
+        careLogInitialDraftRef.current = showAddLogModal ? getCareLogDraft() : null;
+      }, [showAddLogModal]);
       const [solidFoodReactionHeight, setSolidFoodReactionHeight] = React.useState(72);
       const solidFoodReactionResizeRef = React.useRef(null);
       const handleSolidFoodReactionResizeStart = event => {
@@ -4760,6 +4878,7 @@
       const handleCancelEditLog = () => {
         setShowAddLogModal(false);
         setEditingLogId(null);
+        setNewLogType('feeding');
         setNewLogDate(getLocalDateInputValue());
         setNewLogTime(getLocalTimeInputValue());
         setNewLogDetail('');
@@ -4772,6 +4891,19 @@
         setNewLogTemperature('');
         setNewLogTemperatureMethod('');
         setNewLogTemperatureMethodCustom('');
+        setVaccinationForm({ vaccineName: '', doseNumber: 1, dose: '', doseUnit: 'ml', customDoseUnit: '', date: getLocalDateInputValue(), location: '', sideEffects: '', notes: '' });
+        setSolidFoodForm({ foodName: '', date: getLocalDateInputValue(), amount: '', allergySeverity: 'none', reactions: '', notes: '' });
+      };
+
+      const handleRequestCancelEditLog = () => {
+        if (hasCareLogDraftChanges()) {
+          requestUnsavedChangeConfirmation(
+            handleCancelEditLog,
+            '放棄後會清除這次尚未儲存的照護紀錄，已儲存的紀錄不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        handleCancelEditLog();
       };
 
       const handleSaveVaccinationLog = (e) => {
@@ -4842,35 +4974,58 @@
           ].sort((a, b) => `${b.date || ''} ${b.time || ''}`.localeCompare(`${a.date || ''} ${a.time || ''}`)));
           showToast('🏥 已新增看診問題！');
         }
-        setNewDoctorQuestion('');
-        setNewDoctorAnswer('');
-        setEditingDoctorNoteId(null);
-        setDoctorNoteDate(getLocalDateInputValue());
-        setDoctorNoteTime(getLocalTimeInputValue());
-        setDoctorNoteCategory('門診提問');
+        resetDoctorNoteForm();
       };
 
       const handleStartEditDoctorNote = (note) => {
+        const draft = {
+          date: note.date || getLocalDateInputValue(),
+          time: note.time || '09:00',
+          category: note.category || note.tag || '門診提問',
+          question: note.question || '',
+          answer: note.answer || ''
+        };
         setEditingDoctorNoteId(note.id);
-        setDoctorNoteDate(note.date || getLocalDateInputValue());
-        setDoctorNoteTime(note.time || '09:00');
-        setDoctorNoteCategory(note.category || note.tag || '門診提問');
-        setNewDoctorQuestion(note.question || '');
-        setNewDoctorAnswer(note.answer || '');
+        setDoctorNoteDate(draft.date);
+        setDoctorNoteTime(draft.time);
+        setDoctorNoteCategory(draft.category);
+        setNewDoctorQuestion(draft.question);
+        setNewDoctorAnswer(draft.answer);
+        doctorNoteInitialDraftRef.current = draft;
       };
 
-      const handleCancelEditDoctorNote = () => {
+      const resetDoctorNoteForm = () => {
+        const date = getLocalDateInputValue();
+        const time = getLocalTimeInputValue();
         setEditingDoctorNoteId(null);
-        setDoctorNoteDate(getLocalDateInputValue());
-        setDoctorNoteTime(getLocalTimeInputValue());
+        setDoctorNoteDate(date);
+        setDoctorNoteTime(time);
         setDoctorNoteCategory('門診提問');
         setNewDoctorQuestion('');
         setNewDoctorAnswer('');
+        doctorNoteInitialDraftRef.current = {
+          date,
+          time,
+          category: '門診提問',
+          question: '',
+          answer: ''
+        };
+      };
+
+      const handleCancelEditDoctorNote = () => {
+        if (hasDoctorNoteDraftChanges()) {
+          requestUnsavedChangeConfirmation(
+            resetDoctorNoteForm,
+            '放棄後會清除這次尚未儲存的看診備忘或門診提問，已儲存的紀錄不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        resetDoctorNoteForm();
       };
 
       const handleDeleteDoctorNote = (id) => {
         if (!window.confirm('確定要刪除這筆看診備忘嗎？')) return;
-        if (editingDoctorNoteId === id) handleCancelEditDoctorNote();
+        if (editingDoctorNoteId === id) resetDoctorNoteForm();
         setDoctorNotes(prevNotes => prevNotes.filter(note => note.id !== id));
         showToast('🗑️ 已刪除看診備忘');
       };
@@ -4881,8 +5036,18 @@
       };
 
       const handleCancelEditDoctorVisitSummary = () => {
-        setDoctorVisitSummaryDraft(doctorVisitSummary);
-        setIsEditingDoctorVisitSummary(false);
+        const discardChanges = () => {
+          setDoctorVisitSummaryDraft(doctorVisitSummary);
+          setIsEditingDoctorVisitSummary(false);
+        };
+        if (doctorVisitSummaryDraft !== doctorVisitSummary) {
+          requestUnsavedChangeConfirmation(
+            discardChanges,
+            '放棄後會清除這次尚未儲存的看診摘要，已儲存的摘要不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        discardChanges();
       };
 
       const handleSaveDoctorVisitSummary = () => {
@@ -5482,6 +5647,7 @@
                   useChronoAxis={useChronoAxis}
                   setUseChronoAxis={setUseChronoAxis}
                   showToast={showToast}
+                  requestUnsavedChangeConfirmation={requestUnsavedChangeConfirmation}
                 />
 
                 <div className="space-y-2 pt-2 border-t">
@@ -5865,6 +6031,11 @@
                     {editingDoctorNoteId !== null && (
                       <button type="button" onClick={handleCancelEditDoctorNote} className="flex-1 py-2 border rounded-xl text-slate-500 font-bold">
                         取消
+                      </button>
+                    )}
+                    {editingDoctorNoteId === null && hasDoctorNoteDraftChanges() && (
+                      <button type="button" onClick={handleCancelEditDoctorNote} className="flex-1 py-2 border rounded-xl text-slate-500 font-bold">
+                        清除草稿
                       </button>
                     )}
                   </div>
@@ -6278,7 +6449,7 @@
               <div className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3 max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center border-b pb-2">
                   <h3 className="font-bold text-sm text-amber-700">{editingLogId !== null ? '編輯照護紀錄' : '新增照護日誌'}</h3>
-                  <button onClick={handleCancelEditLog} className="text-slate-400 hover:text-slate-600">
+                  <button type="button" onClick={handleRequestCancelEditLog} aria-label="關閉照護日誌" className="text-slate-400 hover:text-slate-600">
                     <Icon name="x" className="w-4 h-4" />
                   </button>
                 </div>
@@ -6697,7 +6868,7 @@
                   </div>}
 
                   <div className="flex flex-wrap gap-2 pt-2">
-                    <button type="button" onClick={handleCancelEditLog} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
+                    <button type="button" onClick={handleRequestCancelEditLog} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">{editingLogId !== null ? '儲存修改' : '儲存紀錄'}</button>
                   </div>
                 </form>
@@ -7265,7 +7436,7 @@
                   筆記尚未儲存
                 </h3>
                 <p id="note-discard-description" className="text-xs text-slate-600">
-                  關閉後會清除目前輸入的內容，確定要放棄嗎？
+                  放棄後會清除這次尚未儲存的筆記，已儲存的筆記不受影響。要繼續編輯嗎？
                 </p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button
@@ -8072,6 +8243,41 @@
                     className="w-full sm:w-auto px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-md transition-colors"
                   >
                     了解，開始使用！
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {pendingUnsavedChange && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="unsaved-change-title"
+                aria-describedby="unsaved-change-description"
+                className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <h3 id="unsaved-change-title" className="font-bold text-sm text-amber-700">
+                  有尚未儲存的內容
+                </h3>
+                <p id="unsaved-change-description" className="text-xs text-slate-600">
+                  {pendingUnsavedChange.message}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingUnsavedChange(null)}
+                    className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                  >
+                    繼續編輯
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmDiscardUnsavedChange}
+                    className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                  >
+                    放棄並清除
                   </button>
                 </div>
               </div>
