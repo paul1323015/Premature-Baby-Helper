@@ -1,0 +1,26 @@
+const { test, expect } = require('@playwright/test');
+
+test('separates data clearing from resetting default settings', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟資料管理').click();
+
+  const modal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '資料管理與清除' })
+  });
+  const dataClearingHeading = modal.getByText('資料清除', { exact: true });
+  const milestoneButton = modal.getByRole('button', { name: '清除發展里程碑' });
+  const resetHeading = modal.getByText('還原預設設定', { exact: true });
+  const resetButton = modal.getByRole('button', { name: '重設奶量設定/目標' });
+
+  await expect(dataClearingHeading).toBeVisible();
+  await expect(resetHeading).toBeVisible();
+  expect(await dataClearingHeading.evaluate((heading, button) => (
+    Boolean(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+  ), await milestoneButton.elementHandle())).toBe(true);
+  expect(await milestoneButton.evaluate((button, heading) => (
+    Boolean(button.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING)
+  ), await resetHeading.elementHandle())).toBe(true);
+  expect(await resetHeading.evaluate((heading, button) => (
+    Boolean(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+  ), await resetButton.elementHandle())).toBe(true);
+});

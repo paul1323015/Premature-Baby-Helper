@@ -7031,7 +7031,9 @@ function App() {
     className: "text-[11px] leading-relaxed"
   }, "提供各類資料的單獨清除選項。請先確認是否已備份重要資料，再進行清除。")), /*#__PURE__*/React.createElement("div", {
     className: "grid gap-2"
-  }, /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-xs text-slate-700"
+  }, "資料清除"), /*#__PURE__*/React.createElement("button", {
     onClick: handleClearBabyProfile,
     className: "w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -7073,7 +7075,9 @@ function App() {
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "trash",
     className: "w-4 h-4"
-  }), "清除發展里程碑"), /*#__PURE__*/React.createElement("button", {
+  }), "清除發展里程碑"), /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-xs text-slate-700"
+  }, "還原預設設定"), /*#__PURE__*/React.createElement("button", {
     onClick: handleResetMilkSettings,
     className: "w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
   }, /*#__PURE__*/React.createElement(Icon, {

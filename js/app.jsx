@@ -7083,6 +7083,7 @@
                   </div>
 
                   <div className="grid gap-2">
+                    <p className="font-bold text-xs text-slate-700">資料清除</p>
                     <button
                       onClick={handleClearBabyProfile}
                       className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
@@ -7132,6 +7133,7 @@
                       <Icon name="trash" className="w-4 h-4" />
                       清除發展里程碑
                     </button>
+                    <p className="font-bold text-xs text-slate-700">還原預設設定</p>
                     <button
                       onClick={handleResetMilkSettings}
                       className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
