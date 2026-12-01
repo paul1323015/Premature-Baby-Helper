@@ -307,6 +307,39 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
 });
 
+test('confirms discarding an unsaved notebook draft when closing and clears it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  let notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const titleInput = notebookModal.getByPlaceholder('例如：下次回診請教醫師...');
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  await titleInput.fill('未儲存的草稿');
+  await contentInput.fill('這段內容尚未保存');
+
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
+  let discardDialog = page.getByRole('alertdialog', { name: '筆記尚未儲存' });
+  await expect(discardDialog).toBeVisible();
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(titleInput).toHaveValue('未儲存的草稿');
+  await expect(contentInput).toHaveValue('這段內容尚未保存');
+
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
+  discardDialog = page.getByRole('alertdialog', { name: '筆記尚未儲存' });
+  await discardDialog.getByRole('button', { name: '放棄並關閉' }).click();
+  await expect(page.getByRole('heading', { name: '筆記本' })).toHaveCount(0);
+
+  await page.getByTitle('開啟筆記本').click();
+  notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal.getByPlaceholder('例如：下次回診請教醫師...')).toHaveValue('');
+  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
+  await expect(page.getByRole('alertdialog', { name: '筆記尚未儲存' })).toHaveCount(0);
+});
+
 test('exports a readable PDF report from the browser', async ({ page }) => {
   await page.goto('/');
 

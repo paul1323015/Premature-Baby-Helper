@@ -1656,6 +1656,7 @@
       const [filterNoteCategory, setFilterNoteCategory] = React.useState('全部');
       const [noteSearchQuery, setNoteSearchQuery] = React.useState('');
       const [editingNoteId, setEditingNoteId] = React.useState(null);
+      const [showNoteDiscardDialog, setShowNoteDiscardDialog] = React.useState(false);
 
       const defaultMilestones = [
         { id: 1, text: '俯臥（趴著）時能短暫抬起頭部 45 度 (矯正 1-2 個月)', done: false },
@@ -2957,8 +2958,31 @@
       };
 
       const handleCloseNotesModal = () => {
-        if (editingNoteId !== null && !handleCancelEditNote()) return;
-        stopNoteVoiceInput(true);
+        const originalNote = notes.find(note => note.id === editingNoteId);
+        const hasUnsavedChanges = editingNoteId !== null
+          ? !originalNote
+            || noteCategory !== (originalNote.category || originalNote.tag || '未分類')
+            || noteTitle !== (originalNote.title || '')
+            || noteContent !== (originalNote.content || '')
+          : isCustomNoteCategory
+            || noteCategory !== (noteCategories.includes('回診提問') ? '回診提問' : '未分類')
+            || noteTitle !== ''
+            || noteContent !== '';
+
+        if (hasUnsavedChanges) {
+          stopNoteVoiceInput(true);
+          setShowNoteDiscardDialog(true);
+          return;
+        }
+
+        handleCancelEditNote(false);
+        cancelNoteMicTest();
+        setShowNotesModal(false);
+      };
+
+      const handleDiscardNoteAndClose = () => {
+        setShowNoteDiscardDialog(false);
+        handleCancelEditNote(false);
         cancelNoteMicTest();
         setShowNotesModal(false);
       };
@@ -6879,7 +6903,7 @@
                       </h3>
                     </div>
                   </div>
-                  <button onClick={handleCloseNotesModal} className="text-slate-400 hover:text-slate-600 p-1">
+                  <button type="button" onClick={handleCloseNotesModal} aria-label="關閉筆記本" className="text-slate-400 hover:text-slate-600 p-1">
                     <Icon name="x" className="w-5 h-5" />
                   </button>
                 </div>
@@ -7223,6 +7247,41 @@
                       ))
                     )}
                   </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showNoteDiscardDialog && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+              <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="note-discard-title"
+                aria-describedby="note-discard-description"
+                className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <h3 id="note-discard-title" className="font-bold text-sm text-amber-700">
+                  筆記尚未儲存
+                </h3>
+                <p id="note-discard-description" className="text-xs text-slate-600">
+                  關閉後會清除目前輸入的內容，確定要放棄嗎？
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNoteDiscardDialog(false)}
+                    className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                  >
+                    繼續編輯
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDiscardNoteAndClose}
+                    className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                  >
+                    放棄並關閉
+                  </button>
                 </div>
               </div>
             </div>
