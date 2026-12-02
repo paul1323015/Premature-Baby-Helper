@@ -5581,10 +5581,15 @@ function App() {
     className: "whitespace-nowrap text-[11px] font-normal text-slate-500"
   }, "未完成時依間隔再提醒；完成本次後重新計時。")))), /*#__PURE__*/React.createElement("div", {
     className: "min-w-0 text-xs font-semibold text-slate-600"
-  }, /*#__PURE__*/React.createElement("div", null, "提醒時間"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", {
     className: "mt-1 grid grid-cols-[1.2fr_1fr] gap-2"
-  }, /*#__PURE__*/React.createElement("input", {
+  }, /*#__PURE__*/React.createElement("label", {
+    htmlFor: "care-reminder-date"
+  }, "提醒日期"), /*#__PURE__*/React.createElement("label", {
+    htmlFor: "care-reminder-time"
+  }, "提醒時間"), /*#__PURE__*/React.createElement("input", {
     type: "date",
+    id: "care-reminder-date",
     "aria-label": "提醒日期",
     value: reminderDateTime.slice(0, 10),
     onChange: event => {
@@ -5596,6 +5601,7 @@ function App() {
     className: "w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
   }), /*#__PURE__*/React.createElement("input", {
     type: "text",
+    id: "care-reminder-time",
     inputMode: "numeric",
     "aria-label": "提醒時間（24 小時制）",
     placeholder: "HH:mm",

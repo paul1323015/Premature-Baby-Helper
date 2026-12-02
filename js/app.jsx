@@ -5734,10 +5734,12 @@
                         </div>
                       </div>
                       <div className="min-w-0 text-xs font-semibold text-slate-600">
-                        <div>提醒時間</div>
                         <div className="mt-1 grid grid-cols-[1.2fr_1fr] gap-2">
+                          <label htmlFor="care-reminder-date">提醒日期</label>
+                          <label htmlFor="care-reminder-time">提醒時間</label>
                           <input
                             type="date"
+                            id="care-reminder-date"
                             aria-label="提醒日期"
                             value={reminderDateTime.slice(0, 10)}
                             onChange={event => {
@@ -5750,6 +5752,7 @@
                           />
                           <input
                             type="text"
+                            id="care-reminder-time"
                             inputMode="numeric"
                             aria-label="提醒時間（24 小時制）"
                             placeholder="HH:mm"

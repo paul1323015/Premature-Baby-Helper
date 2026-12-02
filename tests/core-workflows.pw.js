@@ -227,6 +227,8 @@ test('clears only saved name suggestions without deleting records', async ({ pag
 test('creates and completes a repeating care reminder', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '設定提醒' }).click();
+  await expect(page.getByText('提醒日期', { exact: true })).toBeVisible();
+  await expect(page.getByText('提醒時間', { exact: true })).toBeVisible();
   await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('瀏覽器測試提醒');
   const dueDate = await page.evaluate(() => {
     const date = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
