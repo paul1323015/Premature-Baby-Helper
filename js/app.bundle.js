@@ -3088,6 +3088,33 @@ function App() {
     if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
   };
   const getNoteDisplayTitle = note => note.title?.trim() || note.content?.split(/\r?\n/).map(line => line.trim()).find(Boolean)?.slice(0, 30) || '未命名筆記';
+  const notebookNoteTemplates = [{
+    title: '回診想問的問題',
+    content: '想詢問的問題：\n\n目前觀察到的情況：\n\n補充資訊：'
+  }, {
+    title: '醫師交代與待追蹤事項',
+    content: '醫師交代：\n\n待追蹤事項：\n\n預計追蹤時間：'
+  }, {
+    title: '日常觀察',
+    content: '日期／時間：\n\n觀察內容：\n\n後續想記錄：'
+  }];
+  const handleApplyNotebookNoteTemplate = template => {
+    const applyTemplate = () => {
+      setNoteTitle(template.title);
+      setNoteContent(template.content);
+      setIsNotebookFormDraftDirty(true);
+      noteContentInputRef.current?.focus();
+    };
+    if (noteTitle.trim() || noteContent.trim()) {
+      requestUnsavedChangeConfirmation(applyTemplate, '套用範本會取代目前的標題與內容；目前草稿不會保留。要繼續嗎？', {
+        title: '要套用筆記範本嗎？',
+        cancelLabel: '保留草稿',
+        confirmLabel: '套用範本'
+      });
+      return;
+    }
+    applyTemplate();
+  };
   const clearNotebookFormDraft = () => {
     setIsNotebookFormDraftDirty(false);
     setIsCustomNoteCategory(false);
@@ -7347,6 +7374,19 @@ function App() {
   }, /*#__PURE__*/React.createElement("span", null, "筆記內容 (純文字，最多 1000 字)"), /*#__PURE__*/React.createElement("span", {
     className: `text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`
   }, noteContent.length, "/1000")), /*#__PURE__*/React.createElement("div", {
+    className: "mb-2 space-y-1"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] font-bold text-slate-600"
+  }, "快速套用範本"), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2",
+    role: "group",
+    "aria-label": "快速筆記範本"
+  }, notebookNoteTemplates.map(template => /*#__PURE__*/React.createElement("button", {
+    key: template.title,
+    type: "button",
+    onClick: () => handleApplyNotebookNoteTemplate(template),
+    className: "px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+  }, template.title)))), /*#__PURE__*/React.createElement("div", {
     className: "flex items-start gap-2"
   }, /*#__PURE__*/React.createElement("textarea", {
     ref: noteContentInputRef,

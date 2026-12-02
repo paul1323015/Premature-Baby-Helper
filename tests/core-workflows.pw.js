@@ -569,6 +569,44 @@ test('autosaves unfinished notebook drafts across close and reload and clears th
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
 });
 
+test('applies notebook templates and confirms before replacing existing draft content', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  const templates = notebookModal.getByRole('group', { name: '快速筆記範本' });
+
+  await templates.getByRole('button', { name: '回診想問的問題' }).click();
+  await expect(titleInput).toHaveValue('回診想問的問題');
+  await expect(contentInput).toHaveValue('想詢問的問題：\n\n目前觀察到的情況：\n\n補充資訊：');
+  await expect(notebookModal.locator('form select').first()).toHaveValue('回診提問');
+
+  await templates.getByRole('button', { name: '醫師交代與待追蹤事項' }).click();
+  let templateDialog = page.getByRole('alertdialog');
+  await expect(templateDialog.getByRole('heading', { name: '要套用筆記範本嗎？' })).toBeVisible();
+  await templateDialog.getByRole('button', { name: '保留草稿' }).click();
+  await expect(titleInput).toHaveValue('回診想問的問題');
+
+  await templates.getByRole('button', { name: '日常觀察' }).click();
+  templateDialog = page.getByRole('alertdialog');
+  await templateDialog.getByRole('button', { name: '套用範本' }).click();
+  await expect(titleInput).toHaveValue('日常觀察');
+  await expect(contentInput).toHaveValue('日期／時間：\n\n觀察內容：\n\n後續想記錄：');
+  await contentInput.fill('日期／時間：\n\n觀察內容：寶寶今天精神不錯。\n\n後續想記錄：');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      title: '日常觀察',
+      content: '日期／時間：\n\n觀察內容：寶寶今天精神不錯。\n\n後續想記錄：'
+    })])
+  );
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
+});
+
 test('allows an empty notebook title and uses the first content line as its display title', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
