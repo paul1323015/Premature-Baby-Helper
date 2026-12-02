@@ -477,10 +477,17 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  const templateButtons = notebookModal.getByRole('group', { name: '快速筆記範本' }).getByRole('button');
   await titleInput.click();
   await expect.poll(() => titleInput.evaluate(input => getComputedStyle(input).boxShadow))
     .toBe('none');
   await titleInput.fill('瀏覽器測試筆記');
+  await page.keyboard.press('Tab');
+  await expect(templateButtons.nth(0)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(templateButtons.nth(1)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(templateButtons.nth(2)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(contentInput).toBeFocused();
   await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).boxShadow))

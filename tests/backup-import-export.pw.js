@@ -33,6 +33,12 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       repeatIntervalUnit: 'hours',
       showReminderForm: true
     }));
+    localStorage.setItem('sun_baby_notebook_form_draft_v1', JSON.stringify({
+      category: '成長大事記',
+      isCustomNoteCategory: false,
+      title: '備份中的筆記草稿',
+      content: '尚未完成的筆記內容'
+    }));
   });
   await openBackupModal(page);
 
@@ -61,6 +67,12 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       repeatIntervalValue: '2',
       repeatIntervalUnit: 'hours',
       showReminderForm: true
+    },
+    notebookFormDraft: {
+      category: '成長大事記',
+      isCustomNoteCategory: false,
+      title: '備份中的筆記草稿',
+      content: '尚未完成的筆記內容'
     }
   });
   expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
@@ -114,6 +126,12 @@ test('imports a backup, persists its records, and retains them after reload', as
     notes: [],
     noteCategories: ['回診提問', '成長大事記'],
     noteCategory: '成長大事記',
+    notebookFormDraft: {
+      category: '成長大事記',
+      isCustomNoteCategory: false,
+      title: '跨裝置還原的筆記草稿',
+      content: '這段內容還沒有新增成正式筆記'
+    },
     doctorNoteCategory: '看診備忘',
     pdfExportOptions: {
       careLogTypes: {
@@ -173,6 +191,12 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_note_category_v1')
   ))).toBe('成長大事記');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_notebook_form_draft_v1') || 'null'
+  ))).toEqual(backup.notebookFormDraft);
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_notes_v1') || '[]'
+  ))).toEqual([]);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_doctor_note_category_v1')
   ))).toBe('看診備忘');
@@ -194,6 +218,10 @@ test('imports a backup, persists its records, and retains them after reload', as
     has: page.getByRole('heading', { name: '筆記本' })
   });
   await expect(notebookModal.locator('form select').first()).toHaveValue('成長大事記');
+  await expect(notebookModal.getByPlaceholder('留白時會使用筆記內容第一行'))
+    .toHaveValue('跨裝置還原的筆記草稿');
+  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...'))
+    .toHaveValue('這段內容還沒有新增成正式筆記');
 });
 
 test('clears records omitted from a legacy backup', async ({ page }) => {
@@ -229,6 +257,12 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
       repeatIntervalUnit: 'hours',
       showReminderForm: true
     }));
+    localStorage.setItem('sun_baby_notebook_form_draft_v1', JSON.stringify({
+      category: '回診提問',
+      isCustomNoteCategory: false,
+      title: '應由舊備份移除的筆記草稿',
+      content: '還原未附草稿的舊備份後應清除'
+    }));
   });
   await openBackupModal(page);
   page.once('dialog', dialog => dialog.accept());
@@ -254,6 +288,9 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
   ))).toBe('門診提問');
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_care_reminder_form_draft_v1') || 'null'
+  ))).toBe(null);
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_notebook_form_draft_v1') || 'null'
   ))).toBe(null);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_care_reminders_enabled_v1')

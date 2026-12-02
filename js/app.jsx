@@ -1787,6 +1787,7 @@
           const savedDraft = localStorage.getItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY);
           if (!savedDraft) return null;
           const parsedDraft = JSON.parse(savedDraft);
+          if (parsedDraft === null) return null;
           if (!isValidNotebookFormDraft(parsedDraft)) {
             console.error('Invalid saved notebook form draft; using default values.');
             return null;
@@ -2297,6 +2298,12 @@
           repeatIntervalUnit,
           showReminderForm
         } : null,
+        notebookFormDraft: isNotebookFormDraftDirty && editingNoteId === null ? {
+          category: noteCategory,
+          isCustomNoteCategory,
+          title: noteTitle,
+          content: noteContent
+        } : null,
         vaccinationLogs,
         solidFoodLogs,
         vaccineNameSuggestions,
@@ -2364,6 +2371,9 @@
         if (hasOwn('careReminderFormDraft')
           && backupData.careReminderFormDraft !== null
           && !isValidCareReminderFormDraft(backupData.careReminderFormDraft)) return false;
+        if (hasOwn('notebookFormDraft')
+          && backupData.notebookFormDraft !== null
+          && !isValidNotebookFormDraft(backupData.notebookFormDraft)) return false;
         if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => (
           hasOwn(key)
           && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string'))
@@ -2489,6 +2499,9 @@
               ? backupData.notebookNotes
               : [];
         addEntry('sun_baby_notes_v1', importedNotebookNotes);
+        addEntry(NOTEBOOK_FORM_DRAFT_STORAGE_KEY, isValidNotebookFormDraft(backupData.notebookFormDraft)
+          ? backupData.notebookFormDraft
+          : null);
         const restoredNoteCategories = Array.isArray(backupData.noteCategories)
           ? backupData.noteCategories.filter(category => category.trim() && category !== '全部' && category !== '未分類')
           : [...new Set([
@@ -2762,8 +2775,19 @@
               ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')
             ])];
         setNoteCategories(restoredNoteCategories);
-        setNoteCategory(normalizeNoteCategorySelection(backupData.noteCategory, restoredNoteCategories));
-        setIsCustomNoteCategory(false);
+        const restoredNotebookFormDraft = isValidNotebookFormDraft(backupData.notebookFormDraft)
+          ? backupData.notebookFormDraft
+          : null;
+        setEditingNoteId(null);
+        setNoteCategory(restoredNotebookFormDraft
+          ? restoredNotebookFormDraft.isCustomNoteCategory
+            ? restoredNotebookFormDraft.category
+            : normalizeNoteCategorySelection(restoredNotebookFormDraft.category, restoredNoteCategories)
+          : normalizeNoteCategorySelection(backupData.noteCategory, restoredNoteCategories));
+        setIsCustomNoteCategory(restoredNotebookFormDraft?.isCustomNoteCategory || false);
+        setNoteTitle(restoredNotebookFormDraft?.title || '');
+        setNoteContent(restoredNotebookFormDraft?.content || '');
+        setIsNotebookFormDraftDirty(Boolean(restoredNotebookFormDraft));
 
         const restoredSections = [];
         if (backupData.notes || backupData.notebook || backupData.notebookNotes) restoredSections.push('筆記本');
@@ -7963,7 +7987,7 @@
                   <div className="space-y-2 bg-amber-50 p-3 rounded-xl border border-amber-200 text-amber-900">
                     <h4 className="font-bold text-xs">📤 匯出備份</h4>
                     <p className="text-[11px] leading-relaxed">
-                      更換裝置或備份資料與設定時使用，可以匯出完整紀錄檔案。
+                      更換裝置或備份資料與設定時使用，可以匯出完整紀錄檔案；未完成的筆記草稿也會一併匯出。
                     </p>
                     <div className="flex gap-2 pt-1">
                       <button
@@ -7979,7 +8003,7 @@
                   <div className="space-y-2 bg-blue-50 p-3 rounded-xl border border-blue-200 text-blue-900">
                     <h4 className="font-bold text-xs">📥 還原資料</h4>
                     <p className="text-[11px] leading-relaxed">
-                      更換裝置或還原資料與設定時使用，可以匯入完整紀錄檔案。
+                      更換裝置或還原資料與設定時使用，可以匯入完整紀錄檔案，並還原其中的未完成筆記草稿。
                     </p>
                     <div className="space-y-2 pt-1">
                       <label className="block w-full py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-bold text-center cursor-pointer shadow-sm transition-colors">
