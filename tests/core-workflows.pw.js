@@ -227,7 +227,7 @@ test('clears only saved name suggestions without deleting records', async ({ pag
 test('creates and completes a repeating care reminder', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '設定提醒' }).click();
-  await page.getByPlaceholder('例如：餵奶、尿布檢查、回診或疫苗（可留空）').fill('瀏覽器測試提醒');
+  await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('瀏覽器測試提醒');
   const dueDate = await page.evaluate(() => {
     const date = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -252,6 +252,206 @@ test('creates and completes a repeating care reminder', async ({ page }) => {
     const reminders = await readStoredValue(page, 'sun_baby_care_reminders_v1');
     return Date.parse(reminders[0].dueAt) > Date.now();
   }).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
+});
+
+test('pausing care reminders retains reminders and pauses due alerts', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('care-reminder-toggle-seeded')) return;
+    sessionStorage.setItem('care-reminder-toggle-seeded', 'true');
+    localStorage.setItem('sun_baby_care_reminders_enabled_v1', 'false');
+    localStorage.setItem('sun_baby_care_reminders_v1', JSON.stringify([{
+      id: 'paused-reminder',
+      title: '暫停期間的到期提醒',
+      dueAt: '2026-12-01T10:00:00.000Z',
+      repeatIntervalMinutes: null,
+      nextRepeatToastAt: null
+    }]));
+  });
+  await page.goto('/');
+
+  const enableButton = page.getByRole('button', { name: '開啟照護提醒' });
+  await expect(enableButton).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('暫停期間的到期提醒', { exact: true })).toBeVisible();
+  await expect(page.getByText('☀️ 照護提醒：暫停期間的到期提醒', { exact: true })).toHaveCount(0);
+
+  await enableButton.click();
+  const enableDialog = page.getByRole('alertdialog');
+  await expect(enableDialog.getByRole('heading', { name: '要開啟照護提醒嗎？' })).toBeVisible();
+  await expect(enableDialog).toContainText('依醫療團隊建議安排照護');
+  await enableDialog.getByRole('button', { name: '取消' }).click();
+  await expect(page.getByRole('button', { name: '開啟照護提醒' })).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('button', { name: '開啟照護提醒' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '開啟提醒' }).click();
+  const disableButton = page.getByRole('button', { name: '關閉照護提醒' });
+  await expect(disableButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('☀️ 照護提醒：暫停期間的到期提醒', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_care_reminders_enabled_v1')
+  ))).toBe('true');
+
+  await disableButton.click();
+  const disableDialog = page.getByRole('alertdialog');
+  await expect(disableDialog.getByRole('heading', { name: '要關閉照護提醒嗎？' })).toBeVisible();
+  await expect(disableDialog).toContainText('已設定的提醒資料會保留');
+  await disableDialog.getByRole('button', { name: '取消' }).click();
+  await expect(page.getByRole('button', { name: '關閉照護提醒' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: '關閉照護提醒' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '關閉提醒' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: '開啟照護提醒' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('暫停期間的到期提醒', { exact: true })).toBeVisible();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminders_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: 'paused-reminder' })])
+  );
+});
+
+test('shows a toast after confirming care reminder setting changes', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: '關閉照護提醒' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '取消' }).click();
+  await expect(page.getByText('⏸️ 已關閉照護提醒；已設定的提醒資料仍會保留。', { exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '關閉照護提醒' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '關閉提醒' }).click();
+  await expect(page.getByText('⏸️ 已關閉照護提醒；已設定的提醒資料仍會保留。', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '開啟照護提醒' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '開啟提醒' }).click();
+  await expect(page.getByText('🔔 已開啟照護提醒。', { exact: true })).toBeVisible();
+});
+
+test('confirms before discarding unsaved care reminder changes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await page.getByRole('button', { name: '收起' }).click();
+  await expect(page.getByRole('button', { name: '設定提醒' })).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('尚未儲存的提醒');
+  await page.getByRole('button', { name: '收起' }).click();
+
+  const discardDialog = page.getByRole('alertdialog');
+  await expect(discardDialog.getByRole('heading', { name: '有尚未儲存的內容' })).toBeVisible();
+  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('尚未儲存的提醒');
+  await page.getByRole('button', { name: '收起' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '放棄並清除' }).click();
+
+  await expect(page.getByRole('button', { name: '設定提醒' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminders_v1')).toEqual([]);
+});
+
+test('confirms before discarding edits to a saved care reminder', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('已儲存的提醒');
+  const dueDate = await page.evaluate(() => {
+    const date = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  await page.getByLabel('提醒日期').fill(dueDate);
+  await page.getByLabel('提醒時間（24 小時制）').fill('10:00');
+  await page.getByRole('button', { name: '儲存', exact: true }).click();
+
+  await page.getByRole('button', { name: '編輯提醒：已儲存的提醒' }).click();
+  await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('修改後未儲存');
+  await page.getByRole('button', { name: '取消' }).click();
+
+  const discardDialog = page.getByRole('alertdialog');
+  await expect(discardDialog.getByRole('heading', { name: '有尚未儲存的內容' })).toBeVisible();
+  await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
+  await expect(page.getByRole('button', { name: '設定提醒' })).toBeVisible();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminders_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ title: '已儲存的提醒' })])
+  );
+});
+
+test('persists an unfinished reminder form across reload and clears its draft with reminders', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('尚未儲存的回診提醒');
+  await page.getByLabel('提醒日期').fill('2026-12-10');
+  await page.getByLabel('提醒時間（24 小時制）').fill('09:30');
+  await page.getByLabel('重複提醒').check();
+  await page.getByRole('spinbutton', { name: '重複提醒間隔' }).fill('2');
+  await page.getByLabel('重複提醒間隔單位').selectOption('hours');
+
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminder_form_draft_v1')).toMatchObject({
+    title: '尚未儲存的回診提醒',
+    dateTime: '2026-12-10T09:30',
+    repeatReminder: true,
+    repeatIntervalValue: '2',
+    repeatIntervalUnit: 'hours',
+    showReminderForm: true
+  });
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: '收起' })).toBeVisible();
+  await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('尚未儲存的回診提醒');
+  await expect(page.getByLabel('提醒日期')).toHaveValue('2026-12-10');
+  await expect(page.getByLabel('提醒時間（24 小時制）')).toHaveValue('09:30');
+  await expect(page.getByRole('checkbox', { name: '重複提醒' })).toBeChecked();
+  await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('2');
+  await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('hours');
+
+  await page.getByTitle('開啟資料管理').click();
+  const dataModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '資料管理與清除' })
+  });
+  page.once('dialog', dialog => dialog.accept());
+  await dataModal.getByRole('button', { name: '清除照護提醒' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
+
+  await page.reload();
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('');
+  const repeatReminderCheckbox = page.getByRole('checkbox', { name: '重複提醒' });
+  await expect(repeatReminderCheckbox).not.toBeChecked();
+  await repeatReminderCheckbox.check();
+  await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('1');
+  await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('hours');
+});
+
+test('clearing all data removes the saved care reminder form draft', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('reminder-draft-seeded')) return;
+    sessionStorage.setItem('reminder-draft-seeded', 'true');
+    localStorage.setItem('sun_baby_care_reminders_enabled_v1', 'false');
+    localStorage.setItem('sun_baby_care_reminder_form_draft_v1', JSON.stringify({
+      title: '應清除的提醒草稿',
+      dateTime: '2026-12-10T09:30',
+      editingReminderId: null,
+      repeatReminder: true,
+      repeatIntervalValue: '2',
+      repeatIntervalUnit: 'hours',
+      showReminderForm: true
+    }));
+  });
+  await page.goto('/');
+  await page.getByTitle('開啟資料管理').click();
+  const dataModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '資料管理與清除' })
+  });
+  page.once('dialog', dialog => dialog.accept());
+  await dataModal.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminders_enabled_v1'))).toBe('true');
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: '關閉照護提醒' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('');
+  const repeatReminderCheckbox = page.getByRole('checkbox', { name: '重複提醒' });
+  await expect(repeatReminderCheckbox).not.toBeChecked();
+  await repeatReminderCheckbox.check();
+  await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('1');
+  await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('hours');
 });
 
 test('saves notebook and doctor notes and persists night-mode preference', async ({ page }) => {

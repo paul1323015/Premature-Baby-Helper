@@ -1283,8 +1283,8 @@
         discardPdfSettingsChanges();
       };
 
-      const requestUnsavedChangeConfirmation = (onDiscard, message) => {
-        setPendingUnsavedChange({ onDiscard, message });
+      const requestUnsavedChangeConfirmation = (onDiscard, message, options = {}) => {
+        setPendingUnsavedChange({ onDiscard, message, ...options });
       };
 
       const handleConfirmDiscardUnsavedChange = () => {
@@ -1521,6 +1521,42 @@
           ? nextRepeatAt
           : new Date(reminder.dueAt).getTime();
       };
+      const CARE_REMINDER_FORM_DRAFT_STORAGE_KEY = 'sun_baby_care_reminder_form_draft_v1';
+      const CARE_REMINDERS_ENABLED_STORAGE_KEY = 'sun_baby_care_reminders_enabled_v1';
+      const isValidCareReminderFormDraft = draft => (
+        draft !== null
+        && typeof draft === 'object'
+        && !Array.isArray(draft)
+        && typeof draft.title === 'string'
+        && draft.title.length <= 80
+        && typeof draft.dateTime === 'string'
+        && draft.dateTime.length <= 16
+        && (draft.editingReminderId === null
+          || typeof draft.editingReminderId === 'string'
+          || (typeof draft.editingReminderId === 'number' && Number.isFinite(draft.editingReminderId)))
+        && typeof draft.repeatReminder === 'boolean'
+        && typeof draft.repeatIntervalValue === 'string'
+        && draft.repeatIntervalValue.length <= 20
+        && ['minutes', 'hours'].includes(draft.repeatIntervalUnit)
+        && typeof draft.showReminderForm === 'boolean'
+      );
+      const readCareReminderFormDraft = () => {
+        try {
+          const savedDraft = localStorage.getItem(CARE_REMINDER_FORM_DRAFT_STORAGE_KEY);
+          if (!savedDraft) return null;
+          const parsedDraft = JSON.parse(savedDraft);
+          if (parsedDraft === null) return null;
+          if (!isValidCareReminderFormDraft(parsedDraft)) {
+            console.error('Invalid saved care reminder form draft; using default values.');
+            return null;
+          }
+          return parsedDraft;
+        } catch (error) {
+          console.error('Failed to read saved care reminder form draft:', error);
+          return null;
+        }
+      };
+      const [initialCareReminderFormDraft] = React.useState(readCareReminderFormDraft);
       const [careReminders, setCareReminders] = React.useState(() => {
         const saved = localStorage.getItem('sun_baby_care_reminders_v1');
         if (saved) {
@@ -1531,12 +1567,24 @@
         }
         return [];
       });
-      const [showReminderForm, setShowReminderForm] = React.useState(false);
-      const [reminderTitle, setReminderTitle] = React.useState('');
-      const [editingReminderId, setEditingReminderId] = React.useState(null);
-      const [repeatReminder, setRepeatReminder] = React.useState(false);
-      const [repeatIntervalValue, setRepeatIntervalValue] = React.useState('1');
-      const [repeatIntervalUnit, setRepeatIntervalUnit] = React.useState('hours');
+      const [areCareRemindersEnabled, setAreCareRemindersEnabled] = React.useState(() => (
+        localStorage.getItem(CARE_REMINDERS_ENABLED_STORAGE_KEY) !== 'false'
+      ));
+      const [showReminderForm, setShowReminderForm] = React.useState(() => initialCareReminderFormDraft?.showReminderForm || false);
+      const [reminderTitle, setReminderTitle] = React.useState(() => initialCareReminderFormDraft?.title || '');
+      const [editingReminderId, setEditingReminderId] = React.useState(() => (
+        initialCareReminderFormDraft
+        && careReminders.some(reminder => reminder.id === initialCareReminderFormDraft.editingReminderId)
+          ? initialCareReminderFormDraft.editingReminderId
+          : null
+      ));
+      const [repeatReminder, setRepeatReminder] = React.useState(() => initialCareReminderFormDraft?.repeatReminder || false);
+      const [repeatIntervalValue, setRepeatIntervalValue] = React.useState(() => (
+        initialCareReminderFormDraft ? initialCareReminderFormDraft.repeatIntervalValue : '1'
+      ));
+      const [repeatIntervalUnit, setRepeatIntervalUnit] = React.useState(() => initialCareReminderFormDraft?.repeatIntervalUnit || 'hours');
+      const [isReminderFormDraftDirty, setIsReminderFormDraftDirty] = React.useState(() => initialCareReminderFormDraft !== null);
+      const [hasUnsavedReminderFormChanges, setHasUnsavedReminderFormChanges] = React.useState(() => initialCareReminderFormDraft !== null);
       const resetReminderRepeatSettings = () => {
         setRepeatReminder(false);
         setRepeatIntervalValue('1');
@@ -1550,7 +1598,34 @@
         const date = new Date(Date.now() + 60 * 60 * 1000);
         return formatReminderDateTimeInput(date);
       };
-      const [reminderDateTime, setReminderDateTime] = React.useState(getReminderDefaultDateTime);
+      const [reminderDateTime, setReminderDateTime] = React.useState(() => (
+        initialCareReminderFormDraft ? initialCareReminderFormDraft.dateTime : getReminderDefaultDateTime()
+      ));
+      const resetCareReminderFormDraft = () => {
+        setShowReminderForm(false);
+        setReminderTitle('');
+        setEditingReminderId(null);
+        resetReminderRepeatSettings();
+        setReminderDateTime(getReminderDefaultDateTime());
+        setIsReminderFormDraftDirty(false);
+        setHasUnsavedReminderFormChanges(false);
+        try {
+          localStorage.removeItem(CARE_REMINDER_FORM_DRAFT_STORAGE_KEY);
+        } catch (error) {
+          console.error('Failed to clear care reminder form draft:', error);
+          showToast('⚠️ 無法清除照護提醒表單草稿，請稍後再試。');
+        }
+      };
+      const handleRequestCloseCareReminderForm = () => {
+        if (hasUnsavedReminderFormChanges) {
+          requestUnsavedChangeConfirmation(
+            resetCareReminderFormDraft,
+            '放棄後會清除這次尚未儲存的照護提醒，已儲存的提醒不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        resetCareReminderFormDraft();
+      };
       const [reminderNow, setReminderNow] = React.useState(Date.now());
       const notifiedReminderIdsRef = React.useRef(new Set());
       const repeatedReminderToastTimesRef = React.useRef(new Map());
@@ -1783,6 +1858,8 @@
         'sun_baby_growth_history_v1',
         'sun_baby_logs_v1',
         'sun_baby_care_reminders_v1',
+        CARE_REMINDERS_ENABLED_STORAGE_KEY,
+        CARE_REMINDER_FORM_DRAFT_STORAGE_KEY,
         'sun_baby_vaccination_logs_v1',
         'sun_baby_solid_food_logs_v1',
         VACCINE_NAME_SUGGESTIONS_STORAGE_KEY,
@@ -1927,6 +2004,8 @@
         APP_STORAGE_KEYS.forEach((key) => {
           try { localStorage.removeItem(key); } catch (error) { console.error('Failed to remove key:', key, error); }
         });
+        resetCareReminderFormDraft();
+        setAreCareRemindersEnabled(true);
         setThemeMode('light');
         setPdfExportOptions(DEFAULT_PDF_EXPORT_OPTIONS);
         setPdfExportDraft(DEFAULT_PDF_EXPORT_OPTIONS);
@@ -2022,6 +2101,32 @@
       }, [careReminders]);
 
       React.useEffect(() => {
+        safeSetStorageItem(CARE_REMINDERS_ENABLED_STORAGE_KEY, String(areCareRemindersEnabled));
+      }, [areCareRemindersEnabled]);
+
+      React.useEffect(() => {
+        if (!isReminderFormDraftDirty) return;
+        safeSetStorageItem(CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, JSON.stringify({
+          title: reminderTitle,
+          dateTime: reminderDateTime,
+          editingReminderId,
+          repeatReminder,
+          repeatIntervalValue,
+          repeatIntervalUnit,
+          showReminderForm
+        }));
+      }, [
+        isReminderFormDraftDirty,
+        reminderTitle,
+        reminderDateTime,
+        editingReminderId,
+        repeatReminder,
+        repeatIntervalValue,
+        repeatIntervalUnit,
+        showReminderForm
+      ]);
+
+      React.useEffect(() => {
         const refreshReminderNow = () => setReminderNow(Date.now());
         const handleVisibilityChange = () => {
           if (document.visibilityState === 'visible') refreshReminderNow();
@@ -2037,6 +2142,7 @@
       }, []);
 
       React.useEffect(() => {
+        if (!areCareRemindersEnabled) return;
         const dueReminders = careReminders.filter(reminder => {
           const notificationTime = getCareReminderNotificationTime(reminder);
           const repeatInterval = getCareReminderRepeatInterval(reminder);
@@ -2064,7 +2170,7 @@
             showToast(`☀️ 照護提醒：${reminder.title || '照護提醒'}`);
           }
         });
-      }, [careReminders, reminderNow]);
+      }, [areCareRemindersEnabled, careReminders, reminderNow]);
 
       React.useEffect(() => {
         const nextDueAt = careReminders
@@ -2133,6 +2239,16 @@
         growthHistory,
         logs,
         careReminders,
+        careRemindersEnabled: areCareRemindersEnabled,
+        careReminderFormDraft: isReminderFormDraftDirty ? {
+          title: reminderTitle,
+          dateTime: reminderDateTime,
+          editingReminderId,
+          repeatReminder,
+          repeatIntervalValue,
+          repeatIntervalUnit,
+          showReminderForm
+        } : null,
         vaccinationLogs,
         solidFoodLogs,
         vaccineNameSuggestions,
@@ -2196,6 +2312,10 @@
           'notebookNotes'
         ];
         if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
+        if (hasOwn('careRemindersEnabled') && typeof backupData.careRemindersEnabled !== 'boolean') return false;
+        if (hasOwn('careReminderFormDraft')
+          && backupData.careReminderFormDraft !== null
+          && !isValidCareReminderFormDraft(backupData.careReminderFormDraft)) return false;
         if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => (
           hasOwn(key)
           && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string'))
@@ -2249,6 +2369,10 @@
         addEntry('sun_baby_care_reminders_v1', Array.isArray(backupData.careReminders)
           ? backupData.careReminders.filter(isValidCareReminder)
           : []);
+        addEntry(CARE_REMINDERS_ENABLED_STORAGE_KEY, hasOwn('careRemindersEnabled')
+          ? backupData.careRemindersEnabled
+          : true);
+        addEntry(CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, backupData.careReminderFormDraft || null);
         addEntry('sun_baby_doctor_visit_summary_v1', typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '');
         const restoredThemeMode = ['light', 'dark', 'system'].includes(backupData.themeMode)
           ? backupData.themeMode
@@ -2514,6 +2638,34 @@
           .map(reminder => reminder.id);
         dueReminderIds.forEach(id => notifiedReminderIdsRef.current.add(id));
         setCareReminders(restoredCareReminders);
+        const restoredCareRemindersEnabled = typeof backupData.careRemindersEnabled === 'boolean'
+          ? backupData.careRemindersEnabled
+          : true;
+        setAreCareRemindersEnabled(restoredCareRemindersEnabled);
+        const restoredCareReminderFormDraft = isValidCareReminderFormDraft(backupData.careReminderFormDraft)
+          ? backupData.careReminderFormDraft
+          : null;
+        const restoredEditingReminderId = restoredCareReminderFormDraft
+          && restoredCareReminders.some(reminder => reminder.id === restoredCareReminderFormDraft.editingReminderId)
+          ? restoredCareReminderFormDraft.editingReminderId
+          : null;
+        setReminderTitle(restoredCareReminderFormDraft ? restoredCareReminderFormDraft.title : '');
+        setReminderDateTime(restoredCareReminderFormDraft
+          ? restoredCareReminderFormDraft.dateTime
+          : getReminderDefaultDateTime());
+        setEditingReminderId(restoredEditingReminderId);
+        setRepeatReminder(restoredCareReminderFormDraft ? restoredCareReminderFormDraft.repeatReminder : false);
+        setRepeatIntervalValue(restoredCareReminderFormDraft
+          ? restoredCareReminderFormDraft.repeatIntervalValue
+          : '1');
+        setRepeatIntervalUnit(restoredCareReminderFormDraft
+          ? restoredCareReminderFormDraft.repeatIntervalUnit
+          : 'hours');
+        setShowReminderForm(restoredCareReminderFormDraft
+          ? restoredCareReminderFormDraft.showReminderForm
+          : false);
+        setIsReminderFormDraftDirty(Boolean(restoredCareReminderFormDraft));
+        setHasUnsavedReminderFormChanges(Boolean(restoredCareReminderFormDraft));
         const restoredVaccinationLogs = Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : [];
         const restoredSolidFoodLogs = Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : [];
         setVaccinationLogs(restoredVaccinationLogs);
@@ -3420,6 +3572,7 @@
         setCareReminders([]);
         notifiedReminderIdsRef.current.clear();
         repeatedReminderToastTimesRef.current.clear();
+        resetCareReminderFormDraft();
         showToast('🗑️ 已清除照護提醒');
       };
 
@@ -4752,11 +4905,7 @@
           notifiedReminderIdsRef.current.delete(editingReminderId);
           repeatedReminderToastTimesRef.current.delete(editingReminderId);
           setReminderNow(Date.now());
-          setEditingReminderId(null);
-          setReminderTitle('');
-          setReminderDateTime(getReminderDefaultDateTime());
-          resetReminderRepeatSettings();
-          setShowReminderForm(false);
+          resetCareReminderFormDraft();
           showToast(repeatIntervalMinutes === null
             ? '✅ 已更新照護提醒！'
             : `✅ 已更新照護提醒！下一次提醒時間：${formatReminderDateTimeInput(dueAt).replace('T', ' ')}`);
@@ -4771,10 +4920,7 @@
           nextRepeatToastAt: null
         }, ...prevReminders]);
         setReminderNow(Date.now());
-        setReminderTitle('');
-        setReminderDateTime(getReminderDefaultDateTime());
-        resetReminderRepeatSettings();
-        setShowReminderForm(false);
+        resetCareReminderFormDraft();
         showToast(repeatIntervalMinutes === null
           ? '✅ 已新增照護提醒！'
           : `✅ 已新增照護提醒！下一次提醒時間：${formatReminderDateTimeInput(dueAt).replace('T', ' ')}`);
@@ -4786,15 +4932,27 @@
           showToast('⚠️ 提醒時間格式不正確，無法編輯。');
           return;
         }
-        setEditingReminderId(reminder.id);
-        setReminderTitle(reminder.title);
-        setReminderDateTime(formatReminderDateTimeInput(dueAt));
-        const interval = reminder.repeatIntervalMinutes;
-        const isRepeating = Number.isInteger(interval) && interval >= 1 && interval <= 1440;
-        setRepeatReminder(isRepeating);
-        setRepeatIntervalUnit(isRepeating && interval % 60 === 0 ? 'hours' : 'minutes');
-        setRepeatIntervalValue(isRepeating && interval % 60 === 0 ? String(interval / 60) : String(interval || 1));
-        setShowReminderForm(true);
+        const startEditing = () => {
+          setIsReminderFormDraftDirty(true);
+          setHasUnsavedReminderFormChanges(false);
+          setEditingReminderId(reminder.id);
+          setReminderTitle(reminder.title);
+          setReminderDateTime(formatReminderDateTimeInput(dueAt));
+          const interval = reminder.repeatIntervalMinutes;
+          const isRepeating = Number.isInteger(interval) && interval >= 1 && interval <= 1440;
+          setRepeatReminder(isRepeating);
+          setRepeatIntervalUnit(isRepeating && interval % 60 === 0 ? 'hours' : 'minutes');
+          setRepeatIntervalValue(isRepeating && interval % 60 === 0 ? String(interval / 60) : String(interval || 1));
+          setShowReminderForm(true);
+        };
+        if (hasUnsavedReminderFormChanges) {
+          requestUnsavedChangeConfirmation(() => {
+            resetCareReminderFormDraft();
+            startEditing();
+          }, '放棄後會清除這次尚未儲存的照護提醒，已儲存的提醒不受影響。要繼續編輯嗎？');
+          return;
+        }
+        startEditing();
       };
 
       const handleDeleteCareReminder = reminder => {
@@ -5445,52 +5603,148 @@
                     <div>
                       <h3 className="font-bold text-sm">☀️ 照護提醒</h3>
                       <p className="text-xs text-slate-500 mt-1">
-                        僅在網頁開啟時提示；重新開啟後仍會顯示尚未完成的到期提醒。
+                        僅在網頁開啟時提示；關閉只暫停提示，不會刪除資料，重新開啟後仍會顯示尚未完成的到期提醒。
                       </p>
                       <p className="text-xs text-slate-500 mt-1">
                         提醒會納入「備份與還原」；更換裝置時，請先備份再匯入。
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!showReminderForm) {
-                          setEditingReminderId(null);
-                          setReminderTitle('');
-                        } else {
-                          setEditingReminderId(null);
-                        }
-                        resetReminderRepeatSettings();
-                        setReminderDateTime(getReminderDefaultDateTime());
-                        setShowReminderForm(value => !value);
-                      }}
-                      className="shrink-0 px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold hover:bg-amber-200"
-                    >
-                      {showReminderForm ? '收起' : '設定提醒'}
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        aria-label={areCareRemindersEnabled ? '關閉照護提醒' : '開啟照護提醒'}
+                        aria-pressed={areCareRemindersEnabled}
+                        onClick={() => {
+                          const nextEnabled = !areCareRemindersEnabled;
+                          requestUnsavedChangeConfirmation(
+                            () => {
+                              setAreCareRemindersEnabled(nextEnabled);
+                              showToast(nextEnabled
+                                ? '🔔 已開啟照護提醒。'
+                                : '⏸️ 已關閉照護提醒；已設定的提醒資料仍會保留。');
+                            },
+                            nextEnabled
+                              ? '開啟後，提醒只會在網頁開啟時顯示，不會在關閉網頁後推播。提醒僅為照護輔助，請依醫療團隊建議安排照護。'
+                              : '關閉後會暫停到期提示，但已設定的提醒資料會保留。提醒僅為照護輔助，請依醫療團隊建議安排照護。',
+                            {
+                              title: nextEnabled ? '要開啟照護提醒嗎？' : '要關閉照護提醒嗎？',
+                              cancelLabel: '取消',
+                              confirmLabel: nextEnabled ? '開啟提醒' : '關閉提醒'
+                            }
+                          );
+                        }}
+                        className="shrink-0 px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold hover:bg-amber-200"
+                      >
+                        {areCareRemindersEnabled ? '關閉提醒' : '開啟提醒'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (showReminderForm) {
+                            handleRequestCloseCareReminderForm();
+                            return;
+                          }
+                          if (!isReminderFormDraftDirty) {
+                            setEditingReminderId(null);
+                            setReminderTitle('');
+                            setReminderDateTime(getReminderDefaultDateTime());
+                            resetReminderRepeatSettings();
+                            setHasUnsavedReminderFormChanges(false);
+                          }
+                          setIsReminderFormDraftDirty(true);
+                          setShowReminderForm(true);
+                        }}
+                        className="shrink-0 px-3 py-2 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold hover:bg-amber-200"
+                      >
+                        {showReminderForm ? '收起' : '設定提醒'}
+                      </button>
+                    </div>
                   </div>
 
                   {showReminderForm && (
-                    <form onSubmit={handleAddCareReminder} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-                      <label className="text-xs font-semibold text-slate-600">
-                        提醒事項
-                        <input
-                          type="text"
-                          value={reminderTitle}
-                          onChange={event => setReminderTitle(event.target.value)}
-                          maxLength={80}
-                          placeholder="例如：餵奶、尿布檢查、回診或疫苗（可留空）"
-                          className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
-                        />
-                      </label>
-                      <div className="text-xs font-semibold text-slate-600">
+                    <form onSubmit={handleAddCareReminder} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-start">
+                      <div className="min-w-0">
+                        <label className="block text-xs font-semibold text-slate-600">
+                          提醒事項
+                          <input
+                            type="text"
+                            value={reminderTitle}
+                            onChange={event => {
+                              setReminderTitle(event.target.value);
+                              setIsReminderFormDraftDirty(true);
+                              setHasUnsavedReminderFormChanges(true);
+                            }}
+                            maxLength={80}
+                            placeholder="例如：餵奶、尿布（可留空）"
+                            className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                          />
+                        </label>
+                        <div className="mt-3 text-xs font-semibold text-slate-600">
+                          <label className="flex items-center gap-2 font-medium">
+                            <input
+                              type="checkbox"
+                              checked={repeatReminder}
+                              onChange={event => {
+                                setRepeatReminder(event.target.checked);
+                                setIsReminderFormDraftDirty(true);
+                                setHasUnsavedReminderFormChanges(true);
+                              }}
+                              className="h-4 w-4 accent-amber-500"
+                            />
+                            重複提醒
+                          </label>
+                          {repeatReminder && (
+                            <div className="mt-2 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="shrink-0">每隔</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max={repeatIntervalUnit === 'hours' ? 24 : 1440}
+                                  step="1"
+                                  value={repeatIntervalValue}
+                                  onChange={event => {
+                                    setRepeatIntervalValue(event.target.value);
+                                    setIsReminderFormDraftDirty(true);
+                                    setHasUnsavedReminderFormChanges(true);
+                                  }}
+                                  required
+                                  aria-label="重複提醒間隔"
+                                  className="w-20 rounded-xl border border-slate-200 px-2 py-2 text-sm font-normal text-slate-800"
+                                />
+                                <select
+                                  value={repeatIntervalUnit}
+                                  onChange={event => {
+                                    setRepeatIntervalUnit(event.target.value);
+                                    setIsReminderFormDraftDirty(true);
+                                    setHasUnsavedReminderFormChanges(true);
+                                  }}
+                                  aria-label="重複提醒間隔單位"
+                                  className="rounded-xl border border-slate-200 px-2 py-2 text-sm font-normal text-slate-800"
+                                >
+                                  <option value="minutes">分鐘</option>
+                                  <option value="hours">小時</option>
+                                </select>
+                              </div>
+                              <p className="whitespace-nowrap text-[11px] font-normal text-slate-500">
+                                未完成時依間隔再提醒；完成本次後重新計時。
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="min-w-0 text-xs font-semibold text-slate-600">
                         <div>提醒時間</div>
                         <div className="mt-1 grid grid-cols-[1.2fr_1fr] gap-2">
                           <input
                             type="date"
                             aria-label="提醒日期"
                             value={reminderDateTime.slice(0, 10)}
-                            onChange={event => setReminderDateTime(`${event.target.value}T${reminderDateTime.slice(11, 16)}`)}
+                            onChange={event => {
+                              setReminderDateTime(`${event.target.value}T${reminderDateTime.slice(11, 16)}`);
+                              setIsReminderFormDraftDirty(true);
+                              setHasUnsavedReminderFormChanges(true);
+                            }}
                             required
                             className="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
                           />
@@ -5502,65 +5756,24 @@
                             pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
                             title="請輸入 24 小時制時間，例如 16:41"
                             value={reminderDateTime.slice(11, 16)}
-                            onChange={event => setReminderDateTime(`${reminderDateTime.slice(0, 10)}T${event.target.value}`)}
+                            onChange={event => {
+                              setReminderDateTime(`${reminderDateTime.slice(0, 10)}T${event.target.value}`);
+                              setIsReminderFormDraftDirty(true);
+                              setHasUnsavedReminderFormChanges(true);
+                            }}
                             required
                             className="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
                           />
                         </div>
-                        <label className="mt-3 flex items-center gap-2 font-medium">
-                          <input
-                            type="checkbox"
-                            checked={repeatReminder}
-                            onChange={event => setRepeatReminder(event.target.checked)}
-                            className="h-4 w-4 accent-amber-500"
-                          />
-                          重複提醒
-                        </label>
-                        {repeatReminder && (
-                          <div className="mt-2 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="shrink-0">每隔</span>
-                              <input
-                                type="number"
-                                min="1"
-                                max={repeatIntervalUnit === 'hours' ? 24 : 1440}
-                                step="1"
-                                value={repeatIntervalValue}
-                                onChange={event => setRepeatIntervalValue(event.target.value)}
-                                required
-                                aria-label="重複提醒間隔"
-                                className="w-20 rounded-xl border border-slate-200 px-2 py-2 text-sm font-normal text-slate-800"
-                              />
-                              <select
-                                value={repeatIntervalUnit}
-                                onChange={event => setRepeatIntervalUnit(event.target.value)}
-                                aria-label="重複提醒間隔單位"
-                                className="rounded-xl border border-slate-200 px-2 py-2 text-sm font-normal text-slate-800"
-                              >
-                                <option value="minutes">分鐘</option>
-                                <option value="hours">小時</option>
-                              </select>
-                            </div>
-                            <p className="text-[11px] font-normal text-slate-500">
-                              未完成時會每隔所選時間再次提醒；按「完成本次」後重新計時。
-                            </p>
-                          </div>
-                        )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="mt-4 pt-2 flex flex-wrap items-center gap-2">
                         <button type="submit" className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600">
                           {editingReminderId !== null ? '更新' : '儲存'}
                         </button>
                         {editingReminderId !== null && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditingReminderId(null);
-                              setReminderTitle('');
-                              setReminderDateTime(getReminderDefaultDateTime());
-                              resetReminderRepeatSettings();
-                              setShowReminderForm(false);
-                            }}
+                            onClick={handleRequestCloseCareReminderForm}
                             className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50"
                           >
                             取消
@@ -8303,7 +8516,7 @@
                 className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
               >
                 <h3 id="unsaved-change-title" className="font-bold text-sm text-amber-700">
-                  有尚未儲存的內容
+                  {pendingUnsavedChange.title || '有尚未儲存的內容'}
                 </h3>
                 <p id="unsaved-change-description" className="text-xs text-slate-600">
                   {pendingUnsavedChange.message}
@@ -8314,14 +8527,14 @@
                     onClick={() => setPendingUnsavedChange(null)}
                     className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold"
                   >
-                    繼續編輯
+                    {pendingUnsavedChange.cancelLabel || '繼續編輯'}
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmDiscardUnsavedChange}
                     className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
                   >
-                    放棄並清除
+                    {pendingUnsavedChange.confirmLabel || '放棄並清除'}
                   </button>
                 </div>
               </div>

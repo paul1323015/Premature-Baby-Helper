@@ -23,6 +23,16 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
+    localStorage.setItem('sun_baby_care_reminders_enabled_v1', 'false');
+    localStorage.setItem('sun_baby_care_reminder_form_draft_v1', JSON.stringify({
+      title: '備份中的提醒草稿',
+      dateTime: '2026-12-20T09:30',
+      editingReminderId: null,
+      repeatReminder: true,
+      repeatIntervalValue: '2',
+      repeatIntervalUnit: 'hours',
+      showReminderForm: true
+    }));
   });
   await openBackupModal(page);
 
@@ -41,7 +51,17 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
     noteCategory: '成長大事記',
-    doctorNoteCategory: '看診備忘'
+    doctorNoteCategory: '看診備忘',
+    careRemindersEnabled: false,
+    careReminderFormDraft: {
+      title: '備份中的提醒草稿',
+      dateTime: '2026-12-20T09:30',
+      editingReminderId: null,
+      repeatReminder: true,
+      repeatIntervalValue: '2',
+      repeatIntervalUnit: 'hours',
+      showReminderForm: true
+    }
   });
   expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
 });
@@ -70,6 +90,16 @@ test('imports a backup, persists its records, and retains them after reload', as
       amount: '60'
     }],
     careReminders: [],
+    careRemindersEnabled: false,
+    careReminderFormDraft: {
+      title: '還原的提醒草稿',
+      dateTime: '2026-12-20T09:30',
+      editingReminderId: null,
+      repeatReminder: true,
+      repeatIntervalValue: '30',
+      repeatIntervalUnit: 'minutes',
+      showReminderForm: true
+    },
     vaccinationLogs: [{
       id: 'vaccination-test',
       vaccineName: '測試疫苗',
@@ -113,6 +143,12 @@ test('imports a backup, persists its records, and retains them after reload', as
 
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_care_reminders_enabled_v1')
+  ))).toBe('false');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_care_reminder_form_draft_v1') || 'null'
+  ))).toEqual(backup.careReminderFormDraft);
+  await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('亮愷測試');
   await expect.poll(() => page.evaluate(() => (
@@ -143,6 +179,13 @@ test('imports a backup, persists its records, and retains them after reload', as
 
   await page.reload();
   await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
+  await expect(page.getByRole('button', { name: '開啟照護提醒' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('還原的提醒草稿');
+  await expect(page.getByLabel('提醒日期')).toHaveValue('2026-12-20');
+  await expect(page.getByLabel('提醒時間（24 小時制）')).toHaveValue('09:30');
+  await expect(page.getByRole('checkbox', { name: '重複提醒' })).toBeChecked();
+  await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('30');
+  await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('minutes');
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('亮愷測試');
@@ -177,6 +220,15 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
       foodName: '目前裝置的副食品紀錄',
       date: '2026-11-01'
     }]));
+    localStorage.setItem('sun_baby_care_reminder_form_draft_v1', JSON.stringify({
+      title: '應由舊備份移除的提醒草稿',
+      dateTime: '2026-12-20T09:30',
+      editingReminderId: null,
+      repeatReminder: true,
+      repeatIntervalValue: '2',
+      repeatIntervalUnit: 'hours',
+      showReminderForm: true
+    }));
   });
   await openBackupModal(page);
   page.once('dialog', dialog => dialog.accept());
@@ -200,6 +252,12 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_doctor_note_category_v1')
   ))).toBe('門診提問');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_care_reminder_form_draft_v1') || 'null'
+  ))).toBe(null);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_care_reminders_enabled_v1')
+  ))).toBe('true');
 });
 
 test('rejects an invalid backup without replacing the saved profile', async ({ page }) => {
