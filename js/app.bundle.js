@@ -4739,7 +4739,7 @@ function App() {
         ...feedingMetadata,
         ...temperatureMetadata
       }, ...prevLogs]);
-      showToast('🍼 已新增今日快照紀錄！');
+      showToast('🍼 已新增照護紀錄！');
     }
     setShowAddLogModal(false);
     setEditingLogId(null);

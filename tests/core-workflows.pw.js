@@ -67,6 +67,7 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   const feedingAmount = logModal.getByPlaceholder('例如：60');
   await feedingAmount.fill('55');
   await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect(page.getByText('🍼 已新增照護紀錄！', { exact: true })).toBeVisible();
   await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
     expect.arrayContaining([expect.objectContaining({ type: 'feeding', amount: '55ml' })])
   );
