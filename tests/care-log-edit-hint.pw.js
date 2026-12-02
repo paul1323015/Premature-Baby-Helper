@@ -137,3 +137,34 @@ test('saves the same feeding log correctly across 20 consecutive edits', async (
     await expect(row.getByText(expectedAmount, { exact: true })).toBeVisible();
   }
 });
+
+test('reliably saves a replaced feeding amount after reopening the record', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  let logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  const amount = logModal.getByPlaceholder('例如：60');
+  await amount.fill('59');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
+    .toBe('59ml');
+
+  for (let index = 0; index < 5; index += 1) {
+    await page.getByTitle('編輯這筆照護紀錄').click();
+    logModal = page.locator('.fixed.inset-0').filter({
+      has: page.getByRole('heading', { name: '編輯照護紀錄' })
+    });
+    const editedAmount = logModal.getByPlaceholder('例如：60');
+    await editedAmount.click();
+    await editedAmount.pressSequentially(index % 2 === 0 ? '60' : '59');
+    const expectedAmount = index % 2 === 0 ? '60ml' : '59ml';
+    await expect(editedAmount).toHaveValue(expectedAmount.slice(0, -2));
+    await logModal.getByRole('button', { name: '儲存修改' }).click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
+      .toBe(expectedAmount);
+    await expect(page.getByRole('main').getByText(expectedAmount, { exact: true })).toBeVisible();
+  }
+});

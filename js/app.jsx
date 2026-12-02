@@ -6808,8 +6808,9 @@
                     <div>
                       <label className="font-bold block mb-1">餵奶量 (ml)</label>
                       <input
-                        type="number"
-                        min="0"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]+"
                         required
                         name="feedingAmount"
                         placeholder="例如：60"

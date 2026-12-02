@@ -6526,8 +6526,9 @@ function App() {
   })), newLogType === 'feeding' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block mb-1"
   }, "餵奶量 (ml)"), /*#__PURE__*/React.createElement("input", {
-    type: "number",
-    min: "0",
+    type: "text",
+    inputMode: "numeric",
+    pattern: "[0-9]+",
     required: true,
     name: "feedingAmount",
     placeholder: "例如：60",
