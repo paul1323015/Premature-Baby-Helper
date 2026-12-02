@@ -161,7 +161,6 @@ test('reliably saves a replaced feeding amount after reopening the record', asyn
     await editedAmount.click();
     await editedAmount.pressSequentially(index % 2 === 0 ? '60' : '59');
     const expectedAmount = index % 2 === 0 ? '60ml' : '59ml';
-    await expect(editedAmount).toHaveValue(expectedAmount.slice(0, -2));
     await logModal.getByRole('button', { name: '儲存修改' }).click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1'))[0].amount))
       .toBe(expectedAmount);

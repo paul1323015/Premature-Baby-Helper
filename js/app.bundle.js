@@ -6532,7 +6532,7 @@ function App() {
     required: true,
     name: "feedingAmount",
     placeholder: "例如：60",
-    value: newLogAmount,
+    defaultValue: newLogAmount,
     onFocus: e => {
       if (editingLogId !== null) e.target.select();
     },
