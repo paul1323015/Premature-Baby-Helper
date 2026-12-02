@@ -1314,6 +1314,12 @@ function App() {
   const isNightMode = themeMode === 'dark' || themeMode === 'system' && systemPrefersDark;
   const [activeTab, setActiveTab] = React.useState('dashboard');
   const [showHelpModal, setShowHelpModal] = React.useState(false);
+  const [systemInfo, setSystemInfo] = React.useState({
+    deviceModel: '讀取中…',
+    operatingSystem: '讀取中…',
+    browser: '讀取中…',
+    browserName: '未知瀏覽器'
+  });
   const [showBackupModal, setShowBackupModal] = React.useState(false);
   const [showDataMgmtModal, setShowDataMgmtModal] = React.useState(false);
   const [showStorageManagerModal, setShowStorageManagerModal] = React.useState(false);
@@ -1464,6 +1470,147 @@ function App() {
       setToastMsg('');
       toastTimeoutRef.current = null;
     }, 3000);
+  };
+  const getBasicSystemInfo = () => {
+    const userAgent = navigator.userAgent || '';
+    const platform = navigator.userAgentData?.platform || navigator.platform || '';
+    const androidModel = userAgent.match(/Android\s[\d.]+;\s*([^;)]+?)\s+Build\/[^;)]+/i)?.[1]?.trim();
+    const deviceModel = navigator.userAgentData?.model?.trim() || (androidModel && !/^(?:K|wv|arm|x86|mobile)$/i.test(androidModel) ? androidModel : '') || '無法取得（瀏覽器未提供）';
+    let operatingSystem = '無法取得（瀏覽器未提供）';
+    const androidVersion = userAgent.match(/Android\s([\d.]+)/i)?.[1];
+    const iosVersion = userAgent.match(/CPU (?:iPhone )?OS\s([\d_]+)/i)?.[1]?.replace(/_/g, '.');
+    const macVersion = userAgent.match(/Mac OS X\s([\d_.]+)/i)?.[1]?.replace(/_/g, '.');
+    const windowsVersion = userAgent.match(/Windows NT\s([\d.]+)/i)?.[1];
+    if (/android/i.test(platform) || androidVersion) {
+      operatingSystem = androidVersion ? `Android ${androidVersion}` : 'Android（版本無法取得）';
+    } else if (/ios|iphone|ipad/i.test(platform) || iosVersion) {
+      operatingSystem = iosVersion ? `iOS ${iosVersion}` : 'iOS（版本無法取得）';
+    } else if (/mac/i.test(platform) || macVersion) {
+      operatingSystem = macVersion ? `macOS ${macVersion}` : 'macOS（版本無法取得）';
+    } else if (/win/i.test(platform) || windowsVersion) {
+      const windowsNames = {
+        '10.0': 'Windows 10/11（瀏覽器未提供細分版本）',
+        '6.3': 'Windows 8.1',
+        '6.2': 'Windows 8',
+        '6.1': 'Windows 7',
+        '6.0': 'Windows Vista',
+        '5.1': 'Windows XP'
+      };
+      operatingSystem = windowsNames[windowsVersion] || 'Windows（版本無法取得）';
+    } else if (/cros/i.test(userAgent)) {
+      operatingSystem = 'ChromeOS';
+    } else if (/linux/i.test(platform) || /linux/i.test(userAgent)) {
+      operatingSystem = 'Linux（版本無法取得）';
+    }
+    const browserPatterns = [{
+      name: 'Samsung Internet',
+      pattern: /SamsungBrowser\/([\d.]+)/i
+    }, {
+      name: 'Microsoft Edge',
+      pattern: /Edg(?:A|iOS)?\/([\d.]+)/i
+    }, {
+      name: 'Opera',
+      pattern: /OPR\/([\d.]+)/i
+    }, {
+      name: 'Google Chrome',
+      pattern: /CriOS\/([\d.]+)/i
+    }, {
+      name: 'Google Chrome',
+      pattern: /Chrome\/([\d.]+)/i
+    }, {
+      name: 'Mozilla Firefox',
+      pattern: /FxiOS\/([\d.]+)/i
+    }, {
+      name: 'Mozilla Firefox',
+      pattern: /Firefox\/([\d.]+)/i
+    }, {
+      name: 'Safari',
+      pattern: /Version\/([\d.]+)/i
+    }];
+    const matchedBrowser = browserPatterns.map(browser => ({
+      ...browser,
+      match: userAgent.match(browser.pattern)
+    })).find(browser => browser.match);
+    return {
+      deviceModel,
+      operatingSystem,
+      browserName: matchedBrowser?.name || '未知瀏覽器',
+      browser: matchedBrowser ? `${matchedBrowser.name} ${matchedBrowser.match[1]}` : '未知瀏覽器'
+    };
+  };
+  React.useEffect(() => {
+    if (!showHelpModal) return undefined;
+    let isActive = true;
+    const userAgentData = navigator.userAgentData;
+    setSystemInfo(getBasicSystemInfo());
+    if (typeof userAgentData?.getHighEntropyValues !== 'function') {
+      return () => {
+        isActive = false;
+      };
+    }
+    userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']).then(values => {
+      if (!isActive) return;
+      const platformName = String(userAgentData.platform || '').toLowerCase();
+      const platformVersion = String(values.platformVersion || '').trim();
+      const readablePlatformVersion = platformVersion.split('.').slice(0, 2).join('.').replace(/\.0$/, '');
+      let operatingSystem = '';
+      if (platformVersion && platformName.includes('windows')) {
+        const majorVersion = Number(platformVersion.split('.')[0]);
+        operatingSystem = majorVersion >= 13 ? 'Windows 11' : majorVersion >= 10 ? 'Windows 10' : '';
+      } else if (platformVersion && platformName.includes('android')) {
+        operatingSystem = `Android ${readablePlatformVersion}`;
+      } else if (platformVersion && platformName.includes('mac')) {
+        operatingSystem = `macOS ${readablePlatformVersion}`;
+      } else if (platformVersion && platformName.includes('ios')) {
+        operatingSystem = `iOS ${readablePlatformVersion}`;
+      }
+      setSystemInfo(current => {
+        const browserBrand = Array.isArray(values.fullVersionList) ? values.fullVersionList.find(item => item.brand === current.browserName || current.browserName === 'Mozilla Firefox' && item.brand === 'Firefox') : null;
+        return {
+          ...current,
+          deviceModel: values.model?.trim() || current.deviceModel,
+          operatingSystem: operatingSystem || current.operatingSystem,
+          browser: browserBrand?.version ? `${current.browserName} ${browserBrand.version}` : current.browser
+        };
+      });
+    }).catch(error => {
+      console.error('Failed to retrieve additional device information:', error);
+    });
+    return () => {
+      isActive = false;
+    };
+  }, [showHelpModal]);
+  const handleCopySystemInfo = async () => {
+    const content = ['巴掌小太陽裝置資訊', `裝置型號：${systemInfo.deviceModel}`, `作業系統：${systemInfo.operatingSystem}`, `瀏覽器：${systemInfo.browser}`].join('\n');
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(content);
+          showToast('📋 裝置資訊已複製到剪貼簿！');
+          return;
+        } catch (error) {
+          console.warn('Clipboard API unavailable; trying the browser copy fallback.', error);
+        }
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = content;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      let copied = false;
+      try {
+        textarea.select();
+        copied = document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+      if (!copied) throw new Error('Browser denied copying to clipboard.');
+      showToast('📋 裝置資訊已複製到剪貼簿！');
+    } catch (error) {
+      console.error('Failed to copy device information:', error);
+      showToast('⚠️ 無法複製裝置資訊，請檢查瀏覽器剪貼簿權限。');
+    }
   };
   React.useEffect(() => () => {
     if (toastTimeoutRef.current !== null) {
@@ -8288,6 +8435,26 @@ function App() {
   }, "☀️ 照護提醒"), /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600 leading-relaxed"
   }, "設定照護事項與時間，網頁開啟時會提示；提醒也會納入備份與還原，更換裝置時可先備份再匯入。"))), /*#__PURE__*/React.createElement("div", {
+    className: "p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-slate-800 text-sm flex items-center gap-1.5"
+  }, "💻 系統資訊"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-600"
+  }, /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold"
+  }, "裝置型號："), systemInfo.deviceModel), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold"
+  }, "作業系統："), systemInfo.operatingSystem), /*#__PURE__*/React.createElement("p", {
+    className: "sm:col-span-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-bold"
+  }, "瀏覽器："), systemInfo.browser)), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-slate-500 leading-relaxed"
+  }, "資訊由瀏覽器在本機提供，部分裝置可能無法取得精確型號或版本。只有按下複製時才會寫入剪貼簿，不會上傳。"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: handleCopySystemInfo,
+    className: "px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 shadow-sm"
+  }, "複製裝置資訊")), /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-pink-50/80 border border-pink-200 rounded-xl space-y-1.5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-pink-900 text-sm flex items-center gap-1.5"

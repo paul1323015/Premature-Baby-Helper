@@ -952,3 +952,85 @@ test('confirms discarding unsaved doctor notes and visit summaries', async ({ pa
   await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
   await expect(page.locator('#doctor-visit-summary')).toHaveCount(0);
 });
+
+test('shows local system information and copies it only when requested', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UP1A) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+    });
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: {
+        platform: 'Android',
+        model: '',
+        getHighEntropyValues: async () => ({
+          model: 'Pixel 8',
+          platformVersion: '14.0.0',
+          fullVersionList: [
+            { brand: 'Google Chrome', version: '131.0.6778.0' },
+            { brand: 'Chromium', version: '131.0.0.0' }
+          ]
+        })
+      }
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async text => {
+          window.__copiedSystemInfo = text;
+        }
+      }
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '說明與特色' }).click();
+
+  const systemInfo = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
+  }).getByText('💻 系統資訊').locator('..');
+  await expect(systemInfo).toContainText('裝置型號：Pixel 8');
+  await expect(systemInfo).toContainText('作業系統：Android 14');
+  await expect(systemInfo).toContainText('瀏覽器：Google Chrome 131.0.6778.0');
+  await expect.poll(() => page.evaluate(() => window.__copiedSystemInfo)).toBeUndefined();
+
+  await systemInfo.getByRole('button', { name: '複製裝置資訊' }).click();
+  await expect(page.getByText('📋 裝置資訊已複製到剪貼簿！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__copiedSystemInfo)).toBe(
+    '巴掌小太陽裝置資訊\n裝置型號：Pixel 8\n作業系統：Android 14\n瀏覽器：Google Chrome 131.0.6778.0'
+  );
+});
+
+test('formats Windows platform information without exposing the raw Client Hints version', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+    });
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: {
+        platform: 'Windows',
+        model: '',
+        getHighEntropyValues: async () => ({
+          model: '',
+          platformVersion: '19.0.0',
+          fullVersionList: [
+            { brand: 'Google Chrome', version: '158.0.8127.108' },
+            { brand: 'Chromium', version: '158.0.0.0' }
+          ]
+        })
+      }
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '說明與特色' }).click();
+
+  const systemInfo = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
+  }).getByText('💻 系統資訊').locator('..');
+  await expect(systemInfo).toContainText('裝置型號：無法取得（瀏覽器未提供）');
+  await expect(systemInfo).toContainText('作業系統：Windows 11');
+  await expect(systemInfo).not.toContainText('19.0.0');
+  await expect(systemInfo).toContainText('瀏覽器：Google Chrome 158.0.8127.108');
+});
