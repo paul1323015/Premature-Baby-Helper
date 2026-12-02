@@ -1768,6 +1768,36 @@
         }
         return [];
       });
+      const NOTE_CATEGORY_MAX_LENGTH = 20;
+      const NOTEBOOK_FORM_DRAFT_STORAGE_KEY = 'sun_baby_notebook_form_draft_v1';
+      const isValidNotebookFormDraft = draft => (
+        draft !== null
+        && typeof draft === 'object'
+        && !Array.isArray(draft)
+        && typeof draft.category === 'string'
+        && draft.category.length <= NOTE_CATEGORY_MAX_LENGTH
+        && typeof draft.isCustomNoteCategory === 'boolean'
+        && typeof draft.title === 'string'
+        && draft.title.length <= 30
+        && typeof draft.content === 'string'
+        && draft.content.length <= 1000
+      );
+      const readNotebookFormDraft = () => {
+        try {
+          const savedDraft = localStorage.getItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY);
+          if (!savedDraft) return null;
+          const parsedDraft = JSON.parse(savedDraft);
+          if (!isValidNotebookFormDraft(parsedDraft)) {
+            console.error('Invalid saved notebook form draft; using default values.');
+            return null;
+          }
+          return parsedDraft;
+        } catch (error) {
+          console.error('Failed to read saved notebook form draft:', error);
+          return null;
+        }
+      };
+      const [initialNotebookFormDraft] = React.useState(readNotebookFormDraft);
       const [noteCategories, setNoteCategories] = React.useState(() => {
         const saved = localStorage.getItem('sun_baby_note_categories_v1');
         if (saved) {
@@ -1788,18 +1818,24 @@
       });
 
       // Notebook Form & Editing States
-      const NOTE_CATEGORY_MAX_LENGTH = 20;
       const [noteCategory, setNoteCategory] = React.useState(() => {
         const saved = localStorage.getItem(noteCategoryStorageKey);
+        if (initialNotebookFormDraft?.isCustomNoteCategory) return initialNotebookFormDraft.category;
+        if (initialNotebookFormDraft) {
+          return normalizeNoteCategorySelection(initialNotebookFormDraft.category, noteCategories);
+        }
         return normalizeNoteCategorySelection(saved, noteCategories);
       });
-      const [isCustomNoteCategory, setIsCustomNoteCategory] = React.useState(false);
+      const [isCustomNoteCategory, setIsCustomNoteCategory] = React.useState(() => (
+        initialNotebookFormDraft?.isCustomNoteCategory || false
+      ));
       const [showNoteCategoryManager, setShowNoteCategoryManager] = React.useState(false);
       const [newNoteCategory, setNewNoteCategory] = React.useState('');
       const [editingNoteCategory, setEditingNoteCategory] = React.useState(null);
       const [editedNoteCategory, setEditedNoteCategory] = React.useState('');
-      const [noteTitle, setNoteTitle] = React.useState('');
-      const [noteContent, setNoteContent] = React.useState('');
+      const [noteTitle, setNoteTitle] = React.useState(() => initialNotebookFormDraft?.title || '');
+      const [noteContent, setNoteContent] = React.useState(() => initialNotebookFormDraft?.content || '');
+      const [isNotebookFormDraftDirty, setIsNotebookFormDraftDirty] = React.useState(() => initialNotebookFormDraft !== null);
       const [noteVoiceField, setNoteVoiceField] = React.useState(null);
       const [noteVoiceTargetField, setNoteVoiceTargetField] = React.useState('content');
       const [noteMicTestStatus, setNoteMicTestStatus] = React.useState('idle');
@@ -1868,6 +1904,7 @@
         doctorNoteCategoryStorageKey,
         'sun_baby_doctor_visit_summary_v1',
         'sun_baby_notes_v1',
+        NOTEBOOK_FORM_DRAFT_STORAGE_KEY,
         'sun_baby_note_categories_v1',
         noteCategoryStorageKey,
         'sun_baby_milestones_v1',
@@ -2005,6 +2042,7 @@
           try { localStorage.removeItem(key); } catch (error) { console.error('Failed to remove key:', key, error); }
         });
         resetCareReminderFormDraft();
+        clearNotebookFormDraft();
         setAreCareRemindersEnabled(true);
         setThemeMode('light');
         setPdfExportOptions(DEFAULT_PDF_EXPORT_OPTIONS);
@@ -2206,6 +2244,16 @@
       React.useEffect(() => {
         safeSetStorageItem(noteCategoryStorageKey, noteCategory);
       }, [noteCategory]);
+
+      React.useEffect(() => {
+        if (!isNotebookFormDraftDirty || editingNoteId !== null) return;
+        safeSetStorageItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY, JSON.stringify({
+          category: noteCategory,
+          isCustomNoteCategory,
+          title: noteTitle,
+          content: noteContent
+        }));
+      }, [isNotebookFormDraftDirty, editingNoteId, noteCategory, isCustomNoteCategory, noteTitle, noteContent]);
 
       React.useEffect(() => {
         safeSetStorageItem('sun_baby_milestones_v1', JSON.stringify(milestones));
@@ -3159,8 +3207,7 @@
             return n;
           }));
           setEditingNoteId(null);
-          setNoteTitle('');
-          setNoteContent('');
+          restoreNotebookFormDraft();
           showToast('✏️ 已成功更新筆記！');
         } else {
           if (!ensureStorageCapacityForNewData()) return;
@@ -3181,8 +3228,7 @@
           };
 
           setNotes([newNote, ...notes]);
-          setNoteTitle('');
-          setNoteContent('');
+          clearNotebookFormDraft();
           showToast('📝 已新增筆記！');
         }
         if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
@@ -3194,8 +3240,45 @@
         || '未命名筆記'
       );
 
+      const clearNotebookFormDraft = () => {
+        setIsNotebookFormDraftDirty(false);
+        setIsCustomNoteCategory(false);
+        setNoteTitle('');
+        setNoteContent('');
+        try {
+          localStorage.removeItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY);
+        } catch (error) {
+          console.error('Failed to clear notebook form draft:', error);
+          showToast('⚠️ 無法清除筆記草稿，請稍後再試。');
+        }
+      };
+
+      const handleClearNotebookFormDraft = () => {
+        clearNotebookFormDraft();
+        if (isCustomNoteCategory && !noteCategories.includes(noteCategory)) {
+          setNoteCategory(defaultNoteCategory);
+        }
+      };
+
+      const restoreNotebookFormDraft = () => {
+        const draft = readNotebookFormDraft();
+        if (!draft) {
+          setIsNotebookFormDraftDirty(false);
+          setIsCustomNoteCategory(false);
+          setNoteTitle('');
+          setNoteContent('');
+          return;
+        }
+        setNoteCategory(draft.category);
+        setIsCustomNoteCategory(draft.isCustomNoteCategory);
+        setNoteTitle(draft.title);
+        setNoteContent(draft.content);
+        setIsNotebookFormDraftDirty(true);
+      };
+
       const handleStartEditNote = (note) => {
         stopNoteVoiceInput(true);
+        setIsNotebookFormDraftDirty(false);
         setEditingNoteId(note.id);
         setNoteCategory(note.category || note.tag || '未分類');
         setIsCustomNoteCategory(false);
@@ -3213,22 +3296,17 @@
         if (confirmDiscard && hasUnsavedChanges && !window.confirm('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？')) return false;
         stopNoteVoiceInput(true);
         setEditingNoteId(null);
-        setIsCustomNoteCategory(false);
-        setNoteTitle('');
-        setNoteContent('');
+        restoreNotebookFormDraft();
         return true;
       };
 
       const handleCloseNotesModal = () => {
         const originalNote = notes.find(note => note.id === editingNoteId);
         const hasUnsavedChanges = editingNoteId !== null
-          ? !originalNote
+          && (!originalNote
             || noteCategory !== (originalNote.category || originalNote.tag || '未分類')
             || noteTitle !== (originalNote.title || '')
-            || noteContent !== (originalNote.content || '')
-          : isCustomNoteCategory
-            || noteTitle !== ''
-            || noteContent !== '';
+            || noteContent !== (originalNote.content || ''));
 
         if (hasUnsavedChanges) {
           stopNoteVoiceInput(true);
@@ -3236,7 +3314,7 @@
           return;
         }
 
-        handleCancelEditNote(false);
+        if (editingNoteId !== null) handleCancelEditNote(false);
         cancelNoteMicTest();
         setShowNotesModal(false);
       };
@@ -3542,8 +3620,7 @@
         setFilterNoteCategory('全部');
         setNoteSearchQuery('');
         setEditingNoteId(null);
-        setNoteTitle('');
-        setNoteContent('');
+        clearNotebookFormDraft();
         setShowNoteCategoryManager(false);
         setNewNoteCategory('');
         setEditingNoteCategory(null);
@@ -3621,8 +3698,7 @@
         setIsCustomNoteCategory(false);
         setFilterNoteCategory('全部');
         setEditingNoteId(null);
-        setNoteTitle('');
-        setNoteContent('');
+        clearNotebookFormDraft();
         showToast('🗑️ 已清除筆記本並還原預設分類');
       };
 
@@ -7372,6 +7448,7 @@
                             const value = e.target.value;
                             setIsCustomNoteCategory(value === '');
                             setNoteCategory(value);
+                            setIsNotebookFormDraftDirty(true);
                           }}
                           style={{ '--tw-ring-color': '#000000' }}
                           className="w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
@@ -7395,7 +7472,10 @@
                                 maxLength={NOTE_CATEGORY_MAX_LENGTH}
                                 value={noteCategory}
                                 onFocus={() => setNoteVoiceTarget('category')}
-                                onChange={(e) => setNoteCategory(e.target.value)}
+                                onChange={(e) => {
+                                  setNoteCategory(e.target.value);
+                                  setIsNotebookFormDraftDirty(true);
+                                }}
                                 placeholder="請輸入分類名稱"
                                 aria-label="自訂標籤分類"
                                 style={{ '--tw-ring-color': '#000000' }}
@@ -7417,7 +7497,10 @@
                           placeholder="留白時會使用筆記內容第一行"
                           value={noteTitle}
                           onFocus={() => setNoteVoiceTarget('title')}
-                          onChange={(e) => setNoteTitle(e.target.value)}
+                          onChange={(e) => {
+                            setNoteTitle(e.target.value);
+                            setIsNotebookFormDraftDirty(true);
+                          }}
                           style={{ '--tw-ring-color': '#000000' }}
                           className="w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
@@ -7439,7 +7522,10 @@
                           placeholder="在此輸入筆記細節..."
                           value={noteContent}
                           onFocus={() => setNoteVoiceTarget('content')}
-                          onChange={(e) => setNoteContent(e.target.value)}
+                          onChange={(e) => {
+                            setNoteContent(e.target.value);
+                            setIsNotebookFormDraftDirty(true);
+                          }}
                           style={{ '--tw-ring-color': '#000000' }}
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
@@ -7482,6 +7568,11 @@
                       )}
                     </div>
 
+                    {editingNoteId === null && isNotebookFormDraftDirty && (
+                      <p role="status" className="text-[10px] text-slate-400">
+                        草稿會自動保存在此瀏覽器；完成新增或清除草稿後移除。
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="submit"
@@ -7496,6 +7587,15 @@
                           className="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-100 transition-colors"
                         >
                           取消
+                        </button>
+                      )}
+                      {editingNoteId === null && isNotebookFormDraftDirty && (
+                        <button
+                          type="button"
+                          onClick={handleClearNotebookFormDraft}
+                          className="flex-1 py-2 border rounded-xl text-slate-500 font-bold"
+                        >
+                          清除草稿
                         </button>
                       )}
                     </div>

@@ -426,6 +426,12 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
     if (sessionStorage.getItem('reminder-draft-seeded')) return;
     sessionStorage.setItem('reminder-draft-seeded', 'true');
     localStorage.setItem('sun_baby_care_reminders_enabled_v1', 'false');
+    localStorage.setItem('sun_baby_notebook_form_draft_v1', JSON.stringify({
+      category: '回診提問',
+      isCustomNoteCategory: false,
+      title: '應清除的筆記草稿',
+      content: '尚未完成的筆記內容'
+    }));
     localStorage.setItem('sun_baby_care_reminder_form_draft_v1', JSON.stringify({
       title: '應清除的提醒草稿',
       dateTime: '2026-12-10T09:30',
@@ -444,6 +450,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   page.once('dialog', dialog => dialog.accept());
   await dataModal.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminders_enabled_v1'))).toBe('true');
 
   await page.reload();
@@ -455,6 +462,11 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await repeatReminderCheckbox.check();
   await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('1');
   await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('hours');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
 });
 
 test('saves notebook and doctor notes and persists night-mode preference', async ({ page }) => {
@@ -510,7 +522,7 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
 });
 
-test('confirms discarding an unsaved notebook draft when closing and clears it', async ({ page }) => {
+test('autosaves unfinished notebook drafts across close and reload and clears them on request', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
   let notebookModal = page.locator('.fixed.inset-0').filter({
@@ -518,30 +530,43 @@ test('confirms discarding an unsaved notebook draft when closing and clears it',
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  await titleInput.fill('未儲存的草稿');
-  await contentInput.fill('這段內容尚未保存');
+  await notebookModal.locator('form select').first().selectOption('成長大事記');
+  await titleInput.fill('自動暫存的草稿');
+  await contentInput.fill('這段內容重新開啟後仍會保留');
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notebook_form_draft_v1')).toMatchObject({
+    category: '成長大事記',
+    title: '自動暫存的草稿',
+    content: '這段內容重新開啟後仍會保留'
+  });
 
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
-  let discardDialog = page.getByRole('alertdialog', { name: '筆記尚未儲存' });
-  await expect(discardDialog).toBeVisible();
-  await expect(discardDialog).toContainText('放棄後會清除這次尚未儲存的筆記，已儲存的筆記不受影響。');
-  await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
-  await expect(titleInput).toHaveValue('未儲存的草稿');
-  await expect(contentInput).toHaveValue('這段內容尚未保存');
-
-  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
-  discardDialog = page.getByRole('alertdialog', { name: '筆記尚未儲存' });
-  await discardDialog.getByRole('button', { name: '放棄並關閉' }).click();
+  await expect(page.getByRole('alertdialog', { name: '筆記尚未儲存' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '筆記本' })).toHaveCount(0);
+
+  await page.reload();
+  await page.getByTitle('開啟筆記本').click();
+  notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal.locator('form select').first()).toHaveValue('成長大事記');
+  await expect(notebookModal.getByPlaceholder('留白時會使用筆記內容第一行')).toHaveValue('自動暫存的草稿');
+  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('這段內容重新開啟後仍會保留');
+  await notebookModal.getByRole('button', { name: '清除草稿' }).click();
+  await expect(notebookModal.getByPlaceholder('留白時會使用筆記內容第一行')).toHaveValue('');
+  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
+  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 
   await page.getByTitle('開啟筆記本').click();
   notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
-  await expect(notebookModal.getByPlaceholder('留白時會使用筆記內容第一行')).toHaveValue('');
-  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
-  await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
-  await expect(page.getByRole('alertdialog', { name: '筆記尚未儲存' })).toHaveCount(0);
+  await notebookModal.getByPlaceholder('在此輸入筆記細節...').fill('新增後應清除的草稿');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ content: '新增後應清除的草稿' })])
+  );
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
 });
 
 test('allows an empty notebook title and uses the first content line as its display title', async ({ page }) => {
@@ -593,6 +618,7 @@ test('persists the selected notebook category and resets it when clearing the no
   await page.getByTitle('開啟資料管理').click();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '清除筆記本' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_note_category_v1')
   ))).toBe('回診提問');

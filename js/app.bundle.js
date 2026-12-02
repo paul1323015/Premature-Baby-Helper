@@ -1908,6 +1908,25 @@ function App() {
     }
     return [];
   });
+  const NOTE_CATEGORY_MAX_LENGTH = 20;
+  const NOTEBOOK_FORM_DRAFT_STORAGE_KEY = 'sun_baby_notebook_form_draft_v1';
+  const isValidNotebookFormDraft = draft => draft !== null && typeof draft === 'object' && !Array.isArray(draft) && typeof draft.category === 'string' && draft.category.length <= NOTE_CATEGORY_MAX_LENGTH && typeof draft.isCustomNoteCategory === 'boolean' && typeof draft.title === 'string' && draft.title.length <= 30 && typeof draft.content === 'string' && draft.content.length <= 1000;
+  const readNotebookFormDraft = () => {
+    try {
+      const savedDraft = localStorage.getItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY);
+      if (!savedDraft) return null;
+      const parsedDraft = JSON.parse(savedDraft);
+      if (!isValidNotebookFormDraft(parsedDraft)) {
+        console.error('Invalid saved notebook form draft; using default values.');
+        return null;
+      }
+      return parsedDraft;
+    } catch (error) {
+      console.error('Failed to read saved notebook form draft:', error);
+      return null;
+    }
+  };
+  const [initialNotebookFormDraft] = React.useState(readNotebookFormDraft);
   const [noteCategories, setNoteCategories] = React.useState(() => {
     const saved = localStorage.getItem('sun_baby_note_categories_v1');
     if (saved) {
@@ -1922,18 +1941,22 @@ function App() {
   });
 
   // Notebook Form & Editing States
-  const NOTE_CATEGORY_MAX_LENGTH = 20;
   const [noteCategory, setNoteCategory] = React.useState(() => {
     const saved = localStorage.getItem(noteCategoryStorageKey);
+    if (initialNotebookFormDraft?.isCustomNoteCategory) return initialNotebookFormDraft.category;
+    if (initialNotebookFormDraft) {
+      return normalizeNoteCategorySelection(initialNotebookFormDraft.category, noteCategories);
+    }
     return normalizeNoteCategorySelection(saved, noteCategories);
   });
-  const [isCustomNoteCategory, setIsCustomNoteCategory] = React.useState(false);
+  const [isCustomNoteCategory, setIsCustomNoteCategory] = React.useState(() => initialNotebookFormDraft?.isCustomNoteCategory || false);
   const [showNoteCategoryManager, setShowNoteCategoryManager] = React.useState(false);
   const [newNoteCategory, setNewNoteCategory] = React.useState('');
   const [editingNoteCategory, setEditingNoteCategory] = React.useState(null);
   const [editedNoteCategory, setEditedNoteCategory] = React.useState('');
-  const [noteTitle, setNoteTitle] = React.useState('');
-  const [noteContent, setNoteContent] = React.useState('');
+  const [noteTitle, setNoteTitle] = React.useState(() => initialNotebookFormDraft?.title || '');
+  const [noteContent, setNoteContent] = React.useState(() => initialNotebookFormDraft?.content || '');
+  const [isNotebookFormDraftDirty, setIsNotebookFormDraftDirty] = React.useState(() => initialNotebookFormDraft !== null);
   const [noteVoiceField, setNoteVoiceField] = React.useState(null);
   const [noteVoiceTargetField, setNoteVoiceTargetField] = React.useState('content');
   const [noteMicTestStatus, setNoteMicTestStatus] = React.useState('idle');
@@ -1994,7 +2017,7 @@ function App() {
   });
   const [pastedJson, setPastedJson] = React.useState('');
   const LEGACY_BACKUP_STORAGE_KEYS = ['sun_baby_recent_auto_backups_v1', 'sun_baby_advanced_restore_enabled_v1', 'sun_baby_emergency_snapshot_v1'];
-  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', CARE_REMINDERS_ENABLED_STORAGE_KEY, CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
+  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', CARE_REMINDERS_ENABLED_STORAGE_KEY, CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', NOTEBOOK_FORM_DRAFT_STORAGE_KEY, 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
   const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
   const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
   const calculateStorageUsage = () => {
@@ -2119,6 +2142,7 @@ function App() {
       }
     });
     resetCareReminderFormDraft();
+    clearNotebookFormDraft();
     setAreCareRemindersEnabled(true);
     setThemeMode('light');
     setPdfExportOptions(DEFAULT_PDF_EXPORT_OPTIONS);
@@ -2298,6 +2322,15 @@ function App() {
   React.useEffect(() => {
     safeSetStorageItem(noteCategoryStorageKey, noteCategory);
   }, [noteCategory]);
+  React.useEffect(() => {
+    if (!isNotebookFormDraftDirty || editingNoteId !== null) return;
+    safeSetStorageItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY, JSON.stringify({
+      category: noteCategory,
+      isCustomNoteCategory,
+      title: noteTitle,
+      content: noteContent
+    }));
+  }, [isNotebookFormDraftDirty, editingNoteId, noteCategory, isCustomNoteCategory, noteTitle, noteContent]);
   React.useEffect(() => {
     safeSetStorageItem('sun_baby_milestones_v1', JSON.stringify(milestones));
   }, [milestones]);
@@ -3031,8 +3064,7 @@ function App() {
         return n;
       }));
       setEditingNoteId(null);
-      setNoteTitle('');
-      setNoteContent('');
+      restoreNotebookFormDraft();
       showToast('✏️ 已成功更新筆記！');
     } else {
       if (!ensureStorageCapacityForNewData()) return;
@@ -3050,15 +3082,48 @@ function App() {
         createdAt: dateStr
       };
       setNotes([newNote, ...notes]);
-      setNoteTitle('');
-      setNoteContent('');
+      clearNotebookFormDraft();
       showToast('📝 已新增筆記！');
     }
     if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
   };
   const getNoteDisplayTitle = note => note.title?.trim() || note.content?.split(/\r?\n/).map(line => line.trim()).find(Boolean)?.slice(0, 30) || '未命名筆記';
+  const clearNotebookFormDraft = () => {
+    setIsNotebookFormDraftDirty(false);
+    setIsCustomNoteCategory(false);
+    setNoteTitle('');
+    setNoteContent('');
+    try {
+      localStorage.removeItem(NOTEBOOK_FORM_DRAFT_STORAGE_KEY);
+    } catch (error) {
+      console.error('Failed to clear notebook form draft:', error);
+      showToast('⚠️ 無法清除筆記草稿，請稍後再試。');
+    }
+  };
+  const handleClearNotebookFormDraft = () => {
+    clearNotebookFormDraft();
+    if (isCustomNoteCategory && !noteCategories.includes(noteCategory)) {
+      setNoteCategory(defaultNoteCategory);
+    }
+  };
+  const restoreNotebookFormDraft = () => {
+    const draft = readNotebookFormDraft();
+    if (!draft) {
+      setIsNotebookFormDraftDirty(false);
+      setIsCustomNoteCategory(false);
+      setNoteTitle('');
+      setNoteContent('');
+      return;
+    }
+    setNoteCategory(draft.category);
+    setIsCustomNoteCategory(draft.isCustomNoteCategory);
+    setNoteTitle(draft.title);
+    setNoteContent(draft.content);
+    setIsNotebookFormDraftDirty(true);
+  };
   const handleStartEditNote = note => {
     stopNoteVoiceInput(true);
+    setIsNotebookFormDraftDirty(false);
     setEditingNoteId(note.id);
     setNoteCategory(note.category || note.tag || '未分類');
     setIsCustomNoteCategory(false);
@@ -3071,20 +3136,18 @@ function App() {
     if (confirmDiscard && hasUnsavedChanges && !window.confirm('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？')) return false;
     stopNoteVoiceInput(true);
     setEditingNoteId(null);
-    setIsCustomNoteCategory(false);
-    setNoteTitle('');
-    setNoteContent('');
+    restoreNotebookFormDraft();
     return true;
   };
   const handleCloseNotesModal = () => {
     const originalNote = notes.find(note => note.id === editingNoteId);
-    const hasUnsavedChanges = editingNoteId !== null ? !originalNote || noteCategory !== (originalNote.category || originalNote.tag || '未分類') || noteTitle !== (originalNote.title || '') || noteContent !== (originalNote.content || '') : isCustomNoteCategory || noteTitle !== '' || noteContent !== '';
+    const hasUnsavedChanges = editingNoteId !== null && (!originalNote || noteCategory !== (originalNote.category || originalNote.tag || '未分類') || noteTitle !== (originalNote.title || '') || noteContent !== (originalNote.content || ''));
     if (hasUnsavedChanges) {
       stopNoteVoiceInput(true);
       setShowNoteDiscardDialog(true);
       return;
     }
-    handleCancelEditNote(false);
+    if (editingNoteId !== null) handleCancelEditNote(false);
     cancelNoteMicTest();
     setShowNotesModal(false);
   };
@@ -3388,8 +3451,7 @@ function App() {
     setFilterNoteCategory('全部');
     setNoteSearchQuery('');
     setEditingNoteId(null);
-    setNoteTitle('');
-    setNoteContent('');
+    clearNotebookFormDraft();
     setShowNoteCategoryManager(false);
     setNewNoteCategory('');
     setEditingNoteCategory(null);
@@ -3452,8 +3514,7 @@ function App() {
     setIsCustomNoteCategory(false);
     setFilterNoteCategory('全部');
     setEditingNoteId(null);
-    setNoteTitle('');
-    setNoteContent('');
+    clearNotebookFormDraft();
     showToast('🗑️ 已清除筆記本並還原預設分類');
   };
   const handleClearGrowthData = () => {
@@ -7223,6 +7284,7 @@ function App() {
       const value = e.target.value;
       setIsCustomNoteCategory(value === '');
       setNoteCategory(value);
+      setIsNotebookFormDraftDirty(true);
     },
     style: {
       '--tw-ring-color': '#000000'
@@ -7249,7 +7311,10 @@ function App() {
     maxLength: NOTE_CATEGORY_MAX_LENGTH,
     value: noteCategory,
     onFocus: () => setNoteVoiceTarget('category'),
-    onChange: e => setNoteCategory(e.target.value),
+    onChange: e => {
+      setNoteCategory(e.target.value);
+      setIsNotebookFormDraftDirty(true);
+    },
     placeholder: "請輸入分類名稱",
     "aria-label": "自訂標籤分類",
     style: {
@@ -7269,7 +7334,10 @@ function App() {
     placeholder: "留白時會使用筆記內容第一行",
     value: noteTitle,
     onFocus: () => setNoteVoiceTarget('title'),
-    onChange: e => setNoteTitle(e.target.value),
+    onChange: e => {
+      setNoteTitle(e.target.value);
+      setIsNotebookFormDraftDirty(true);
+    },
     style: {
       '--tw-ring-color': '#000000'
     },
@@ -7287,7 +7355,10 @@ function App() {
     placeholder: "在此輸入筆記細節...",
     value: noteContent,
     onFocus: () => setNoteVoiceTarget('content'),
-    onChange: e => setNoteContent(e.target.value),
+    onChange: e => {
+      setNoteContent(e.target.value);
+      setIsNotebookFormDraftDirty(true);
+    },
     style: {
       '--tw-ring-color': '#000000'
     },
@@ -7332,7 +7403,10 @@ function App() {
   }, "播放完成；若沒聽清楚，可再按「測試麥克風」試一次。"), noteMicTestError && /*#__PURE__*/React.createElement("p", {
     role: "alert",
     className: "mt-1 text-[10px] font-bold text-red-600"
-  }, noteMicTestError)), /*#__PURE__*/React.createElement("div", {
+  }, noteMicTestError)), editingNoteId === null && isNotebookFormDraftDirty && /*#__PURE__*/React.createElement("p", {
+    role: "status",
+    className: "text-[10px] text-slate-400"
+  }, "草稿會自動保存在此瀏覽器；完成新增或清除草稿後移除。"), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "submit",
@@ -7341,7 +7415,11 @@ function App() {
     type: "button",
     onClick: handleCancelEditNote,
     className: "px-4 py-2 border border-slate-300 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-100 transition-colors"
-  }, "取消"))), /*#__PURE__*/React.createElement("div", {
+  }, "取消"), editingNoteId === null && isNotebookFormDraftDirty && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: handleClearNotebookFormDraft,
+    className: "flex-1 py-2 border rounded-xl text-slate-500 font-bold"
+  }, "清除草稿"))), /*#__PURE__*/React.createElement("div", {
     className: "space-y-2 pt-1"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
