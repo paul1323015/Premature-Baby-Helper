@@ -8474,7 +8474,7 @@ function App() {
     className: "leading-relaxed"
   }, "因此，我利用空閒時間，運用工程師的背景，從無到有打造了一款完全免費、無商業氣息的網頁工具——「巴掌小太陽」，希望能給予這群辛苦的爸媽們一些最實質的陪伴與幫助。"), /*#__PURE__*/React.createElement("p", {
     className: "leading-relaxed font-semibold pt-1 border-t border-amber-200/60 text-amber-900"
-  }, "本應用程式由早產兒亮愷為公益個人開發，免費提供予所有早產兒家庭使用。")), /*#__PURE__*/React.createElement("div", {
+  }, "本應用程式由早產兒亮愷以公益為出發點獨立開發，免費提供給所有早產兒家庭使用。")), /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-800 text-sm flex items-center gap-1.5"
