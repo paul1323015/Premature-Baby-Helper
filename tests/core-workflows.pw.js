@@ -102,7 +102,12 @@ test('adds care calendar events and shows existing care reminders in upcoming an
       notes: '攜帶近期評估資料'
     })
   ]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_name_suggestions_v1')).toEqual(['早療評估']);
   await expect(page.getByText('早療評估', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '新增安排' }).click();
+  await expect(eventForm.getByLabel('安排名稱')).toHaveAttribute('list', 'care-calendar-event-name-suggestions');
+  await expect(eventForm.locator('#care-calendar-event-name-suggestions option')).toHaveAttribute('value', '早療評估');
+  await eventForm.getByRole('button', { name: '取消' }).click();
 
   await page.getByRole('button', { name: '月曆' }).click();
   const today = await page.evaluate(() => {
@@ -282,31 +287,48 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
 test('clears only saved name suggestions without deleting records', async ({ page }) => {
   const vaccination = [{ id: 'vaccination-kept', vaccineName: '保留疫苗' }];
   const solidFood = [{ id: 'food-kept', foodName: '保留食材' }];
+  const calendarEvents = [{
+    id: 'calendar-event-kept',
+    title: '保留行事曆安排',
+    date: '2026-12-10',
+    time: '',
+    category: 'appointment',
+    notes: ''
+  }];
   const logs = [
     { id: 'vaccination-log-kept', type: 'vaccination', detail: '保留疫苗' },
     { id: 'food-log-kept', type: 'solidFood', detail: '保留食材' }
   ];
-  await page.addInitScript(({ vaccinationRecords, solidFoodRecords, careLogs }) => {
+  await page.addInitScript(({ vaccinationRecords, solidFoodRecords, calendarRecords, careLogs }) => {
     localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify(vaccinationRecords));
     localStorage.setItem('sun_baby_solid_food_logs_v1', JSON.stringify(solidFoodRecords));
+    localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify(calendarRecords));
     localStorage.setItem('sun_baby_logs_v1', JSON.stringify(careLogs));
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['疫苗建議']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['食材建議']));
-  }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, careLogs: logs });
+    localStorage.setItem('sun_baby_care_calendar_name_suggestions_v1', JSON.stringify(['行事曆建議']));
+  }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, calendarRecords: calendarEvents, careLogs: logs });
 
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理與清除' })
   });
-  page.once('dialog', dialog => dialog.accept());
+  let confirmationMessage = '';
+  page.once('dialog', dialog => {
+    confirmationMessage = dialog.message();
+    dialog.accept();
+  });
   await dataModal.getByRole('button', { name: '清除所有輸入建議' }).click();
 
+  expect(confirmationMessage).toContain('行事曆安排名稱建議');
   await expect(page.getByText('已清除所有輸入建議，既有紀錄未受影響。')).toBeVisible();
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccine_name_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_food_name_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_name_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(vaccination);
   await expect.poll(() => readStoredValue(page, 'sun_baby_solid_food_logs_v1')).toEqual(solidFood);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual(calendarEvents);
   await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(logs);
 });
 

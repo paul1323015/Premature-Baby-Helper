@@ -1635,6 +1635,7 @@
       const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉', temperature: '🌡️' };
       const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
       const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
+      const CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_care_calendar_name_suggestions_v1';
       const normalizeInputSuggestions = suggestions => {
         const seen = new Set();
         return suggestions
@@ -1865,6 +1866,9 @@
       ));
       const [foodNameSuggestions, setFoodNameSuggestions] = React.useState(() => (
         loadInputSuggestions(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, solidFoodLogs, 'foodName')
+      ));
+      const [careCalendarNameSuggestions, setCareCalendarNameSuggestions] = React.useState(() => (
+        loadInputSuggestions(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, careCalendarEvents, 'title')
       ));
       const getSolidFoodRecordForLog = log => log.type === 'solidFood' ? solidFoodLogs.find(record => (
         record.id === log.sourceId
@@ -2112,6 +2116,7 @@
         'sun_baby_solid_food_logs_v1',
         VACCINE_NAME_SUGGESTIONS_STORAGE_KEY,
         FOOD_NAME_SUGGESTIONS_STORAGE_KEY,
+        CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY,
         'sun_baby_doctor_notes_v1',
         doctorNoteCategoryStorageKey,
         'sun_baby_doctor_visit_summary_v1',
@@ -2524,6 +2529,7 @@
         solidFoodLogs,
         vaccineNameSuggestions,
         foodNameSuggestions,
+        careCalendarNameSuggestions,
         nightMode: isNightMode,
         doctorNotes,
         doctorNoteCategory,
@@ -2595,7 +2601,7 @@
         if (hasOwn('notebookFormDraft')
           && backupData.notebookFormDraft !== null
           && !isValidNotebookFormDraft(backupData.notebookFormDraft)) return false;
-        if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => (
+        if (['vaccineNameSuggestions', 'foodNameSuggestions', 'careCalendarNameSuggestions'].some(key => (
           hasOwn(key)
           && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string'))
         ))) return false;
@@ -2710,6 +2716,11 @@
           Array.isArray(backupData.foodNameSuggestions)
             ? backupData.foodNameSuggestions
             : (Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []).map(record => record.foodName)
+        ));
+        addEntry(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(
+          Array.isArray(backupData.careCalendarNameSuggestions)
+            ? backupData.careCalendarNameSuggestions
+            : (Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents : []).map(calendarEvent => calendarEvent.title)
         ));
         addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
         addEntry(doctorNoteCategoryStorageKey, normalizeDoctorNoteCategorySelection(backupData.doctorNoteCategory));
@@ -2923,9 +2934,10 @@
           .map(reminder => reminder.id);
         dueReminderIds.forEach(id => notifiedReminderIdsRef.current.add(id));
         setCareReminders(restoredCareReminders);
-        setCareCalendarEvents(Array.isArray(backupData.careCalendarEvents)
+        const restoredCareCalendarEvents = Array.isArray(backupData.careCalendarEvents)
           ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent)
-          : []);
+          : [];
+        setCareCalendarEvents(restoredCareCalendarEvents);
         const restoredCareRemindersEnabled = typeof backupData.careRemindersEnabled === 'boolean'
           ? backupData.careRemindersEnabled
           : true;
@@ -2967,6 +2979,11 @@
           Array.isArray(backupData.foodNameSuggestions)
             ? backupData.foodNameSuggestions
             : restoredSolidFoodLogs.map(record => record.foodName)
+        ));
+        setCareCalendarNameSuggestions(normalizeInputSuggestions(
+          Array.isArray(backupData.careCalendarNameSuggestions)
+            ? backupData.careCalendarNameSuggestions
+            : restoredCareCalendarEvents.map(calendarEvent => calendarEvent.title)
         ));
 
         const restoredDoctorNotes = Array.isArray(backupData.doctorNotes)
@@ -5290,13 +5307,15 @@
 
       const handleClearInputSuggestions = () => {
         const confirmed = window.confirm(
-          '⚠️ 此操作只會清除已記住的疫苗名稱與食材名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？'
+          '⚠️ 此操作只會清除已記住的疫苗名稱、食材名稱與行事曆安排名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？'
         );
         if (!confirmed) return;
         if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
-          || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+          || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
+          || !safeSetStorageItem(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
         setVaccineNameSuggestions([]);
         setFoodNameSuggestions([]);
+        setCareCalendarNameSuggestions([]);
         showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
       };
 
@@ -5480,6 +5499,12 @@
           return;
         }
         if (editingCalendarEventId === null && !ensureStorageCapacityForNewData()) return;
+        rememberInputSuggestion(
+          newEvent.title,
+          careCalendarNameSuggestions,
+          setCareCalendarNameSuggestions,
+          CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY
+        );
         if (editingCalendarEventId !== null) {
           setCareCalendarEvents(previous => previous.map(item => (
             item.id === editingCalendarEventId ? newEvent : item
@@ -6582,8 +6607,12 @@
                               maxLength={80}
                               required
                               placeholder="例如：早療評估、回診"
+                              list="care-calendar-event-name-suggestions"
                               className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
                             />
+                            <datalist id="care-calendar-event-name-suggestions">
+                              {careCalendarNameSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                            </datalist>
                           </label>
                           <label className="text-xs font-bold text-slate-600">
                             類別

@@ -1818,6 +1818,7 @@ function App() {
   };
   const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
   const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
+  const CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_care_calendar_name_suggestions_v1';
   const normalizeInputSuggestions = suggestions => {
     const seen = new Set();
     return suggestions.filter(value => typeof value === 'string').map(value => value.trim()).filter(value => {
@@ -1984,6 +1985,7 @@ function App() {
   });
   const [vaccineNameSuggestions, setVaccineNameSuggestions] = React.useState(() => loadInputSuggestions(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, vaccinationLogs, 'vaccineName'));
   const [foodNameSuggestions, setFoodNameSuggestions] = React.useState(() => loadInputSuggestions(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, solidFoodLogs, 'foodName'));
+  const [careCalendarNameSuggestions, setCareCalendarNameSuggestions] = React.useState(() => loadInputSuggestions(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, careCalendarEvents, 'title'));
   const getSolidFoodRecordForLog = log => log.type === 'solidFood' ? solidFoodLogs.find(record => record.id === log.sourceId || record.date === log.date && log.detail?.includes(record.foodName)) : null;
   const getVaccinationRecordForLog = log => log.type === 'vaccination' ? vaccinationLogs.find(record => record.id === log.sourceId || record.date === log.date && log.detail?.includes(record.vaccineName)) : null;
   const formatCareLogSupplement = log => {
@@ -2211,7 +2213,7 @@ function App() {
   });
   const [pastedJson, setPastedJson] = React.useState('');
   const LEGACY_BACKUP_STORAGE_KEYS = ['sun_baby_recent_auto_backups_v1', 'sun_baby_advanced_restore_enabled_v1', 'sun_baby_emergency_snapshot_v1'];
-  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', CARE_CALENDAR_EVENTS_STORAGE_KEY, CARE_REMINDERS_ENABLED_STORAGE_KEY, CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', NOTEBOOK_FORM_DRAFT_STORAGE_KEY, 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
+  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', CARE_CALENDAR_EVENTS_STORAGE_KEY, CARE_REMINDERS_ENABLED_STORAGE_KEY, CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', NOTEBOOK_FORM_DRAFT_STORAGE_KEY, 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
   const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
   const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
   const calculateStorageUsage = () => {
@@ -2581,6 +2583,7 @@ function App() {
     solidFoodLogs,
     vaccineNameSuggestions,
     foodNameSuggestions,
+    careCalendarNameSuggestions,
     nightMode: isNightMode,
     doctorNotes,
     doctorNoteCategory,
@@ -2612,7 +2615,7 @@ function App() {
     if (hasOwn('careRemindersEnabled') && typeof backupData.careRemindersEnabled !== 'boolean') return false;
     if (hasOwn('careReminderFormDraft') && backupData.careReminderFormDraft !== null && !isValidCareReminderFormDraft(backupData.careReminderFormDraft)) return false;
     if (hasOwn('notebookFormDraft') && backupData.notebookFormDraft !== null && !isValidNotebookFormDraft(backupData.notebookFormDraft)) return false;
-    if (['vaccineNameSuggestions', 'foodNameSuggestions'].some(key => hasOwn(key) && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string')))) return false;
+    if (['vaccineNameSuggestions', 'foodNameSuggestions', 'careCalendarNameSuggestions'].some(key => hasOwn(key) && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string')))) return false;
     if (hasOwn('noteCategories') && (!Array.isArray(backupData.noteCategories) || !backupData.noteCategories.every(category => typeof category === 'string'))) return false;
     if (hasOwn('noteCategory') && typeof backupData.noteCategory !== 'string') return false;
     if (hasOwn('doctorNoteCategory') && typeof backupData.doctorNoteCategory !== 'string') return false;
@@ -2684,6 +2687,7 @@ function App() {
     addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
     addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.vaccineNameSuggestions) ? backupData.vaccineNameSuggestions : (Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []).map(record => record.vaccineName)));
     addEntry(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.foodNameSuggestions) ? backupData.foodNameSuggestions : (Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []).map(record => record.foodName)));
+    addEntry(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(Array.isArray(backupData.careCalendarNameSuggestions) ? backupData.careCalendarNameSuggestions : (Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents : []).map(calendarEvent => calendarEvent.title)));
     addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
     addEntry(doctorNoteCategoryStorageKey, normalizeDoctorNoteCategorySelection(backupData.doctorNoteCategory));
     addEntry('sun_baby_milestones_v1', restoredMilestones);
@@ -2859,7 +2863,8 @@ function App() {
     const dueReminderIds = restoredCareReminders.filter(reminder => new Date(reminder.dueAt).getTime() <= Date.now()).map(reminder => reminder.id);
     dueReminderIds.forEach(id => notifiedReminderIdsRef.current.add(id));
     setCareReminders(restoredCareReminders);
-    setCareCalendarEvents(Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent) : []);
+    const restoredCareCalendarEvents = Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent) : [];
+    setCareCalendarEvents(restoredCareCalendarEvents);
     const restoredCareRemindersEnabled = typeof backupData.careRemindersEnabled === 'boolean' ? backupData.careRemindersEnabled : true;
     setAreCareRemindersEnabled(restoredCareRemindersEnabled);
     const restoredCareReminderFormDraft = isValidCareReminderFormDraft(backupData.careReminderFormDraft) ? backupData.careReminderFormDraft : null;
@@ -2879,6 +2884,7 @@ function App() {
     setSolidFoodLogs(restoredSolidFoodLogs);
     setVaccineNameSuggestions(normalizeInputSuggestions(Array.isArray(backupData.vaccineNameSuggestions) ? backupData.vaccineNameSuggestions : restoredVaccinationLogs.map(record => record.vaccineName)));
     setFoodNameSuggestions(normalizeInputSuggestions(Array.isArray(backupData.foodNameSuggestions) ? backupData.foodNameSuggestions : restoredSolidFoodLogs.map(record => record.foodName)));
+    setCareCalendarNameSuggestions(normalizeInputSuggestions(Array.isArray(backupData.careCalendarNameSuggestions) ? backupData.careCalendarNameSuggestions : restoredCareCalendarEvents.map(calendarEvent => calendarEvent.title)));
     const restoredDoctorNotes = Array.isArray(backupData.doctorNotes) ? backupData.doctorNotes : Array.isArray(backupData.doctorQuestions) ? backupData.doctorQuestions : [];
     setDoctorNotes(restoredDoctorNotes);
     setDoctorNoteCategory(normalizeDoctorNoteCategorySelection(backupData.doctorNoteCategory));
@@ -5121,11 +5127,12 @@ function App() {
     setNewLogTemperatureMethodCustom('');
   };
   const handleClearInputSuggestions = () => {
-    const confirmed = window.confirm('⚠️ 此操作只會清除已記住的疫苗名稱與食材名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？');
+    const confirmed = window.confirm('⚠️ 此操作只會清除已記住的疫苗名稱、食材名稱與行事曆安排名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？');
     if (!confirmed) return;
-    if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]') || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+    if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]') || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]') || !safeSetStorageItem(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
     setVaccineNameSuggestions([]);
     setFoodNameSuggestions([]);
+    setCareCalendarNameSuggestions([]);
     showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
   };
   const handleAddCareReminder = e => {
@@ -5292,6 +5299,7 @@ function App() {
       return;
     }
     if (editingCalendarEventId === null && !ensureStorageCapacityForNewData()) return;
+    rememberInputSuggestion(newEvent.title, careCalendarNameSuggestions, setCareCalendarNameSuggestions, CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY);
     if (editingCalendarEventId !== null) {
       setCareCalendarEvents(previous => previous.map(item => item.id === editingCalendarEventId ? newEvent : item));
     } else {
@@ -6307,8 +6315,14 @@ function App() {
     maxLength: 80,
     required: true,
     placeholder: "例如：早療評估、回診",
+    list: "care-calendar-event-name-suggestions",
     className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white"
-  })), /*#__PURE__*/React.createElement("label", {
+  }), /*#__PURE__*/React.createElement("datalist", {
+    id: "care-calendar-event-name-suggestions"
+  }, careCalendarNameSuggestions.map(suggestion => /*#__PURE__*/React.createElement("option", {
+    key: suggestion,
+    value: suggestion
+  })))), /*#__PURE__*/React.createElement("label", {
     className: "text-xs font-bold text-slate-600"
   }, "類別", /*#__PURE__*/React.createElement("select", {
     value: calendarEventDraft.category,

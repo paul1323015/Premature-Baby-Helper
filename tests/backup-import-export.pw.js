@@ -20,6 +20,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['五合一']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['南瓜泥']));
+    localStorage.setItem('sun_baby_care_calendar_name_suggestions_v1', JSON.stringify(['回診追蹤']));
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
@@ -64,6 +65,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     logs: expect.any(Array),
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
+    careCalendarNameSuggestions: ['回診追蹤'],
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
     careCalendarEvents: [expect.objectContaining({
@@ -141,6 +143,7 @@ test('imports a backup, persists its records, and retains them after reload', as
     solidFoodLogs: [],
     vaccineNameSuggestions: ['測試疫苗', '五合一'],
     foodNameSuggestions: ['南瓜泥'],
+    careCalendarNameSuggestions: ['早療追蹤', '回診追蹤'],
     doctorNotes: [],
     doctorVisitSummary: '',
     milestones: [],
@@ -200,6 +203,8 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toEqual(['測試疫苗', '五合一']);
   await expect.poll(() => readStoredSuggestions(page, 'sun_baby_food_name_suggestions_v1'))
     .toEqual(['南瓜泥']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_care_calendar_name_suggestions_v1'))
+    .toEqual(['早療追蹤', '回診追蹤']);
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
   ))).toEqual({
