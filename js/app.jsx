@@ -1212,6 +1212,7 @@
         milestones: true,
         todayMilkProgress: true,
         careReminders: true,
+        careCalendar: true,
         careLogs: true,
         careLogTypes: {
           feeding: true,
@@ -2608,7 +2609,7 @@
         if (hasOwn('pdfExportOptions')) {
           const options = backupData.pdfExportOptions;
           if (!isBackupRecord(options)) return false;
-          if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers', 'showEstimatedPageCount']
+          if (['profile', 'growth', 'growthRecords', 'growthChart', 'milestones', 'todayMilkProgress', 'careReminders', 'careCalendar', 'careLogs', 'doctor', 'notes', 'encryptPdf', 'showExportTime', 'showPageNumbers', 'showEstimatedPageCount']
             .some(key => Object.prototype.hasOwnProperty.call(options, key) && typeof options[key] !== 'boolean')) return false;
           if (Object.prototype.hasOwnProperty.call(options, 'careLogTypes')
             && (!isBackupRecord(options.careLogTypes)
@@ -4173,6 +4174,7 @@
 
         const pdfGrowthHistory = growthHistory.filter(dateRange.includesRecord);
         const pdfLogs = filterPdfCareLogs(logs.filter(dateRange.includesRecord), options);
+        const pdfCareCalendarEvents = careCalendarEvents.filter(dateRange.includesRecord);
         const pdfDoctorNotes = doctorNotes.filter(dateRange.includesRecord);
         const pdfNotes = notes.filter(dateRange.includesRecord);
         const estimateTextHeight = (value, charsPerLine, lineHeight = 13) => (
@@ -4205,6 +4207,11 @@
           careReminders,
           reminder => reminder.title || '照護提醒',
           30
+        ) + 14);
+        addSection('careCalendar', 40 + estimateRowsHeight(
+          pdfCareCalendarEvents,
+          event => [event.date, event.time, CARE_CALENDAR_EVENT_TYPES[event.category], event.title, event.notes].filter(Boolean).join(' '),
+          42
         ) + 14);
         addSection('careLogs', 40 + estimateRowsHeight(
           pdfLogs,
@@ -4251,7 +4258,7 @@
 
       const pdfPageEstimate = React.useMemo(
         () => calculatePdfPageEstimate(pdfExportDraft),
-        [pdfExportDraft, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, milestones, careReminders, vaccinationLogs, solidFoodLogs]
+        [pdfExportDraft, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, milestones, careReminders, careCalendarEvents, vaccinationLogs, solidFoodLogs]
       );
 
       const handleDownloadPDF = (password) => {
@@ -4299,6 +4306,9 @@
           const pdfRecordRange = getPdfRecordRange(pdfExportOptions);
           const pdfGrowthHistory = growthHistory.filter(pdfRecordRange.includesRecord);
           const pdfLogs = filterPdfCareLogs(logs.filter(pdfRecordRange.includesRecord), pdfExportOptions);
+          const pdfCareCalendarEvents = careCalendarEvents
+            .filter(pdfRecordRange.includesRecord)
+            .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
           const pdfDoctorNotes = doctorNotes.filter(pdfRecordRange.includesRecord);
           const pdfNotes = notes.filter(pdfRecordRange.includesRecord);
           const pdfCareReminders = [...careReminders]
@@ -4680,6 +4690,43 @@
                             },
                             margin: [0, 0, 0, 14]
                           }
+                ]
+              }] : []),
+              ...(pdfExportOptions.careCalendar ? [{
+                stack: [
+                  { text: '照護行事曆安排', style: 'sectionTitle' },
+                  pdfCareCalendarEvents.length === 0
+                    ? { text: '尚無照護行事曆安排', style: 'emptyState', margin: [0, 0, 0, 10] }
+                    : {
+                        table: {
+                          headerRows: 1,
+                          widths: ['auto', 'auto', 'auto', '*', '*'],
+                          dontBreakRows: true,
+                          body: [
+                            [
+                              { text: '日期', style: 'tableHeader' },
+                              { text: '時間', style: 'tableHeader' },
+                              { text: '類別', style: 'tableHeader' },
+                              { text: '安排', style: 'tableHeader' },
+                              { text: '備註', style: 'tableHeader' }
+                            ],
+                            ...pdfCareCalendarEvents.map(event => [
+                              { text: event.date, style: 'tableCell' },
+                              { text: event.time || '—', style: 'tableCell' },
+                              { text: CARE_CALENDAR_EVENT_TYPES[event.category] || '其他', style: 'tableCell' },
+                              { text: event.title, style: 'tableCell' },
+                              { text: event.notes || '—', style: 'tableCell' }
+                            ])
+                          ]
+                        },
+                        layout: {
+                          hLineColor: () => '#E2E8F0',
+                          vLineColor: () => '#E2E8F0',
+                          hLineWidth: () => 0.5,
+                          vLineWidth: () => 0.5
+                        },
+                        margin: [0, 0, 0, 14]
+                      }
                 ]
               }] : []),
               ...(pdfExportOptions.careLogs ? [{
@@ -8830,6 +8877,7 @@
                     ['milestones', '矯正月齡發展里程碑檢核'],
                     ['todayMilkProgress', '今日總奶量進度'],
                     ['careReminders', '照護提醒'],
+                    ['careCalendar', '照護行事曆'],
                     ['careLogs', '照護日誌'],
                     ['doctor', '看診備忘與門診提問'],
                     ['notes', '筆記本']

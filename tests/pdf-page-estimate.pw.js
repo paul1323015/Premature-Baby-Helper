@@ -19,6 +19,7 @@ test('estimates selected PDF sections and total pages for the chosen date range'
       milestones: false,
       todayMilkProgress: false,
       careReminders: false,
+      careCalendar: false,
       careLogs: true,
       doctor: false,
       notes: false,
@@ -134,6 +135,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
       milestones: false,
       todayMilkProgress: false,
       careReminders: false,
+      careCalendar: false,
       careLogs: true,
       doctor: false,
       notes: false,
@@ -261,4 +263,92 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
     page.getByTitle('依目前設定下載完整記錄 PDF').click()
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+});
+
+test('exports care calendar events by date range and allows excluding them', async ({ page }) => {
+  const events = [
+    {
+      id: 'later-event',
+      title: '疫苗接種',
+      date: '2026-11-20',
+      time: '10:15',
+      category: 'vaccination',
+      notes: '帶健保卡'
+    },
+    {
+      id: 'earlier-event',
+      title: '回診評估',
+      date: '2026-11-12',
+      time: '09:30',
+      category: 'appointment',
+      notes: '準備生長紀錄'
+    },
+    {
+      id: 'outside-range-event',
+      title: '範圍外安排',
+      date: '2026-11-21',
+      time: '11:00',
+      category: 'other',
+      notes: ''
+    }
+  ];
+  await page.addInitScript((initialEvents) => {
+    localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify(initialEvents));
+    localStorage.setItem('sun_baby_pdf_export_options_v1', JSON.stringify({
+      profile: false,
+      growthRecords: false,
+      growthChart: false,
+      milestones: false,
+      todayMilkProgress: false,
+      careReminders: false,
+      careLogs: false,
+      doctor: false,
+      notes: false,
+      encryptPdf: false,
+      showExportTime: false,
+      showEstimatedPageCount: true,
+      range: 'custom',
+      startDate: '2026-11-10',
+      endDate: '2026-11-20'
+    }));
+  }, events);
+
+  await page.goto('/');
+  await page.getByTitle('匯出 PDF 設定').click();
+  const modal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '匯出 PDF 設定' })
+  });
+  const calendarOption = modal.getByRole('checkbox', { name: '照護行事曆' });
+  await expect(calendarOption).toBeChecked();
+  await expect(modal.locator('label').filter({ hasText: '照護行事曆' })).toContainText('約 ');
+
+  await page.evaluate(() => {
+    window.__calendarPdfExports = [];
+    window.pdfMake.createPdf = (definition) => {
+      const section = definition.content.find(item => (
+        Array.isArray(item.stack) && item.stack[0]?.text === '照護行事曆安排'
+      ));
+      const table = section?.stack.find(item => item.table);
+      window.__calendarPdfExports.push(table
+        ? table.table.body.slice(1).map(row => row.map(cell => cell.text))
+        : null);
+      return { download: (_filename, callback) => callback() };
+    };
+  });
+  await modal.getByRole('button', { name: '儲存設定' }).click();
+  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await expect.poll(() => page.evaluate(() => window.__calendarPdfExports[0])).toEqual([
+    ['2026-11-12', '09:30', '回診', '回診評估', '準備生長紀錄'],
+    ['2026-11-20', '10:15', '疫苗', '疫苗接種', '帶健保卡']
+  ]);
+
+  await page.getByTitle('匯出 PDF 設定').click();
+  const updatedModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '匯出 PDF 設定' })
+  });
+  await updatedModal.getByRole('checkbox', { name: '照護行事曆' }).uncheck();
+  await updatedModal.getByRole('button', { name: '儲存設定' }).click();
+  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await expect.poll(() => page.evaluate(() => window.__calendarPdfExports.length)).toBe(2);
+  await expect.poll(() => page.evaluate(() => window.__calendarPdfExports[1])).toBeNull();
 });
