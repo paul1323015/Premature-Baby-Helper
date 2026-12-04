@@ -7530,11 +7530,7 @@ function App() {
       '--tw-ring-color': '#000000'
     },
     className: "w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
-    className: "block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between"
-  }, /*#__PURE__*/React.createElement("span", null, "筆記內容 (純文字，最多 1000 字)"), /*#__PURE__*/React.createElement("span", {
-    className: `text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`
-  }, noteContent.length, "/1000")), /*#__PURE__*/React.createElement("div", {
+  }))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "mb-2 space-y-1"
   }, /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] font-bold text-slate-600"
@@ -7547,7 +7543,11 @@ function App() {
     type: "button",
     onClick: () => handleApplyNotebookNoteTemplate(template),
     className: "px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
-  }, template.title)))), /*#__PURE__*/React.createElement("div", {
+  }, template.title)))), /*#__PURE__*/React.createElement("label", {
+    className: "block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between"
+  }, /*#__PURE__*/React.createElement("span", null, "筆記內容 (純文字，最多 1000 字)"), /*#__PURE__*/React.createElement("span", {
+    className: `text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`
+  }, noteContent.length, "/1000")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-start gap-2"
   }, /*#__PURE__*/React.createElement("textarea", {
     ref: noteContentInputRef,
@@ -7735,7 +7735,7 @@ function App() {
     className: "p-4 text-center text-xs text-slate-400 border rounded-xl bg-slate-50"
   }, noteSearchQuery.trim() ? '找不到符合搜尋條件的筆記' : `目前沒有${filterNoteCategory === '全部' ? '' : `【${filterNoteCategory}】`}相關筆記`) : filteredNotes.map(note => /*#__PURE__*/React.createElement("div", {
     key: note.id,
-    className: "p-3 border rounded-xl bg-white shadow-sm space-y-1.5 hover:border-amber-300 transition-colors"
+    className: "p-3 border rounded-xl bg-white shadow-sm space-y-1.5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {

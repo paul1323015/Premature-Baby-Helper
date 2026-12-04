@@ -7721,12 +7721,6 @@
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
-                        <span>筆記內容 (純文字，最多 1000 字)</span>
-                        <span className={`text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
-                          {noteContent.length}/1000
-                        </span>
-                      </label>
                       <div className="mb-2 space-y-1">
                         <p className="text-[11px] font-bold text-slate-600">快速套用範本</p>
                         <div className="flex flex-wrap gap-2" role="group" aria-label="快速筆記範本">
@@ -7742,6 +7736,12 @@
                           ))}
                         </div>
                       </div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
+                        <span>筆記內容 (純文字，最多 1000 字)</span>
+                        <span className={`text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
+                          {noteContent.length}/1000
+                        </span>
+                      </label>
                       <div className="flex items-start gap-2">
                         <textarea
                           ref={noteContentInputRef}
@@ -7974,7 +7974,7 @@
                       </div>
                     ) : (
                       filteredNotes.map((note) => (
-                        <div key={note.id} className="p-3 border rounded-xl bg-white shadow-sm space-y-1.5 hover:border-amber-300 transition-colors">
+                        <div key={note.id} className="p-3 border rounded-xl bg-white shadow-sm space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[10px]">
                               {note.category || note.tag || '未分類'}
