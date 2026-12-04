@@ -105,6 +105,15 @@ test('adds care calendar events and shows existing care reminders in upcoming an
   await expect(page.getByText('早療評估', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: '月曆' }).click();
+  const today = await page.evaluate(() => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  const todayMonth = await page.evaluate(() => new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' }));
+  await page.getByRole('button', { name: '下一個月' }).click();
+  await page.getByRole('button', { name: '今天' }).click();
+  await expect(page.getByRole('heading', { name: todayMonth, exact: true })).toBeVisible();
+  await expect(page.locator(`button[aria-label^="${today}"]`)).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: `${eventDate}，1 項安排` }).click();
   await expect(page.getByText('早療評估', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '編輯安排：早療評估' }).click();

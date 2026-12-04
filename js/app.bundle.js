@@ -6411,12 +6411,18 @@ function App() {
     onClick: () => handleChangeCalendarMonth(-1),
     className: "px-3 py-2 rounded-lg border text-xs font-bold text-slate-600",
     "aria-label": "上一個月"
-  }, "上個月"), /*#__PURE__*/React.createElement("h4", {
+  }, "上個月"), /*#__PURE__*/React.createElement("div", {
+    className: "text-center"
+  }, /*#__PURE__*/React.createElement("h4", {
     className: "font-bold text-sm text-slate-700"
   }, calendarMonth.toLocaleDateString('zh-TW', {
     year: 'numeric',
     month: 'long'
   })), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleSelectCalendarDate(formatCalendarDateValue(new Date())),
+    className: "mt-1 px-2 py-1 rounded-lg border text-[11px] font-bold text-amber-700 hover:bg-amber-50"
+  }, "今天")), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => handleChangeCalendarMonth(1),
     className: "px-3 py-2 rounded-lg border text-xs font-bold text-slate-600",

@@ -6725,9 +6725,18 @@
                           >
                             上個月
                           </button>
-                          <h4 className="font-bold text-sm text-slate-700">
-                            {calendarMonth.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' })}
-                          </h4>
+                          <div className="text-center">
+                            <h4 className="font-bold text-sm text-slate-700">
+                              {calendarMonth.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' })}
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectCalendarDate(formatCalendarDateValue(new Date()))}
+                              className="mt-1 px-2 py-1 rounded-lg border text-[11px] font-bold text-amber-700 hover:bg-amber-50"
+                            >
+                              今天
+                            </button>
+                          </div>
                           <button
                             type="button"
                             onClick={() => handleChangeCalendarMonth(1)}
