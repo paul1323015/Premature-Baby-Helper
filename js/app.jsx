@@ -7661,16 +7661,15 @@
                             const value = e.target.value;
                             setIsCustomNoteCategory(value === '');
                             setNoteCategory(value);
-                            setIsNotebookFormDraftDirty(true);
                           }}
                           style={{ '--tw-ring-color': '#000000' }}
                           className="w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                         >
                           {availableNoteCategories.filter(category => category !== '未分類').map(category => (
-                            <option key={category} value={category}>【{category}】</option>
+                            <option key={category} value={category}>{category}</option>
                           ))}
-                          <option value="未分類">【未分類】</option>
-                          <option value="">＋ 自訂分類…</option>
+                          <option value="未分類">未分類</option>
+                          <option value="">＋ 自訂分類</option>
                         </select>
                         {isCustomNoteCategory && (
                           <div className="flex items-center gap-2 mt-2">
@@ -7687,7 +7686,6 @@
                                 onFocus={() => setNoteVoiceTarget('category')}
                                 onChange={(e) => {
                                   setNoteCategory(e.target.value);
-                                  setIsNotebookFormDraftDirty(true);
                                 }}
                                 placeholder="請輸入分類名稱"
                                 aria-label="自訂標籤分類"

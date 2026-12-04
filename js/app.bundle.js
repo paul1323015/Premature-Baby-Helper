@@ -7472,7 +7472,6 @@ function App() {
       const value = e.target.value;
       setIsCustomNoteCategory(value === '');
       setNoteCategory(value);
-      setIsNotebookFormDraftDirty(true);
     },
     style: {
       '--tw-ring-color': '#000000'
@@ -7481,11 +7480,11 @@ function App() {
   }, availableNoteCategories.filter(category => category !== '未分類').map(category => /*#__PURE__*/React.createElement("option", {
     key: category,
     value: category
-  }, "【", category, "】")), /*#__PURE__*/React.createElement("option", {
+  }, category)), /*#__PURE__*/React.createElement("option", {
     value: "未分類"
-  }, "【未分類】"), /*#__PURE__*/React.createElement("option", {
+  }, "未分類"), /*#__PURE__*/React.createElement("option", {
     value: ""
-  }, "＋ 自訂分類…")), isCustomNoteCategory && /*#__PURE__*/React.createElement("div", {
+  }, "＋ 自訂分類")), isCustomNoteCategory && /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2 mt-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0"
@@ -7501,7 +7500,6 @@ function App() {
     onFocus: () => setNoteVoiceTarget('category'),
     onChange: e => {
       setNoteCategory(e.target.value);
-      setIsNotebookFormDraftDirty(true);
     },
     placeholder: "請輸入分類名稱",
     "aria-label": "自訂標籤分類",

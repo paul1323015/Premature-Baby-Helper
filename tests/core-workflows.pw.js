@@ -576,6 +576,22 @@ test('autosaves unfinished notebook drafts across close and reload and clears th
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
 });
 
+test('changing notebook category without writing does not create an empty draft', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+
+  await notebookModal.locator('form select').first().selectOption('成長大事記');
+
+  await expect(notebookModal.getByRole('status')).toHaveCount(0);
+  await expect(notebookModal.getByRole('button', { name: '清除草稿' })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_note_category_v1')))
+    .toBe('成長大事記');
+});
+
 test('applies notebook templates and confirms before replacing existing draft content', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
