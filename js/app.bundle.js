@@ -7652,7 +7652,7 @@ function App() {
       }
       setShowNoteCategoryManager(!showNoteCategoryManager);
     },
-    className: "flex-1 px-3 py-2 border border-amber-200 text-amber-800 rounded-xl text-xs font-bold hover:bg-amber-50"
+    className: "flex-1 px-3 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50"
   }, showNoteCategoryManager ? '收起分類管理' : '管理分類'), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: handleRestoreDefaultNoteCategories,
