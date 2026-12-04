@@ -54,6 +54,68 @@ test('saves a baby profile and growth measurement through the interface', async 
   await expect(page.getByText('5.2 kg', { exact: true }).first()).toBeVisible();
 });
 
+test('adds care calendar events and shows existing care reminders in upcoming and month views', async ({ page }) => {
+  await page.addInitScript(() => {
+    const dueAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    dueAt.setHours(10, 0, 0, 0);
+    localStorage.setItem('sun_baby_care_reminders_v1', JSON.stringify([{
+      id: 'calendar-reminder-test',
+      title: '行事曆測試照護提醒',
+      dueAt: dueAt.toISOString(),
+      repeatIntervalMinutes: null
+    }]));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('tab', { name: '照護行事曆' }).click();
+  await expect(page.getByText('行事曆測試照護提醒')).toBeVisible();
+
+  const eventDate = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 5);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  await page.getByRole('button', { name: '新增安排' }).click();
+  const eventForm = page.locator('form').filter({ has: page.getByPlaceholder('例如：早療評估、回診') });
+  await eventForm.getByLabel('安排名稱').fill('早療評估');
+  await eventForm.getByLabel('類別').selectOption('therapy');
+  await eventForm.getByLabel('日期').fill(eventDate);
+  await eventForm.getByLabel('時間（選填）').fill('09:30');
+  await eventForm.getByLabel('備註（選填）').fill('攜帶近期評估資料');
+  await eventForm.getByRole('button', { name: '儲存安排' }).click();
+
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual([
+    expect.objectContaining({
+      title: '早療評估',
+      category: 'therapy',
+      date: eventDate,
+      time: '09:30',
+      notes: '攜帶近期評估資料'
+    })
+  ]);
+  await expect(page.getByText('早療評估', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '月曆' }).click();
+  await page.getByRole('button', { name: `${eventDate}，1 項安排` }).click();
+  await expect(page.getByText('早療評估', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '編輯安排：早療評估' }).click();
+  await eventForm.getByLabel('安排名稱').fill('早療評估（更新）');
+  await eventForm.getByRole('button', { name: '更新安排' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual([
+    expect.objectContaining({ title: '早療評估（更新）', date: eventDate })
+  ]);
+
+  await page.reload();
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('tab', { name: '照護行事曆' }).click();
+  await expect(page.getByText('早療評估（更新）', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '月曆' }).click();
+  await page.getByRole('button', { name: `${eventDate}，1 項安排` }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '刪除安排：早療評估（更新）' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual([]);
+});
+
 test('saves feeding, vaccination, and solid-food records through the care log', async ({ page }) => {
   await page.setViewportSize({ width: 440, height: 900 });
   await page.goto('/');

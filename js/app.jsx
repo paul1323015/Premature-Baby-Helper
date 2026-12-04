@@ -1157,6 +1157,26 @@
       });
       const isNightMode = themeMode === 'dark' || (themeMode === 'system' && systemPrefersDark);
       const [activeTab, setActiveTab] = React.useState('dashboard');
+      const [careTabView, setCareTabView] = React.useState('journal');
+      const [careCalendarDisplay, setCareCalendarDisplay] = React.useState('upcoming');
+      const [selectedCalendarDate, setSelectedCalendarDate] = React.useState(() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      });
+      const [calendarMonth, setCalendarMonth] = React.useState(() => {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), 1);
+      });
+      const [showCalendarEventForm, setShowCalendarEventForm] = React.useState(false);
+      const [editingCalendarEventId, setEditingCalendarEventId] = React.useState(null);
+      const [calendarEventDraft, setCalendarEventDraft] = React.useState({
+        title: '',
+        date: '',
+        time: '',
+        category: 'appointment',
+        notes: ''
+      });
+      const [hasUnsavedCalendarEventChanges, setHasUnsavedCalendarEventChanges] = React.useState(false);
       const [showHelpModal, setShowHelpModal] = React.useState(false);
       const [systemInfo, setSystemInfo] = React.useState({
         deviceModel: '讀取中…',
@@ -1660,6 +1680,31 @@
         && typeof reminder.dueAt === 'string'
         && Number.isFinite(new Date(reminder.dueAt).getTime())
       );
+      const CARE_CALENDAR_EVENTS_STORAGE_KEY = 'sun_baby_care_calendar_events_v1';
+      const CARE_CALENDAR_EVENT_TYPES = {
+        appointment: '回診',
+        vaccination: '疫苗',
+        therapy: '療育',
+        other: '其他'
+      };
+      const isValidCareCalendarEvent = event => {
+        if (!event
+          || typeof event.id !== 'string'
+          || typeof event.title !== 'string'
+          || !event.title.trim()
+          || event.title.length > 80
+          || typeof event.date !== 'string'
+          || !/^\d{4}-\d{2}-\d{2}$/.test(event.date)
+          || !(event.time === '' || (typeof event.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.time)))
+          || !Object.prototype.hasOwnProperty.call(CARE_CALENDAR_EVENT_TYPES, event.category)
+          || typeof event.notes !== 'string'
+          || event.notes.length > 500) return false;
+        const [year, month, day] = event.date.split('-').map(Number);
+        const parsedDate = new Date(year, month - 1, day);
+        return parsedDate.getFullYear() === year
+          && parsedDate.getMonth() === month - 1
+          && parsedDate.getDate() === day;
+      };
       const getCareReminderRepeatInterval = reminder => (
         Number.isInteger(reminder.repeatIntervalMinutes)
         && reminder.repeatIntervalMinutes >= 1
@@ -1716,6 +1761,18 @@
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed)) return parsed.filter(isValidCareReminder);
           } catch (e) {}
+        }
+        return [];
+      });
+      const [careCalendarEvents, setCareCalendarEvents] = React.useState(() => {
+        const saved = localStorage.getItem(CARE_CALENDAR_EVENTS_STORAGE_KEY);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed.filter(isValidCareCalendarEvent);
+          } catch (error) {
+            console.error('Failed to load care calendar events:', error);
+          }
         }
         return [];
       });
@@ -2047,6 +2104,7 @@
         'sun_baby_growth_history_v1',
         'sun_baby_logs_v1',
         'sun_baby_care_reminders_v1',
+        CARE_CALENDAR_EVENTS_STORAGE_KEY,
         CARE_REMINDERS_ENABLED_STORAGE_KEY,
         CARE_REMINDER_FORM_DRAFT_STORAGE_KEY,
         'sun_baby_vaccination_logs_v1',
@@ -2188,7 +2246,7 @@
           setShowStorageManagerModal(true);
         }
         storageWarningLevelRef.current = nextLevel;
-      }, [babyInfo, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, noteCategories, milestones]);
+      }, [babyInfo, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, noteCategories, milestones, careCalendarEvents]);
 
       const clearAppStorageData = () => {
         APP_STORAGE_KEYS.forEach((key) => {
@@ -2290,6 +2348,10 @@
       React.useEffect(() => {
         safeSetStorageItem('sun_baby_care_reminders_v1', JSON.stringify(careReminders));
       }, [careReminders]);
+
+      React.useEffect(() => {
+        safeSetStorageItem(CARE_CALENDAR_EVENTS_STORAGE_KEY, JSON.stringify(careCalendarEvents));
+      }, [careCalendarEvents]);
 
       React.useEffect(() => {
         safeSetStorageItem(CARE_REMINDERS_ENABLED_STORAGE_KEY, String(areCareRemindersEnabled));
@@ -2440,6 +2502,7 @@
         growthHistory,
         logs,
         careReminders,
+        careCalendarEvents,
         careRemindersEnabled: areCareRemindersEnabled,
         careReminderFormDraft: isReminderFormDraftDirty ? {
           title: reminderTitle,
@@ -2486,6 +2549,7 @@
         const hasCurrentIdentity = backupData.appId === 'sun-baby-helper' && backupData.version === '1.3';
         const legacySignatureFields = [
           'careReminders',
+          'careCalendarEvents',
           'vaccinationLogs',
           'solidFoodLogs',
           'doctorNotes',
@@ -2509,6 +2573,7 @@
 
         const recordArrayFields = [
           'careReminders',
+          'careCalendarEvents',
           'vaccinationLogs',
           'solidFoodLogs',
           'doctorNotes',
@@ -2519,6 +2584,9 @@
           'notebookNotes'
         ];
         if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
+        if (hasOwn('careCalendarEvents')
+          && (!Array.isArray(backupData.careCalendarEvents)
+            || !backupData.careCalendarEvents.every(isValidCareCalendarEvent))) return false;
         if (hasOwn('careRemindersEnabled') && typeof backupData.careRemindersEnabled !== 'boolean') return false;
         if (hasOwn('careReminderFormDraft')
           && backupData.careReminderFormDraft !== null
@@ -2578,6 +2646,9 @@
         addEntry('sun_baby_logs_v1', backupData.logs);
         addEntry('sun_baby_care_reminders_v1', Array.isArray(backupData.careReminders)
           ? backupData.careReminders.filter(isValidCareReminder)
+          : []);
+        addEntry(CARE_CALENDAR_EVENTS_STORAGE_KEY, Array.isArray(backupData.careCalendarEvents)
+          ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent)
           : []);
         addEntry(CARE_REMINDERS_ENABLED_STORAGE_KEY, hasOwn('careRemindersEnabled')
           ? backupData.careRemindersEnabled
@@ -2851,6 +2922,9 @@
           .map(reminder => reminder.id);
         dueReminderIds.forEach(id => notifiedReminderIdsRef.current.add(id));
         setCareReminders(restoredCareReminders);
+        setCareCalendarEvents(Array.isArray(backupData.careCalendarEvents)
+          ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent)
+          : []);
         const restoredCareRemindersEnabled = typeof backupData.careRemindersEnabled === 'boolean'
           ? backupData.careRemindersEnabled
           : true;
@@ -2947,6 +3021,7 @@
         if (backupData.growthHistory) restoredSections.push('歷史測量列表');
         if (backupData.logs) restoredSections.push('照護日誌');
         if (backupData.careReminders) restoredSections.push('照護提醒');
+        if (backupData.careCalendarEvents) restoredSections.push('照護行事曆');
         if (backupData.vaccinationLogs) restoredSections.push('疫苗接種紀錄');
         if (backupData.solidFoodLogs) restoredSections.push('副食品試吃紀錄');
         if (backupData.doctorNotes || backupData.doctorQuestions || Object.prototype.hasOwnProperty.call(backupData, 'doctorVisitSummary')) restoredSections.push('看診備忘');
@@ -3815,6 +3890,7 @@
         setGrowthHistory([]);
         setLogs([]);
         setCareReminders([]);
+        setCareCalendarEvents([]);
         notifiedReminderIdsRef.current.clear();
         repeatedReminderToastTimesRef.current.clear();
         setVaccinationLogs([]);
@@ -3864,6 +3940,15 @@
         repeatedReminderToastTimesRef.current.clear();
         resetCareReminderFormDraft();
         showToast('🗑️ 已清除照護提醒');
+      };
+
+      const handleClearCareCalendarEvents = () => {
+        const confirmed = window.confirm(
+          '⚠️ 此操作將清除所有照護行事曆安排，不會刪除照護提醒或照護日誌。確定要繼續嗎？'
+        );
+        if (!confirmed) return;
+        setCareCalendarEvents([]);
+        showToast('🗑️ 已清除照護行事曆安排');
       };
 
       const handleClearBabyProfile = () => {
@@ -5270,6 +5355,158 @@
         repeatedReminderToastTimesRef.current.delete(reminder.id);
       };
 
+      const createCalendarEventDraft = (date = getLocalDateInputValue()) => ({
+        title: '',
+        date,
+        time: '',
+        category: 'appointment',
+        notes: ''
+      });
+      const resetCalendarEventDraft = () => {
+        setShowCalendarEventForm(false);
+        setEditingCalendarEventId(null);
+        setCalendarEventDraft(createCalendarEventDraft(selectedCalendarDate));
+        setHasUnsavedCalendarEventChanges(false);
+      };
+      const openCalendarEventForm = () => {
+        const startNewEvent = () => {
+          setEditingCalendarEventId(null);
+          setCalendarEventDraft(createCalendarEventDraft(selectedCalendarDate));
+          setHasUnsavedCalendarEventChanges(false);
+          setShowCalendarEventForm(true);
+        };
+        if (hasUnsavedCalendarEventChanges) {
+          requestUnsavedChangeConfirmation(
+            startNewEvent,
+            '放棄後會清除這次尚未儲存的行事曆安排，已儲存的安排不受影響。要新增另一項安排嗎？'
+          );
+          return;
+        }
+        startNewEvent();
+      };
+      const handleEditCalendarEvent = calendarEvent => {
+        const startEditing = () => {
+          setEditingCalendarEventId(calendarEvent.id);
+          setCalendarEventDraft({
+            title: calendarEvent.title,
+            date: calendarEvent.date,
+            time: calendarEvent.time,
+            category: calendarEvent.category,
+            notes: calendarEvent.notes
+          });
+          setHasUnsavedCalendarEventChanges(false);
+          setShowCalendarEventForm(true);
+        };
+        if (hasUnsavedCalendarEventChanges) {
+          requestUnsavedChangeConfirmation(
+            startEditing,
+            '放棄後會清除這次尚未儲存的行事曆安排，已儲存的安排不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        startEditing();
+      };
+      const handleRequestCloseCalendarEventForm = () => {
+        if (hasUnsavedCalendarEventChanges) {
+          requestUnsavedChangeConfirmation(
+            resetCalendarEventDraft,
+            '放棄後會清除這次尚未儲存的行事曆安排，已儲存的安排不受影響。要繼續編輯嗎？'
+          );
+          return;
+        }
+        resetCalendarEventDraft();
+      };
+      const updateCalendarEventDraft = (field, value) => {
+        setCalendarEventDraft(previous => ({ ...previous, [field]: value }));
+        setHasUnsavedCalendarEventChanges(true);
+      };
+      const handleAddCalendarEvent = event => {
+        event.preventDefault();
+        const newEvent = {
+          ...calendarEventDraft,
+          id: editingCalendarEventId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          title: calendarEventDraft.title.trim(),
+          notes: calendarEventDraft.notes.trim()
+        };
+        if (!isValidCareCalendarEvent(newEvent)) {
+          showToast('⚠️ 請填寫有效的安排名稱、日期與時間。');
+          return;
+        }
+        if (editingCalendarEventId === null && !ensureStorageCapacityForNewData()) return;
+        if (editingCalendarEventId !== null) {
+          setCareCalendarEvents(previous => previous.map(item => (
+            item.id === editingCalendarEventId ? newEvent : item
+          )));
+        } else {
+          setCareCalendarEvents(previous => [newEvent, ...previous]);
+        }
+        setSelectedCalendarDate(newEvent.date);
+        const eventDate = new Date(`${newEvent.date}T00:00:00`);
+        setCalendarMonth(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
+        resetCalendarEventDraft();
+        showToast(editingCalendarEventId === null ? '✅ 已新增照護行事曆安排。' : '✅ 已更新照護行事曆安排。');
+      };
+      const handleDeleteCalendarEvent = calendarEvent => {
+        if (!window.confirm(`確定要刪除「${calendarEvent.title}」這項行事曆安排嗎？`)) return;
+        setCareCalendarEvents(previous => previous.filter(item => item.id !== calendarEvent.id));
+        if (editingCalendarEventId === calendarEvent.id) resetCalendarEventDraft();
+        showToast('🗑️ 已刪除行事曆安排。');
+      };
+      const formatCalendarDateValue = date => (
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+      );
+      const careCalendarItems = [
+        ...careCalendarEvents.map(calendarEvent => ({
+          ...calendarEvent,
+          itemId: `event:${calendarEvent.id}`,
+          itemType: 'event',
+          typeLabel: CARE_CALENDAR_EVENT_TYPES[calendarEvent.category]
+        })),
+        ...careReminders.map(reminder => {
+          const dueAt = new Date(reminder.dueAt);
+          const dateTime = formatReminderDateTimeInput(dueAt);
+          return {
+            id: reminder.id,
+            itemId: `reminder:${reminder.id}`,
+            itemType: 'reminder',
+            title: reminder.title || '照護提醒',
+            date: dateTime.slice(0, 10),
+            time: dateTime.slice(11, 16),
+            typeLabel: '照護提醒',
+            repeatIntervalMinutes: getCareReminderRepeatInterval(reminder)
+          };
+        })
+      ];
+      const upcomingCareCalendarItems = careCalendarItems
+        .filter(item => item.date >= getLocalDateInputValue())
+        .sort((first, second) => `${first.date} ${first.time}`.localeCompare(`${second.date} ${second.time}`));
+      const selectedCareCalendarItems = careCalendarItems
+        .filter(item => item.date === selectedCalendarDate)
+        .sort((first, second) => first.time.localeCompare(second.time));
+      const calendarMonthDays = (() => {
+        const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+        const gridStart = new Date(firstDay.getFullYear(), firstDay.getMonth(), 1 - firstDay.getDay());
+        return Array.from({ length: 42 }, (_, index) => {
+          const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
+          return {
+            date,
+            value: formatCalendarDateValue(date),
+            isCurrentMonth: date.getMonth() === calendarMonth.getMonth()
+          };
+        });
+      })();
+      const handleSelectCalendarDate = dateValue => {
+        setSelectedCalendarDate(dateValue);
+        const date = new Date(`${dateValue}T00:00:00`);
+        setCalendarMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+        setCareCalendarDisplay('month');
+      };
+      const handleChangeCalendarMonth = offset => {
+        const nextMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + offset, 1);
+        setCalendarMonth(nextMonth);
+        setSelectedCalendarDate(formatCalendarDateValue(nextMonth));
+      };
+
       const handleStartEditLog = (log) => {
         setEditingLogId(log.id);
         setNewLogDate(log.date || getLocalDateInputValue());
@@ -6250,6 +6487,267 @@
             {/* Tab 3: Care Logs */}
             {activeTab === 'care' && (
               <div className="space-y-3">
+                <div className="flex gap-2" role="tablist" aria-label="照護日誌與行事曆">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={careTabView === 'journal'}
+                    onClick={() => setCareTabView('journal')}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${careTabView === 'journal' ? 'bg-amber-500 text-white' : 'bg-white border text-slate-600 hover:bg-amber-50'}`}
+                  >
+                    照護日誌
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={careTabView === 'calendar'}
+                    onClick={() => setCareTabView('calendar')}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${careTabView === 'calendar' ? 'bg-amber-500 text-white' : 'bg-white border text-slate-600 hover:bg-amber-50'}`}
+                  >
+                    照護行事曆
+                  </button>
+                </div>
+                {careTabView === 'calendar' ? (
+                  <div className={`p-4 rounded-2xl border space-y-4 ${cardBg}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-base">🗓️ 照護行事曆</h3>
+                        <p className="text-xs text-slate-500 mt-1">整理回診、疫苗與療育安排；已設定的照護提醒也會顯示在這裡。</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openCalendarEventForm}
+                        className="shrink-0 px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"
+                      >
+                        新增安排
+                      </button>
+                    </div>
+
+                    {showCalendarEventForm && (
+                      <form onSubmit={handleAddCalendarEvent} className="p-3 rounded-xl border border-amber-200 bg-amber-50/50 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <label className="text-xs font-bold text-slate-600">
+                            安排名稱
+                            <input
+                              type="text"
+                              value={calendarEventDraft.title}
+                              onChange={event => updateCalendarEventDraft('title', event.target.value)}
+                              maxLength={80}
+                              required
+                              placeholder="例如：早療評估、回診"
+                              className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+                            />
+                          </label>
+                          <label className="text-xs font-bold text-slate-600">
+                            類別
+                            <select
+                              value={calendarEventDraft.category}
+                              onChange={event => updateCalendarEventDraft('category', event.target.value)}
+                              className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+                            >
+                              {Object.entries(CARE_CALENDAR_EVENT_TYPES).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="text-xs font-bold text-slate-600">
+                            日期
+                            <input
+                              type="date"
+                              value={calendarEventDraft.date}
+                              onChange={event => updateCalendarEventDraft('date', event.target.value)}
+                              required
+                              className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+                            />
+                          </label>
+                          <label className="text-xs font-bold text-slate-600">
+                            時間（選填）
+                            <input
+                              type="time"
+                              value={calendarEventDraft.time}
+                              onChange={event => updateCalendarEventDraft('time', event.target.value)}
+                              className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+                            />
+                          </label>
+                        </div>
+                        <label className="block text-xs font-bold text-slate-600">
+                          備註（選填）
+                          <textarea
+                            value={calendarEventDraft.notes}
+                            onChange={event => updateCalendarEventDraft('notes', event.target.value)}
+                            maxLength={500}
+                            rows={2}
+                            className="w-full mt-1 p-2 border rounded-lg text-xs bg-white resize-y"
+                          />
+                        </label>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={handleRequestCloseCalendarEventForm}
+                            className="px-3 py-1.5 border rounded-lg text-xs font-bold text-slate-600"
+                          >
+                            取消
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-3 py-1.5 bg-amber-500 text-white rounded-lg text-xs font-bold hover:bg-amber-600"
+                          >
+                            {editingCalendarEventId === null ? '儲存安排' : '更新安排'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={careCalendarDisplay === 'upcoming'}
+                        onClick={() => setCareCalendarDisplay('upcoming')}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold ${careCalendarDisplay === 'upcoming' ? 'bg-amber-100 text-amber-800' : 'bg-white border text-slate-600'}`}
+                      >
+                        近期安排
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={careCalendarDisplay === 'month'}
+                        onClick={() => setCareCalendarDisplay('month')}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold ${careCalendarDisplay === 'month' ? 'bg-amber-100 text-amber-800' : 'bg-white border text-slate-600'}`}
+                      >
+                        月曆
+                      </button>
+                    </div>
+
+                    {careCalendarDisplay === 'upcoming' ? (
+                      <div className="space-y-2" aria-label="近期安排清單">
+                        {upcomingCareCalendarItems.length === 0 ? (
+                          <div className="p-5 text-center text-xs text-slate-400 border rounded-xl bg-slate-50">
+                            近期沒有安排或照護提醒。可新增回診、疫苗或療育安排。
+                          </div>
+                        ) : upcomingCareCalendarItems.map(item => (
+                          <div key={item.itemId} className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectCalendarDate(item.date)}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <span className="text-[10px] font-bold text-amber-700">{item.typeLabel}</span>
+                              <span className="block truncate text-sm font-semibold text-slate-700">{item.title}</span>
+                              <span className="text-xs text-slate-500">
+                                {new Date(`${item.date}T00:00:00`).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' })}
+                                {item.time ? ` · ${item.time}` : ''}
+                                {item.repeatIntervalMinutes ? ' · 重複提醒' : ''}
+                              </span>
+                              {item.notes && <span className="block whitespace-pre-wrap text-xs text-slate-500">{item.notes}</span>}
+                            </button>
+                            {item.itemType === 'event' && (
+                              <div className="flex shrink-0 gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditCalendarEvent(item)}
+                                  className="px-2 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50 rounded-lg"
+                                  aria-label={`編輯安排：${item.title}`}
+                                >
+                                  編輯
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCalendarEvent(item)}
+                                  className="px-2 py-1 text-xs font-bold text-red-600 hover:bg-slate-50 rounded-lg"
+                                  aria-label={`刪除安排：${item.title}`}
+                                >
+                                  刪除
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleChangeCalendarMonth(-1)}
+                            className="px-3 py-2 rounded-lg border text-xs font-bold text-slate-600"
+                            aria-label="上一個月"
+                          >
+                            上個月
+                          </button>
+                          <h4 className="font-bold text-sm text-slate-700">
+                            {calendarMonth.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' })}
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => handleChangeCalendarMonth(1)}
+                            className="px-3 py-2 rounded-lg border text-xs font-bold text-slate-600"
+                            aria-label="下一個月"
+                          >
+                            下個月
+                          </button>
+                        </div>
+                        <div className="grid gap-1 text-center text-[11px] font-bold text-slate-500" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+                          {['日', '一', '二', '三', '四', '五', '六'].map(day => <span key={day}>{day}</span>)}
+                        </div>
+                        <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+                          {calendarMonthDays.map(day => {
+                            const itemCount = careCalendarItems.filter(item => item.date === day.value).length;
+                            return (
+                              <button
+                                key={day.value}
+                                type="button"
+                                aria-label={`${day.value}${itemCount ? `，${itemCount} 項安排` : ''}`}
+                                aria-pressed={selectedCalendarDate === day.value}
+                                onClick={() => handleSelectCalendarDate(day.value)}
+                                className={`h-12 rounded-lg border p-1 text-xs ${selectedCalendarDate === day.value ? 'bg-amber-500 text-white border-amber-500' : day.isCurrentMonth ? 'bg-white text-slate-700' : 'bg-slate-50 text-slate-400'}`}
+                              >
+                                <span className="block">{day.date.getDate()}</span>
+                                {itemCount > 0 && <span className="block text-[9px]">{itemCount} 項</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="space-y-2 border-t pt-3">
+                          <h4 className="text-xs font-bold text-slate-700">
+                            {new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' })}
+                          </h4>
+                          {selectedCareCalendarItems.length === 0 ? (
+                            <p className="text-xs text-slate-400">這一天沒有安排或照護提醒。</p>
+                          ) : selectedCareCalendarItems.map(item => (
+                            <div key={item.itemId} className="flex items-center justify-between gap-2 rounded-lg bg-white border p-2">
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-bold text-amber-700">{item.typeLabel}{item.time ? ` · ${item.time}` : ''}</span>
+                                <p className="truncate text-xs font-semibold text-slate-700">{item.title}</p>
+                                {item.notes && <p className="whitespace-pre-wrap text-[11px] text-slate-500">{item.notes}</p>}
+                              </div>
+                              {item.itemType === 'event' && (
+                                <div className="flex shrink-0 gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEditCalendarEvent(item)}
+                                    className="px-2 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50 rounded-lg"
+                                    aria-label={`編輯安排：${item.title}`}
+                                  >
+                                    編輯
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteCalendarEvent(item)}
+                                    className="px-2 py-1 text-xs font-bold text-red-600 hover:bg-slate-50 rounded-lg"
+                                    aria-label={`刪除安排：${item.title}`}
+                                  >
+                                    刪除
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-400">行事曆安排儲存在此裝置，並會納入備份與還原；照護提醒仍沿用原有提醒設定。</p>
+                  </div>
+                ) : (
+                  <>
                 <div className="flex justify-between items-center mb-1">
                   <h3 className="font-bold text-sm">🍼 照護日誌</h3>
                   <button
@@ -6429,6 +6927,8 @@
                     </div>
                     );
                   })
+                )}
+                  </>
                 )}
               </div>
             )}
@@ -8220,6 +8720,13 @@
                     >
                       <Icon name="trash" className="w-4 h-4" />
                       清除照護提醒
+                    </button>
+                    <button
+                      onClick={handleClearCareCalendarEvents}
+                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Icon name="trash" className="w-4 h-4" />
+                      清除照護行事曆
                     </button>
                     <button
                       onClick={handleClearDoctorNotes}

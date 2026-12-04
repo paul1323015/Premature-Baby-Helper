@@ -30,6 +30,14 @@ test('confirms clearing all data and restoring default settings', async ({ page 
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
+    localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify([{
+      id: 'calendar-clear-test',
+      title: '清除測試安排',
+      date: '2026-12-10',
+      time: '',
+      category: 'appointment',
+      notes: ''
+    }]));
   });
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
@@ -49,4 +57,53 @@ test('confirms clearing all data and restoring default settings', async ({ page 
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_doctor_note_category_v1')
   ))).toBe('門診提問');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_care_calendar_events_v1') || '[]')
+  ))).toEqual([]);
+});
+
+test('clears only care calendar events from data management', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify([{
+      id: 'calendar-to-clear',
+      title: '要清除的行事曆安排',
+      date: '2026-12-10',
+      time: '',
+      category: 'appointment',
+      notes: ''
+    }]));
+    localStorage.setItem('sun_baby_care_reminders_v1', JSON.stringify([{
+      id: 'reminder-to-keep',
+      title: '要保留的照護提醒',
+      dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      repeatIntervalMinutes: null
+    }]));
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{
+      id: 'log-to-keep',
+      type: 'feeding',
+      date: '2026-12-04',
+      amount: '60'
+    }]));
+  });
+  await page.goto('/');
+  await page.getByTitle('開啟資料管理').click();
+
+  let confirmationMessage = '';
+  page.once('dialog', async dialog => {
+    confirmationMessage = dialog.message();
+    await dialog.accept();
+  });
+  await page.getByRole('button', { name: '清除照護行事曆' }).click();
+
+  expect(confirmationMessage).toContain('不會刪除照護提醒或照護日誌');
+  await expect(page.getByText('已清除照護行事曆安排')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_care_calendar_events_v1') || '[]'
+  ))).toEqual([]);
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_care_reminders_v1') || '[]'
+  ))).toEqual([expect.objectContaining({ id: 'reminder-to-keep' })]);
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_logs_v1') || '[]'
+  ))).toEqual([expect.objectContaining({ id: 'log-to-keep' })]);
 });

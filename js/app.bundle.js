@@ -1313,6 +1313,26 @@ function App() {
   });
   const isNightMode = themeMode === 'dark' || themeMode === 'system' && systemPrefersDark;
   const [activeTab, setActiveTab] = React.useState('dashboard');
+  const [careTabView, setCareTabView] = React.useState('journal');
+  const [careCalendarDisplay, setCareCalendarDisplay] = React.useState('upcoming');
+  const [selectedCalendarDate, setSelectedCalendarDate] = React.useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  });
+  const [calendarMonth, setCalendarMonth] = React.useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [showCalendarEventForm, setShowCalendarEventForm] = React.useState(false);
+  const [editingCalendarEventId, setEditingCalendarEventId] = React.useState(null);
+  const [calendarEventDraft, setCalendarEventDraft] = React.useState({
+    title: '',
+    date: '',
+    time: '',
+    category: 'appointment',
+    notes: ''
+  });
+  const [hasUnsavedCalendarEventChanges, setHasUnsavedCalendarEventChanges] = React.useState(false);
   const [showHelpModal, setShowHelpModal] = React.useState(false);
   const [systemInfo, setSystemInfo] = React.useState({
     deviceModel: '讀取中…',
@@ -1833,6 +1853,19 @@ function App() {
     return detail || '—';
   };
   const isValidCareReminder = reminder => reminder && typeof reminder.id === 'string' && typeof reminder.title === 'string' && typeof reminder.dueAt === 'string' && Number.isFinite(new Date(reminder.dueAt).getTime());
+  const CARE_CALENDAR_EVENTS_STORAGE_KEY = 'sun_baby_care_calendar_events_v1';
+  const CARE_CALENDAR_EVENT_TYPES = {
+    appointment: '回診',
+    vaccination: '疫苗',
+    therapy: '療育',
+    other: '其他'
+  };
+  const isValidCareCalendarEvent = event => {
+    if (!event || typeof event.id !== 'string' || typeof event.title !== 'string' || !event.title.trim() || event.title.length > 80 || typeof event.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(event.date) || !(event.time === '' || typeof event.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.time)) || !Object.prototype.hasOwnProperty.call(CARE_CALENDAR_EVENT_TYPES, event.category) || typeof event.notes !== 'string' || event.notes.length > 500) return false;
+    const [year, month, day] = event.date.split('-').map(Number);
+    const parsedDate = new Date(year, month - 1, day);
+    return parsedDate.getFullYear() === year && parsedDate.getMonth() === month - 1 && parsedDate.getDate() === day;
+  };
   const getCareReminderRepeatInterval = reminder => Number.isInteger(reminder.repeatIntervalMinutes) && reminder.repeatIntervalMinutes >= 1 && reminder.repeatIntervalMinutes <= 1440 ? reminder.repeatIntervalMinutes : null;
   const getCareReminderNotificationTime = reminder => {
     const nextRepeatAt = new Date(reminder.nextRepeatToastAt || '').getTime();
@@ -1865,6 +1898,18 @@ function App() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed.filter(isValidCareReminder);
       } catch (e) {}
+    }
+    return [];
+  });
+  const [careCalendarEvents, setCareCalendarEvents] = React.useState(() => {
+    const saved = localStorage.getItem(CARE_CALENDAR_EVENTS_STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.filter(isValidCareCalendarEvent);
+      } catch (error) {
+        console.error('Failed to load care calendar events:', error);
+      }
     }
     return [];
   });
@@ -2165,7 +2210,7 @@ function App() {
   });
   const [pastedJson, setPastedJson] = React.useState('');
   const LEGACY_BACKUP_STORAGE_KEYS = ['sun_baby_recent_auto_backups_v1', 'sun_baby_advanced_restore_enabled_v1', 'sun_baby_emergency_snapshot_v1'];
-  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', CARE_REMINDERS_ENABLED_STORAGE_KEY, CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', NOTEBOOK_FORM_DRAFT_STORAGE_KEY, 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
+  const APP_STORAGE_KEYS = ['sun_baby_profile_v5', 'sun_baby_growth_history_v1', 'sun_baby_logs_v1', 'sun_baby_care_reminders_v1', CARE_CALENDAR_EVENTS_STORAGE_KEY, CARE_REMINDERS_ENABLED_STORAGE_KEY, CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, 'sun_baby_vaccination_logs_v1', 'sun_baby_solid_food_logs_v1', VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, FOOD_NAME_SUGGESTIONS_STORAGE_KEY, 'sun_baby_doctor_notes_v1', doctorNoteCategoryStorageKey, 'sun_baby_doctor_visit_summary_v1', 'sun_baby_notes_v1', NOTEBOOK_FORM_DRAFT_STORAGE_KEY, 'sun_baby_note_categories_v1', noteCategoryStorageKey, 'sun_baby_milestones_v1', 'sun_baby_night_mode_v1', 'sun_baby_theme_mode_v1', 'sun_baby_pdf_export_options_v1', 'sun_baby_growth_chart_options_v1', ...LEGACY_BACKUP_STORAGE_KEYS];
   const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
   const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
   const calculateStorageUsage = () => {
@@ -2280,7 +2325,7 @@ function App() {
       setShowStorageManagerModal(true);
     }
     storageWarningLevelRef.current = nextLevel;
-  }, [babyInfo, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, noteCategories, milestones]);
+  }, [babyInfo, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, noteCategories, milestones, careCalendarEvents]);
   const clearAppStorageData = () => {
     APP_STORAGE_KEYS.forEach(key => {
       try {
@@ -2390,6 +2435,9 @@ function App() {
   React.useEffect(() => {
     safeSetStorageItem('sun_baby_care_reminders_v1', JSON.stringify(careReminders));
   }, [careReminders]);
+  React.useEffect(() => {
+    safeSetStorageItem(CARE_CALENDAR_EVENTS_STORAGE_KEY, JSON.stringify(careCalendarEvents));
+  }, [careCalendarEvents]);
   React.useEffect(() => {
     safeSetStorageItem(CARE_REMINDERS_ENABLED_STORAGE_KEY, String(areCareRemindersEnabled));
   }, [areCareRemindersEnabled]);
@@ -2511,6 +2559,7 @@ function App() {
     growthHistory,
     logs,
     careReminders,
+    careCalendarEvents,
     careRemindersEnabled: areCareRemindersEnabled,
     careReminderFormDraft: isReminderFormDraftDirty ? {
       title: reminderTitle,
@@ -2552,12 +2601,13 @@ function App() {
     if (!isBackupRecord(backupData)) return false;
     const hasOwn = key => Object.prototype.hasOwnProperty.call(backupData, key);
     const hasCurrentIdentity = backupData.appId === 'sun-baby-helper' && backupData.version === '1.3';
-    const legacySignatureFields = ['careReminders', 'vaccinationLogs', 'solidFoodLogs', 'doctorNotes', 'doctorQuestions', 'doctorVisitSummary', 'milestones', 'noteCategories', 'notebookNotes'];
+    const legacySignatureFields = ['careReminders', 'careCalendarEvents', 'vaccinationLogs', 'solidFoodLogs', 'doctorNotes', 'doctorQuestions', 'doctorVisitSummary', 'milestones', 'noteCategories', 'notebookNotes'];
     const hasLegacyIdentity = !hasOwn('appId') && typeof backupData.version === 'string' && typeof backupData.exportTimestamp === 'string' && isBackupRecord(backupData.babyInfo) && isBackupRecordArray(backupData.growthHistory) && isBackupRecordArray(backupData.logs) && legacySignatureFields.some(hasOwn);
     if (!hasCurrentIdentity && !hasLegacyIdentity) return false;
     if (!isBackupRecord(backupData.babyInfo) || !isBackupRecordArray(backupData.growthHistory) || !isBackupRecordArray(backupData.logs)) return false;
-    const recordArrayFields = ['careReminders', 'vaccinationLogs', 'solidFoodLogs', 'doctorNotes', 'doctorQuestions', 'milestones', 'notes', 'notebook', 'notebookNotes'];
+    const recordArrayFields = ['careReminders', 'careCalendarEvents', 'vaccinationLogs', 'solidFoodLogs', 'doctorNotes', 'doctorQuestions', 'milestones', 'notes', 'notebook', 'notebookNotes'];
     if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
+    if (hasOwn('careCalendarEvents') && (!Array.isArray(backupData.careCalendarEvents) || !backupData.careCalendarEvents.every(isValidCareCalendarEvent))) return false;
     if (hasOwn('careRemindersEnabled') && typeof backupData.careRemindersEnabled !== 'boolean') return false;
     if (hasOwn('careReminderFormDraft') && backupData.careReminderFormDraft !== null && !isValidCareReminderFormDraft(backupData.careReminderFormDraft)) return false;
     if (hasOwn('notebookFormDraft') && backupData.notebookFormDraft !== null && !isValidNotebookFormDraft(backupData.notebookFormDraft)) return false;
@@ -2599,6 +2649,7 @@ function App() {
     })));
     addEntry('sun_baby_logs_v1', backupData.logs);
     addEntry('sun_baby_care_reminders_v1', Array.isArray(backupData.careReminders) ? backupData.careReminders.filter(isValidCareReminder) : []);
+    addEntry(CARE_CALENDAR_EVENTS_STORAGE_KEY, Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent) : []);
     addEntry(CARE_REMINDERS_ENABLED_STORAGE_KEY, hasOwn('careRemindersEnabled') ? backupData.careRemindersEnabled : true);
     addEntry(CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, backupData.careReminderFormDraft || null);
     addEntry('sun_baby_doctor_visit_summary_v1', typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '');
@@ -2807,6 +2858,7 @@ function App() {
     const dueReminderIds = restoredCareReminders.filter(reminder => new Date(reminder.dueAt).getTime() <= Date.now()).map(reminder => reminder.id);
     dueReminderIds.forEach(id => notifiedReminderIdsRef.current.add(id));
     setCareReminders(restoredCareReminders);
+    setCareCalendarEvents(Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents.filter(isValidCareCalendarEvent) : []);
     const restoredCareRemindersEnabled = typeof backupData.careRemindersEnabled === 'boolean' ? backupData.careRemindersEnabled : true;
     setAreCareRemindersEnabled(restoredCareRemindersEnabled);
     const restoredCareReminderFormDraft = isValidCareReminderFormDraft(backupData.careReminderFormDraft) ? backupData.careReminderFormDraft : null;
@@ -2852,6 +2904,7 @@ function App() {
     if (backupData.growthHistory) restoredSections.push('歷史測量列表');
     if (backupData.logs) restoredSections.push('照護日誌');
     if (backupData.careReminders) restoredSections.push('照護提醒');
+    if (backupData.careCalendarEvents) restoredSections.push('照護行事曆');
     if (backupData.vaccinationLogs) restoredSections.push('疫苗接種紀錄');
     if (backupData.solidFoodLogs) restoredSections.push('副食品試吃紀錄');
     if (backupData.doctorNotes || backupData.doctorQuestions || Object.prototype.hasOwnProperty.call(backupData, 'doctorVisitSummary')) restoredSections.push('看診備忘');
@@ -3621,6 +3674,7 @@ function App() {
     setGrowthHistory([]);
     setLogs([]);
     setCareReminders([]);
+    setCareCalendarEvents([]);
     notifiedReminderIdsRef.current.clear();
     repeatedReminderToastTimesRef.current.clear();
     setVaccinationLogs([]);
@@ -3664,6 +3718,12 @@ function App() {
     repeatedReminderToastTimesRef.current.clear();
     resetCareReminderFormDraft();
     showToast('🗑️ 已清除照護提醒');
+  };
+  const handleClearCareCalendarEvents = () => {
+    const confirmed = window.confirm('⚠️ 此操作將清除所有照護行事曆安排，不會刪除照護提醒或照護日誌。確定要繼續嗎？');
+    if (!confirmed) return;
+    setCareCalendarEvents([]);
+    showToast('🗑️ 已清除照護行事曆安排');
   };
   const handleClearBabyProfile = () => {
     const confirmed = window.confirm('⚠️ 此操作將清除寶寶姓名、性別、出生資料與目前身高體重等基本資料，但不會刪除照護日誌、看診備忘或生長數據。確定要繼續嗎？');
@@ -5103,6 +5163,142 @@ function App() {
     notifiedReminderIdsRef.current.delete(reminder.id);
     repeatedReminderToastTimesRef.current.delete(reminder.id);
   };
+  const createCalendarEventDraft = (date = getLocalDateInputValue()) => ({
+    title: '',
+    date,
+    time: '',
+    category: 'appointment',
+    notes: ''
+  });
+  const resetCalendarEventDraft = () => {
+    setShowCalendarEventForm(false);
+    setEditingCalendarEventId(null);
+    setCalendarEventDraft(createCalendarEventDraft(selectedCalendarDate));
+    setHasUnsavedCalendarEventChanges(false);
+  };
+  const openCalendarEventForm = () => {
+    const startNewEvent = () => {
+      setEditingCalendarEventId(null);
+      setCalendarEventDraft(createCalendarEventDraft(selectedCalendarDate));
+      setHasUnsavedCalendarEventChanges(false);
+      setShowCalendarEventForm(true);
+    };
+    if (hasUnsavedCalendarEventChanges) {
+      requestUnsavedChangeConfirmation(startNewEvent, '放棄後會清除這次尚未儲存的行事曆安排，已儲存的安排不受影響。要新增另一項安排嗎？');
+      return;
+    }
+    startNewEvent();
+  };
+  const handleEditCalendarEvent = calendarEvent => {
+    const startEditing = () => {
+      setEditingCalendarEventId(calendarEvent.id);
+      setCalendarEventDraft({
+        title: calendarEvent.title,
+        date: calendarEvent.date,
+        time: calendarEvent.time,
+        category: calendarEvent.category,
+        notes: calendarEvent.notes
+      });
+      setHasUnsavedCalendarEventChanges(false);
+      setShowCalendarEventForm(true);
+    };
+    if (hasUnsavedCalendarEventChanges) {
+      requestUnsavedChangeConfirmation(startEditing, '放棄後會清除這次尚未儲存的行事曆安排，已儲存的安排不受影響。要繼續編輯嗎？');
+      return;
+    }
+    startEditing();
+  };
+  const handleRequestCloseCalendarEventForm = () => {
+    if (hasUnsavedCalendarEventChanges) {
+      requestUnsavedChangeConfirmation(resetCalendarEventDraft, '放棄後會清除這次尚未儲存的行事曆安排，已儲存的安排不受影響。要繼續編輯嗎？');
+      return;
+    }
+    resetCalendarEventDraft();
+  };
+  const updateCalendarEventDraft = (field, value) => {
+    setCalendarEventDraft(previous => ({
+      ...previous,
+      [field]: value
+    }));
+    setHasUnsavedCalendarEventChanges(true);
+  };
+  const handleAddCalendarEvent = event => {
+    event.preventDefault();
+    const newEvent = {
+      ...calendarEventDraft,
+      id: editingCalendarEventId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title: calendarEventDraft.title.trim(),
+      notes: calendarEventDraft.notes.trim()
+    };
+    if (!isValidCareCalendarEvent(newEvent)) {
+      showToast('⚠️ 請填寫有效的安排名稱、日期與時間。');
+      return;
+    }
+    if (editingCalendarEventId === null && !ensureStorageCapacityForNewData()) return;
+    if (editingCalendarEventId !== null) {
+      setCareCalendarEvents(previous => previous.map(item => item.id === editingCalendarEventId ? newEvent : item));
+    } else {
+      setCareCalendarEvents(previous => [newEvent, ...previous]);
+    }
+    setSelectedCalendarDate(newEvent.date);
+    const eventDate = new Date(`${newEvent.date}T00:00:00`);
+    setCalendarMonth(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
+    resetCalendarEventDraft();
+    showToast(editingCalendarEventId === null ? '✅ 已新增照護行事曆安排。' : '✅ 已更新照護行事曆安排。');
+  };
+  const handleDeleteCalendarEvent = calendarEvent => {
+    if (!window.confirm(`確定要刪除「${calendarEvent.title}」這項行事曆安排嗎？`)) return;
+    setCareCalendarEvents(previous => previous.filter(item => item.id !== calendarEvent.id));
+    if (editingCalendarEventId === calendarEvent.id) resetCalendarEventDraft();
+    showToast('🗑️ 已刪除行事曆安排。');
+  };
+  const formatCalendarDateValue = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const careCalendarItems = [...careCalendarEvents.map(calendarEvent => ({
+    ...calendarEvent,
+    itemId: `event:${calendarEvent.id}`,
+    itemType: 'event',
+    typeLabel: CARE_CALENDAR_EVENT_TYPES[calendarEvent.category]
+  })), ...careReminders.map(reminder => {
+    const dueAt = new Date(reminder.dueAt);
+    const dateTime = formatReminderDateTimeInput(dueAt);
+    return {
+      id: reminder.id,
+      itemId: `reminder:${reminder.id}`,
+      itemType: 'reminder',
+      title: reminder.title || '照護提醒',
+      date: dateTime.slice(0, 10),
+      time: dateTime.slice(11, 16),
+      typeLabel: '照護提醒',
+      repeatIntervalMinutes: getCareReminderRepeatInterval(reminder)
+    };
+  })];
+  const upcomingCareCalendarItems = careCalendarItems.filter(item => item.date >= getLocalDateInputValue()).sort((first, second) => `${first.date} ${first.time}`.localeCompare(`${second.date} ${second.time}`));
+  const selectedCareCalendarItems = careCalendarItems.filter(item => item.date === selectedCalendarDate).sort((first, second) => first.time.localeCompare(second.time));
+  const calendarMonthDays = (() => {
+    const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const gridStart = new Date(firstDay.getFullYear(), firstDay.getMonth(), 1 - firstDay.getDay());
+    return Array.from({
+      length: 42
+    }, (_, index) => {
+      const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
+      return {
+        date,
+        value: formatCalendarDateValue(date),
+        isCurrentMonth: date.getMonth() === calendarMonth.getMonth()
+      };
+    });
+  })();
+  const handleSelectCalendarDate = dateValue => {
+    setSelectedCalendarDate(dateValue);
+    const date = new Date(`${dateValue}T00:00:00`);
+    setCalendarMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    setCareCalendarDisplay('month');
+  };
+  const handleChangeCalendarMonth = offset => {
+    const nextMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + offset, 1);
+    setCalendarMonth(nextMonth);
+    setSelectedCalendarDate(formatCalendarDateValue(nextMonth));
+  };
   const handleStartEditLog = log => {
     setEditingLogId(log.id);
     setNewLogDate(log.date || getLocalDateInputValue());
@@ -6013,6 +6209,218 @@ function App() {
   }, "刪除")))))), activeTab === 'care' && /*#__PURE__*/React.createElement("div", {
     className: "space-y-3"
   }, /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2",
+    role: "tablist",
+    "aria-label": "照護日誌與行事曆"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    role: "tab",
+    "aria-selected": careTabView === 'journal',
+    onClick: () => setCareTabView('journal'),
+    className: `px-3 py-2 rounded-xl text-xs font-bold transition-colors ${careTabView === 'journal' ? 'bg-amber-500 text-white' : 'bg-white border text-slate-600 hover:bg-amber-50'}`
+  }, "照護日誌"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    role: "tab",
+    "aria-selected": careTabView === 'calendar',
+    onClick: () => setCareTabView('calendar'),
+    className: `px-3 py-2 rounded-xl text-xs font-bold transition-colors ${careTabView === 'calendar' ? 'bg-amber-500 text-white' : 'bg-white border text-slate-600 hover:bg-amber-50'}`
+  }, "照護行事曆")), careTabView === 'calendar' ? /*#__PURE__*/React.createElement("div", {
+    className: `p-4 rounded-2xl border space-y-4 ${cardBg}`
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-3"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
+    className: "font-bold text-base"
+  }, "🗓️ 照護行事曆"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-500 mt-1"
+  }, "整理回診、疫苗與療育安排；已設定的照護提醒也會顯示在這裡。")), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: openCalendarEventForm,
+    className: "shrink-0 px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"
+  }, "新增安排")), showCalendarEventForm && /*#__PURE__*/React.createElement("form", {
+    onSubmit: handleAddCalendarEvent,
+    className: "p-3 rounded-xl border border-amber-200 bg-amber-50/50 space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-xs font-bold text-slate-600"
+  }, "安排名稱", /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: calendarEventDraft.title,
+    onChange: event => updateCalendarEventDraft('title', event.target.value),
+    maxLength: 80,
+    required: true,
+    placeholder: "例如：早療評估、回診",
+    className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+  })), /*#__PURE__*/React.createElement("label", {
+    className: "text-xs font-bold text-slate-600"
+  }, "類別", /*#__PURE__*/React.createElement("select", {
+    value: calendarEventDraft.category,
+    onChange: event => updateCalendarEventDraft('category', event.target.value),
+    className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+  }, Object.entries(CARE_CALENDAR_EVENT_TYPES).map(([value, label]) => /*#__PURE__*/React.createElement("option", {
+    key: value,
+    value: value
+  }, label)))), /*#__PURE__*/React.createElement("label", {
+    className: "text-xs font-bold text-slate-600"
+  }, "日期", /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: calendarEventDraft.date,
+    onChange: event => updateCalendarEventDraft('date', event.target.value),
+    required: true,
+    className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+  })), /*#__PURE__*/React.createElement("label", {
+    className: "text-xs font-bold text-slate-600"
+  }, "時間（選填）", /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: calendarEventDraft.time,
+    onChange: event => updateCalendarEventDraft('time', event.target.value),
+    className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white"
+  }))), /*#__PURE__*/React.createElement("label", {
+    className: "block text-xs font-bold text-slate-600"
+  }, "備註（選填）", /*#__PURE__*/React.createElement("textarea", {
+    value: calendarEventDraft.notes,
+    onChange: event => updateCalendarEventDraft('notes', event.target.value),
+    maxLength: 500,
+    rows: 2,
+    className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white resize-y"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-end gap-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: handleRequestCloseCalendarEventForm,
+    className: "px-3 py-1.5 border rounded-lg text-xs font-bold text-slate-600"
+  }, "取消"), /*#__PURE__*/React.createElement("button", {
+    type: "submit",
+    className: "px-3 py-1.5 bg-amber-500 text-white rounded-lg text-xs font-bold hover:bg-amber-600"
+  }, editingCalendarEventId === null ? '儲存安排' : '更新安排'))), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-pressed": careCalendarDisplay === 'upcoming',
+    onClick: () => setCareCalendarDisplay('upcoming'),
+    className: `px-3 py-2 rounded-xl text-xs font-bold ${careCalendarDisplay === 'upcoming' ? 'bg-amber-100 text-amber-800' : 'bg-white border text-slate-600'}`
+  }, "近期安排"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-pressed": careCalendarDisplay === 'month',
+    onClick: () => setCareCalendarDisplay('month'),
+    className: `px-3 py-2 rounded-xl text-xs font-bold ${careCalendarDisplay === 'month' ? 'bg-amber-100 text-amber-800' : 'bg-white border text-slate-600'}`
+  }, "月曆")), careCalendarDisplay === 'upcoming' ? /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2",
+    "aria-label": "近期安排清單"
+  }, upcomingCareCalendarItems.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    className: "p-5 text-center text-xs text-slate-400 border rounded-xl bg-slate-50"
+  }, "近期沒有安排或照護提醒。可新增回診、疫苗或療育安排。") : upcomingCareCalendarItems.map(item => /*#__PURE__*/React.createElement("div", {
+    key: item.itemId,
+    className: "flex items-center justify-between gap-3 rounded-xl border bg-white p-3"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleSelectCalendarDate(item.date),
+    className: "min-w-0 flex-1 text-left"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] font-bold text-amber-700"
+  }, item.typeLabel), /*#__PURE__*/React.createElement("span", {
+    className: "block truncate text-sm font-semibold text-slate-700"
+  }, item.title), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs text-slate-500"
+  }, new Date(`${item.date}T00:00:00`).toLocaleDateString('zh-TW', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }), item.time ? ` · ${item.time}` : '', item.repeatIntervalMinutes ? ' · 重複提醒' : ''), item.notes && /*#__PURE__*/React.createElement("span", {
+    className: "block whitespace-pre-wrap text-xs text-slate-500"
+  }, item.notes)), item.itemType === 'event' && /*#__PURE__*/React.createElement("div", {
+    className: "flex shrink-0 gap-1"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleEditCalendarEvent(item),
+    className: "px-2 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50 rounded-lg",
+    "aria-label": `編輯安排：${item.title}`
+  }, "編輯"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleDeleteCalendarEvent(item),
+    className: "px-2 py-1 text-xs font-bold text-red-600 hover:bg-slate-50 rounded-lg",
+    "aria-label": `刪除安排：${item.title}`
+  }, "刪除"))))) : /*#__PURE__*/React.createElement("div", {
+    className: "space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleChangeCalendarMonth(-1),
+    className: "px-3 py-2 rounded-lg border text-xs font-bold text-slate-600",
+    "aria-label": "上一個月"
+  }, "上個月"), /*#__PURE__*/React.createElement("h4", {
+    className: "font-bold text-sm text-slate-700"
+  }, calendarMonth.toLocaleDateString('zh-TW', {
+    year: 'numeric',
+    month: 'long'
+  })), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleChangeCalendarMonth(1),
+    className: "px-3 py-2 rounded-lg border text-xs font-bold text-slate-600",
+    "aria-label": "下一個月"
+  }, "下個月")), /*#__PURE__*/React.createElement("div", {
+    className: "grid gap-1 text-center text-[11px] font-bold text-slate-500",
+    style: {
+      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))'
+    }
+  }, ['日', '一', '二', '三', '四', '五', '六'].map(day => /*#__PURE__*/React.createElement("span", {
+    key: day
+  }, day))), /*#__PURE__*/React.createElement("div", {
+    className: "grid gap-1",
+    style: {
+      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))'
+    }
+  }, calendarMonthDays.map(day => {
+    const itemCount = careCalendarItems.filter(item => item.date === day.value).length;
+    return /*#__PURE__*/React.createElement("button", {
+      key: day.value,
+      type: "button",
+      "aria-label": `${day.value}${itemCount ? `，${itemCount} 項安排` : ''}`,
+      "aria-pressed": selectedCalendarDate === day.value,
+      onClick: () => handleSelectCalendarDate(day.value),
+      className: `h-12 rounded-lg border p-1 text-xs ${selectedCalendarDate === day.value ? 'bg-amber-500 text-white border-amber-500' : day.isCurrentMonth ? 'bg-white text-slate-700' : 'bg-slate-50 text-slate-400'}`
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "block"
+    }, day.date.getDate()), itemCount > 0 && /*#__PURE__*/React.createElement("span", {
+      className: "block text-[9px]"
+    }, itemCount, " 項"));
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 border-t pt-3"
+  }, /*#__PURE__*/React.createElement("h4", {
+    className: "text-xs font-bold text-slate-700"
+  }, new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('zh-TW', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  })), selectedCareCalendarItems.length === 0 ? /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-400"
+  }, "這一天沒有安排或照護提醒。") : selectedCareCalendarItems.map(item => /*#__PURE__*/React.createElement("div", {
+    key: item.itemId,
+    className: "flex items-center justify-between gap-2 rounded-lg bg-white border p-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "min-w-0"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-[10px] font-bold text-amber-700"
+  }, item.typeLabel, item.time ? ` · ${item.time}` : ''), /*#__PURE__*/React.createElement("p", {
+    className: "truncate text-xs font-semibold text-slate-700"
+  }, item.title), item.notes && /*#__PURE__*/React.createElement("p", {
+    className: "whitespace-pre-wrap text-[11px] text-slate-500"
+  }, item.notes)), item.itemType === 'event' && /*#__PURE__*/React.createElement("div", {
+    className: "flex shrink-0 gap-1"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleEditCalendarEvent(item),
+    className: "px-2 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50 rounded-lg",
+    "aria-label": `編輯安排：${item.title}`
+  }, "編輯"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => handleDeleteCalendarEvent(item),
+    className: "px-2 py-1 text-xs font-bold text-red-600 hover:bg-slate-50 rounded-lg",
+    "aria-label": `刪除安排：${item.title}`
+  }, "刪除")))))), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-slate-400"
+  }, "行事曆安排儲存在此裝置，並會納入備份與還原；照護提醒仍沿用原有提醒設定。")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "flex justify-between items-center mb-1"
   }, /*#__PURE__*/React.createElement("h3", {
     className: "font-bold text-sm"
@@ -6153,7 +6561,7 @@ function App() {
       className: "text-slate-400 hover:text-red-500 font-bold text-xs",
       title: "刪除這筆照護紀錄"
     }, "刪除")));
-  })), activeTab === 'doctor' && /*#__PURE__*/React.createElement("div", {
+  }))), activeTab === 'doctor' && /*#__PURE__*/React.createElement("div", {
     className: `p-4 rounded-2xl border space-y-4 ${cardBg}`
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex justify-between items-center"
@@ -7951,6 +8359,12 @@ function App() {
     name: "trash",
     className: "w-4 h-4"
   }), "清除照護提醒"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleClearCareCalendarEvents,
+    className: "w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "trash",
+    className: "w-4 h-4"
+  }), "清除照護行事曆"), /*#__PURE__*/React.createElement("button", {
     onClick: handleClearDoctorNotes,
     className: "w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
   }, /*#__PURE__*/React.createElement(Icon, {

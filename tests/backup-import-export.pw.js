@@ -23,6 +23,14 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
+    localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify([{
+      id: 'calendar-export-test',
+      title: '備份行事曆安排',
+      date: '2026-12-10',
+      time: '09:30',
+      category: 'appointment',
+      notes: ''
+    }]));
     localStorage.setItem('sun_baby_care_reminders_enabled_v1', 'false');
     localStorage.setItem('sun_baby_care_reminder_form_draft_v1', JSON.stringify({
       title: '備份中的提醒草稿',
@@ -58,6 +66,11 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     foodNameSuggestions: ['南瓜泥'],
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
+    careCalendarEvents: [expect.objectContaining({
+      title: '備份行事曆安排',
+      category: 'appointment',
+      date: '2026-12-10'
+    })],
     careRemindersEnabled: false,
     careReminderFormDraft: {
       title: '備份中的提醒草稿',
@@ -103,6 +116,14 @@ test('imports a backup, persists its records, and retains them after reload', as
     }],
     careReminders: [],
     careRemindersEnabled: false,
+    careCalendarEvents: [{
+      id: 'calendar-import-test',
+      title: '備份中的回診',
+      date: '2026-12-10',
+      time: '09:30',
+      category: 'appointment',
+      notes: '帶上生長紀錄'
+    }],
     careReminderFormDraft: {
       title: '還原的提醒草稿',
       dateTime: '2026-12-20T09:30',
@@ -200,6 +221,8 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_doctor_note_category_v1')
   ))).toBe('看診備忘');
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_care_calendar_events_v1'))
+    .toEqual([expect.objectContaining({ title: '備份中的回診', category: 'appointment' })]);
 
   await page.reload();
   await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
@@ -286,6 +309,7 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_doctor_note_category_v1')
   ))).toBe('門診提問');
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_care_calendar_events_v1')).toEqual([]);
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_care_reminder_form_draft_v1') || 'null'
   ))).toBe(null);
@@ -311,7 +335,15 @@ test('rejects an invalid backup without replacing the saved profile', async ({ p
     exportTimestamp: '2026-11-29T00:00:00.000Z',
     babyInfo: {},
     growthHistory: [],
-    logs: 'invalid'
+    logs: [],
+    careCalendarEvents: [{
+      id: 'invalid-calendar-event',
+      title: '不合法的安排',
+      date: '2026-02-31',
+      time: '',
+      category: 'appointment',
+      notes: ''
+    }]
   }));
 
   await expect(page.getByText('這不是巴掌小太陽的有效備份，或備份內容不完整。')).toBeVisible();
