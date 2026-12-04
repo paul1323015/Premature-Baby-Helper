@@ -6329,6 +6329,7 @@ function App() {
     className: "text-xs font-bold text-slate-600"
   }, "時間（選填）", /*#__PURE__*/React.createElement("input", {
     type: "time",
+    lang: "en-GB",
     value: calendarEventDraft.time,
     onChange: event => updateCalendarEventDraft('time', event.target.value),
     className: "w-full mt-1 p-2 border rounded-lg text-xs bg-white"

@@ -80,7 +80,9 @@ test('adds care calendar events and shows existing care reminders in upcoming an
   await eventForm.getByLabel('安排名稱').fill('早療評估');
   await eventForm.getByLabel('類別').selectOption('therapy');
   await eventForm.getByLabel('日期').fill(eventDate);
-  await eventForm.getByLabel('時間（選填）').fill('09:30');
+  const eventTime = eventForm.getByLabel('時間（選填）');
+  await expect(eventTime).toHaveAttribute('lang', 'en-GB');
+  await eventTime.fill('23:45');
   await eventForm.getByLabel('備註（選填）').fill('攜帶近期評估資料');
   await eventForm.getByRole('button', { name: '儲存安排' }).click();
 
@@ -89,7 +91,7 @@ test('adds care calendar events and shows existing care reminders in upcoming an
       title: '早療評估',
       category: 'therapy',
       date: eventDate,
-      time: '09:30',
+      time: '23:45',
       notes: '攜帶近期評估資料'
     })
   ]);
