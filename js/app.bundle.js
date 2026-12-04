@@ -6461,7 +6461,9 @@ function App() {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
-  })), selectedCareCalendarItems.length === 0 ? /*#__PURE__*/React.createElement("p", {
+  }), "（", new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('zh-TW', {
+    weekday: 'long'
+  }), "）"), selectedCareCalendarItems.length === 0 ? /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-slate-400"
   }, "這一天沒有安排或照護提醒。") : selectedCareCalendarItems.map(item => /*#__PURE__*/React.createElement("div", {
     key: item.itemId,

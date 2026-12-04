@@ -6769,7 +6769,7 @@
                         </div>
                         <div className="space-y-2 border-t pt-3">
                           <h4 className="text-xs font-bold text-slate-700">
-                            {new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' })}
+                            {new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' })}（{new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('zh-TW', { weekday: 'long' })}）
                           </h4>
                           {selectedCareCalendarItems.length === 0 ? (
                             <p className="text-xs text-slate-400">這一天沒有安排或照護提醒。</p>
