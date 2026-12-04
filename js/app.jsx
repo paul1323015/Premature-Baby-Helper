@@ -3321,7 +3321,7 @@
           className={`shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 ${
             noteVoiceField !== null
               ? 'bg-red-100 border-red-300 text-red-700'
-              : 'bg-white border-amber-200 text-amber-700 hover:bg-amber-100'
+              : 'bg-white border-slate-300 text-slate-900 hover:bg-slate-50'
           }`}
         >
           <Icon name={noteVoiceField !== null ? 'x' : 'mic'} className="w-4 h-4" />
@@ -3349,7 +3349,7 @@
       );
 
       const noteVoiceControls = (
-        <div className="flex flex-col items-stretch gap-1">
+        <div className="flex flex-col items-stretch gap-2">
           {noteVoiceButton}
           {noteMicTestButton}
         </div>

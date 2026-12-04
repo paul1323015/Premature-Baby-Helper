@@ -3180,7 +3180,7 @@ function App() {
     "aria-label": noteVoiceField ? `停止${noteVoiceField === 'title' ? '標題' : noteVoiceField === 'category' ? '標籤分類' : noteVoiceField === 'newCategory' ? '新增分類名稱' : noteVoiceField === 'search' ? '搜尋欄' : '筆記內容'}語音輸入` : '開始語音輸入至目前選取欄位',
     "aria-pressed": noteVoiceField !== null,
     title: noteMicTestStatus === 'recording' ? '請先停止麥克風測試' : noteVoiceField ? '停止聽寫' : '將語音輸入至目前選取欄位',
-    className: `shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 ${noteVoiceField !== null ? 'bg-red-100 border-red-300 text-red-700' : 'bg-white border-amber-200 text-amber-700 hover:bg-amber-100'}`
+    className: `shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 ${noteVoiceField !== null ? 'bg-red-100 border-red-300 text-red-700' : 'bg-white border-slate-300 text-slate-900 hover:bg-slate-50'}`
   }, /*#__PURE__*/React.createElement(Icon, {
     name: noteVoiceField !== null ? 'x' : 'mic',
     className: "w-4 h-4"
@@ -3198,7 +3198,7 @@ function App() {
     className: "w-4 h-4"
   }), noteMicTestStatus === 'requesting' ? '等待權限…' : noteMicTestStatus === 'recording' ? '停止測試' : noteMicTestStatus === 'processing' ? '處理中…' : '測試麥克風');
   const noteVoiceControls = /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col items-stretch gap-1"
+    className: "flex flex-col items-stretch gap-2"
   }, noteVoiceButton, noteMicTestButton);
   const handleSaveNote = e => {
     stopNoteVoiceInput(true);
