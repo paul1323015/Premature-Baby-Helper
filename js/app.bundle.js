@@ -7885,7 +7885,7 @@ function App() {
     className: "font-bold text-xs"
   }, "📥 還原資料"), /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] leading-relaxed"
-  }, "更換裝置或還原資料與設定時使用，可以匯入完整紀錄檔案；備份中的未完成筆記草稿也會一併還原。"), /*#__PURE__*/React.createElement("div", {
+  }, "更換裝置或還原資料與設定時使用，可以匯入完整紀錄檔案，並還原其中的未完成筆記草稿。"), /*#__PURE__*/React.createElement("div", {
     className: "space-y-2 pt-1"
   }, /*#__PURE__*/React.createElement("label", {
     className: "block w-full py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-bold text-center cursor-pointer shadow-sm transition-colors"
