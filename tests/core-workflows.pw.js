@@ -80,8 +80,15 @@ test('adds care calendar events and shows existing care reminders in upcoming an
   await eventForm.getByLabel('安排名稱').fill('早療評估');
   await eventForm.getByLabel('類別').selectOption('therapy');
   await eventForm.getByLabel('日期').fill(eventDate);
-  const eventTime = eventForm.getByLabel('時間（選填）');
-  await expect(eventTime).toHaveAttribute('lang', 'en-GB');
+  const eventTime = eventForm.getByLabel('時間（選填，24 小時制）');
+  await expect(eventTime).toHaveAttribute('type', 'text');
+  await expect(eventTime).toHaveAttribute('inputmode', 'numeric');
+  await expect(eventTime).toHaveAttribute('placeholder', 'HH:mm');
+  await expect(eventTime).toHaveAttribute('pattern', '(?:[01][0-9]|2[0-3]):[0-5][0-9]');
+  await eventTime.fill('24:00');
+  await expect.poll(() => eventTime.evaluate(element => element.validity.patternMismatch)).toBe(true);
+  await eventForm.getByRole('button', { name: '儲存安排' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual([]);
   await eventTime.fill('23:45');
   await eventForm.getByLabel('備註（選填）').fill('攜帶近期評估資料');
   await eventForm.getByRole('button', { name: '儲存安排' }).click();

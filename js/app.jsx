@@ -6608,10 +6608,14 @@
                             />
                           </label>
                           <label className="text-xs font-bold text-slate-600">
-                            時間（選填）
+                            時間（選填，24 小時制）
                             <input
-                              type="time"
-                              lang="en-GB"
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="HH:mm"
+                              maxLength={5}
+                              pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+                              title="請輸入 24 小時制時間，例如 15:38"
                               value={calendarEventDraft.time}
                               onChange={event => updateCalendarEventDraft('time', event.target.value)}
                               className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
