@@ -9331,6 +9331,15 @@
                       </p>
                     </div>
 
+                    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1">
+                      <div className="font-bold text-amber-900 text-sm flex items-center gap-1.5">
+                        🗓️ 照護行事曆
+                      </div>
+                      <p className="text-slate-600 leading-relaxed">
+                        整理回診、疫苗與療育安排，已設定的照護提醒也會顯示在行事曆；安排可納入備份與還原。
+                      </p>
+                    </div>
+
                   </div>
 
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
