@@ -1,4 +1,51 @@
 
+    const HeaderDateTimeDisplay = ({ timeFormat, showSeconds }) => {
+      const [now, setNow] = React.useState(() => new Date());
+
+      React.useEffect(() => {
+        if (showSeconds) {
+          const timer = window.setInterval(() => setNow(new Date()), 1000);
+          return () => window.clearInterval(timer);
+        }
+
+        let timer = null;
+        const updateAtNextMinute = () => {
+          const currentTime = new Date();
+          const delay = 60000 - (currentTime.getSeconds() * 1000 + currentTime.getMilliseconds());
+          timer = window.setTimeout(() => {
+            setNow(new Date());
+            updateAtNextMinute();
+          }, delay);
+        };
+        updateAtNextMinute();
+        return () => {
+          if (timer !== null) window.clearTimeout(timer);
+        };
+      }, [showSeconds]);
+
+      const dateText = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${new Intl.DateTimeFormat('zh-TW', {
+        weekday: 'long'
+      }).format(now)}`;
+      const timeText = new Intl.DateTimeFormat('zh-TW', {
+        hour: 'numeric',
+        minute: '2-digit',
+        ...(showSeconds ? { second: '2-digit' } : {}),
+        hourCycle: timeFormat === '24h' ? 'h23' : 'h12'
+      }).format(now);
+
+      return (
+        <time
+          aria-label="本機日期與時間"
+          data-time-format={timeFormat}
+          dateTime={now.toISOString()}
+          className="flex flex-col text-[11px] opacity-90"
+        >
+          <span>{dateText}</span>
+          <span className="font-bold">{timeText}</span>
+        </time>
+      );
+    };
+
     const Icon = ({ name, className = "w-5 h-5", ...props }) => {
       const icons = {
         sun: <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" />,
@@ -1135,6 +1182,33 @@
           ? category
           : defaultNoteCategory
       );
+      const HEADER_CLOCK_SETTINGS_STORAGE_KEY = 'sun_baby_header_clock_settings_v1';
+      const DEFAULT_HEADER_CLOCK_SETTINGS = { visible: true, timeFormat: '24h', showSeconds: false };
+      const normalizeHeaderClockSettings = settings => ({
+        visible: typeof settings?.visible === 'boolean'
+          ? settings.visible
+          : DEFAULT_HEADER_CLOCK_SETTINGS.visible,
+        timeFormat: ['12h', '24h'].includes(settings?.timeFormat)
+          ? settings.timeFormat
+          : DEFAULT_HEADER_CLOCK_SETTINGS.timeFormat,
+        showSeconds: typeof settings?.showSeconds === 'boolean'
+          ? settings.showSeconds
+          : DEFAULT_HEADER_CLOCK_SETTINGS.showSeconds
+      });
+      const [headerClockSettings, setHeaderClockSettings] = React.useState(() => {
+        try {
+          const saved = localStorage.getItem(HEADER_CLOCK_SETTINGS_STORAGE_KEY);
+          if (!saved) return DEFAULT_HEADER_CLOCK_SETTINGS;
+          const parsed = JSON.parse(saved);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return DEFAULT_HEADER_CLOCK_SETTINGS;
+          }
+          return normalizeHeaderClockSettings(parsed);
+        } catch (error) {
+          console.error('Failed to load header date and time settings:', error);
+          return DEFAULT_HEADER_CLOCK_SETTINGS;
+        }
+      });
       const [themeMode, setThemeMode] = React.useState(() => {
         try {
           const savedThemeMode = localStorage.getItem('sun_baby_theme_mode_v1');
@@ -2127,6 +2201,7 @@
         'sun_baby_milestones_v1',
         'sun_baby_night_mode_v1',
         'sun_baby_theme_mode_v1',
+        HEADER_CLOCK_SETTINGS_STORAGE_KEY,
         'sun_baby_pdf_export_options_v1',
         'sun_baby_growth_chart_options_v1',
         ...LEGACY_BACKUP_STORAGE_KEYS
@@ -2530,6 +2605,7 @@
         vaccineNameSuggestions,
         foodNameSuggestions,
         careCalendarNameSuggestions,
+        headerClockSettings,
         nightMode: isNightMode,
         doctorNotes,
         doctorNoteCategory,
@@ -2611,6 +2687,13 @@
         if (hasOwn('doctorNoteCategory') && typeof backupData.doctorNoteCategory !== 'string') return false;
         if (hasOwn('nightMode') && typeof backupData.nightMode !== 'boolean') return false;
         if (hasOwn('themeMode') && !['light', 'dark', 'system'].includes(backupData.themeMode)) return false;
+        if (hasOwn('headerClockSettings')) {
+          const settings = backupData.headerClockSettings;
+          if (!isBackupRecord(settings)
+            || (Object.prototype.hasOwnProperty.call(settings, 'visible') && typeof settings.visible !== 'boolean')
+            || (Object.prototype.hasOwnProperty.call(settings, 'timeFormat') && !['12h', '24h'].includes(settings.timeFormat))
+            || (Object.prototype.hasOwnProperty.call(settings, 'showSeconds') && typeof settings.showSeconds !== 'boolean')) return false;
+        }
         if (hasOwn('doctorVisitSummary') && typeof backupData.doctorVisitSummary !== 'string') return false;
         if (hasOwn('pdfExportOptions')) {
           const options = backupData.pdfExportOptions;
@@ -2670,6 +2753,9 @@
         const restoredNightMode = typeof backupData.nightMode === 'boolean'
           ? backupData.nightMode
           : restoredThemeMode === 'dark';
+        const restoredHeaderClockSettings = hasOwn('headerClockSettings')
+          ? normalizeHeaderClockSettings(backupData.headerClockSettings)
+          : { ...DEFAULT_HEADER_CLOCK_SETTINGS };
         const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
           ? normalizePdfExportOptions(backupData.pdfExportOptions)
           : { ...DEFAULT_PDF_EXPORT_OPTIONS };
@@ -2705,6 +2791,7 @@
         }
         addEntry('sun_baby_night_mode_v1', String(restoredNightMode));
         addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
+        addEntry(HEADER_CLOCK_SETTINGS_STORAGE_KEY, restoredHeaderClockSettings);
         addEntry('sun_baby_vaccination_logs_v1', Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []);
         addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
         addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(
@@ -2893,6 +2980,9 @@
         } else {
           setThemeMode('light');
         }
+        setHeaderClockSettings(Object.prototype.hasOwnProperty.call(backupData, 'headerClockSettings')
+          ? normalizeHeaderClockSettings(backupData.headerClockSettings)
+          : { ...DEFAULT_HEADER_CLOCK_SETTINGS });
         const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
           ? normalizePdfExportOptions(backupData.pdfExportOptions)
           : { ...DEFAULT_PDF_EXPORT_OPTIONS };
@@ -3909,6 +3999,7 @@
         setLogs([]);
         setCareReminders([]);
         setCareCalendarEvents([]);
+        setHeaderClockSettings({ ...DEFAULT_HEADER_CLOCK_SETTINGS });
         notifiedReminderIdsRef.current.clear();
         repeatedReminderToastTimesRef.current.clear();
         setVaccinationLogs([]);
@@ -4079,6 +4170,33 @@
         } catch (error) {
           console.error('Failed to reset night mode preference:', error);
           showToast('⚠️ 無法重設夜間模式設定，請稍後再試。');
+        }
+      };
+
+      const handleUpdateHeaderClockSettings = updates => {
+        const nextSettings = normalizeHeaderClockSettings({ ...headerClockSettings, ...updates });
+        try {
+          localStorage.setItem(HEADER_CLOCK_SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
+          setHeaderClockSettings(nextSettings);
+          showToast('✅ 首頁日期與時間顯示設定已儲存。');
+        } catch (error) {
+          console.error('Failed to save header date and time settings:', error);
+          showToast('⚠️ 無法儲存首頁日期與時間顯示設定，請稍後再試。');
+        }
+      };
+
+      const handleResetHeaderClockSettings = () => {
+        const confirmed = window.confirm(
+          '⚠️ 此操作會將首頁日期與時間恢復為顯示及 24 小時制。確定要繼續嗎？'
+        );
+        if (!confirmed) return;
+        try {
+          localStorage.setItem(HEADER_CLOCK_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_HEADER_CLOCK_SETTINGS));
+          setHeaderClockSettings({ ...DEFAULT_HEADER_CLOCK_SETTINGS });
+          showToast('🕒 已重設首頁日期與時間顯示設定。');
+        } catch (error) {
+          console.error('Failed to reset header date and time settings:', error);
+          showToast('⚠️ 無法重設首頁日期與時間顯示設定，請稍後再試。');
         }
       };
 
@@ -6017,6 +6135,12 @@
                   <p className="text-[11px] opacity-90">早產兒照護小幫手</p>
                 </div>
               </div>
+              {headerClockSettings.visible && (
+                <HeaderDateTimeDisplay
+                  timeFormat={headerClockSettings.timeFormat}
+                  showSeconds={headerClockSettings.showSeconds}
+                />
+              )}
               <div className="header-tools flex flex-nowrap items-center justify-start gap-1 min-w-0 w-full max-w-full overflow-x-auto overflow-y-hidden whitespace-nowrap pb-0.5 sm:w-auto sm:justify-end sm:gap-1.5">
                 <button
                   onClick={() => setShowNotesModal(true)}
@@ -8846,6 +8970,40 @@
                       <Icon name="trash" className="w-4 h-4" />
                       清除發展里程碑
                     </button>
+                    <p className="font-bold text-xs text-slate-700">首頁日期與時間</p>
+                    <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
+                      <input
+                        type="checkbox"
+                        checked={headerClockSettings.visible}
+                        onChange={event => handleUpdateHeaderClockSettings({ visible: event.target.checked })}
+                        className="accent-blue-600"
+                      />
+                      <span className="font-bold text-slate-700">顯示首頁日期與時間</span>
+                    </label>
+                    {headerClockSettings.visible && (
+                      <>
+                        <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2.5">
+                          <span className="font-bold text-slate-700">時間格式</span>
+                          <select
+                            value={headerClockSettings.timeFormat}
+                            onChange={event => handleUpdateHeaderClockSettings({ timeFormat: event.target.value })}
+                            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700"
+                          >
+                            <option value="24h">24 小時制</option>
+                            <option value="12h">12 小時制</option>
+                          </select>
+                        </label>
+                        <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
+                          <input
+                            type="checkbox"
+                            checked={headerClockSettings.showSeconds}
+                            onChange={event => handleUpdateHeaderClockSettings({ showSeconds: event.target.checked })}
+                            className="accent-blue-600"
+                          />
+                          <span className="font-bold text-slate-700">顯示秒數</span>
+                        </label>
+                      </>
+                    )}
                     <p className="font-bold text-xs text-slate-700">還原預設設定</p>
                     <button
                       onClick={handleResetMilkSettings}
@@ -8860,6 +9018,13 @@
                     >
                       <Icon name="moon" className="w-4 h-4" />
                       重設夜間模式設定
+                    </button>
+                    <button
+                      onClick={handleResetHeaderClockSettings}
+                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Icon name="clock" className="w-4 h-4" />
+                      重設首頁日期與時間設定
                     </button>
                     <button
                       onClick={handleResetPdfExportSettings}

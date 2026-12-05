@@ -66,6 +66,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
     careCalendarNameSuggestions: ['回診追蹤'],
+    headerClockSettings: { visible: true, timeFormat: '24h', showSeconds: false },
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
     careCalendarEvents: [expect.objectContaining({
@@ -118,6 +119,7 @@ test('imports a backup, persists its records, and retains them after reload', as
     }],
     careReminders: [],
     careRemindersEnabled: false,
+    headerClockSettings: { visible: false, timeFormat: '12h', showSeconds: true },
     careCalendarEvents: [{
       id: 'calendar-import-test',
       title: '備份中的回診',
@@ -188,6 +190,10 @@ test('imports a backup, persists its records, and retains them after reload', as
     localStorage.getItem('sun_baby_care_reminders_enabled_v1')
   ))).toBe('false');
   await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_header_clock_settings_v1')
+  ))).toEqual(backup.headerClockSettings);
+  await expect(page.locator('header time[aria-label="本機日期與時間"]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_care_reminder_form_draft_v1') || 'null'
   ))).toEqual(backup.careReminderFormDraft);
   await expect.poll(() => page.evaluate(() => (
@@ -231,6 +237,7 @@ test('imports a backup, persists its records, and retains them after reload', as
 
   await page.reload();
   await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
+  await expect(page.locator('header time[aria-label="本機日期與時間"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '開啟照護提醒' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('還原的提醒草稿');
   await expect(page.getByLabel('提醒日期')).toHaveValue('2026-12-20');
@@ -296,6 +303,9 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
   page.once('dialog', dialog => dialog.accept());
   await page.locator('input[type="file"]').setInputFiles(backupFile(legacyBackup));
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_header_clock_settings_v1')
+  ))).toEqual({ visible: true, timeFormat: '24h', showSeconds: false });
 
   await expect.poll(() => page.evaluate(() => ({
     vaccinationLogs: JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1') || '[]'),
