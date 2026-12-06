@@ -14,7 +14,7 @@ const sourceProfile = {
   targetDailyMilk: '600'
 };
 
-test('transfers only the encrypted baby profile between devices', async ({ page }) => {
+test('transfers only the encrypted baby profile by QR and confirms import in the custom dialog', async ({ page }) => {
   const existingGrowth = [{
     id: 'existing-growth',
     date: '2026-01-01',
@@ -46,9 +46,11 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
     return window.jsQR(data.data, data.width, data.height).data;
   });
   expect(payload).not.toContain(sourceProfile.name);
+  expect(JSON.parse(payload)).toMatchObject({ version: 1 });
+  await expect(page.getByRole('button', { name: '顯示轉移碼' })).toBeVisible();
   await page.getByRole('button', { name: '顯示轉移碼' }).click();
-  const codeText = await page.getByText(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}(?:-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){2}$/).textContent();
-  const passcode = codeText.replace(/-/g, '');
+  const transferCode = await page.getByText(/^\d{4}$/).textContent();
+  await expect(page.getByText(/碼長較短/)).toBeVisible();
 
   await page.getByRole('button', { name: '關閉資料移轉' }).click();
   await page.getByRole('button', { name: '透過 QR Code 移轉基本資料' }).click();
@@ -62,10 +64,11 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
     mimeType: 'image/svg+xml',
     buffer: Buffer.from(qr.createSvgTag(8, 4))
   });
-  await page.getByRole('heading', { name: '加密移轉寶寶基本資料' }).waitFor();
-  await page.getByPlaceholder('例如：ABCD-EFGH-JKLM').fill(passcode);
+  await page.getByRole('heading', { name: '移轉寶寶基本資料' }).waitFor();
+  await page.getByPlaceholder('例如：0427').fill(transferCode);
   await page.getByRole('button', { name: '解鎖並預覽資料' }).click();
   await expect(page.getByText('姓名：QR 移轉測試寶寶', { exact: true })).toBeVisible();
+  await expect(page.getByText('確認後只會取代此裝置的寶寶基本資料，其他紀錄保持不變。')).toBeVisible();
   await page.getByRole('button', { name: '確認匯入' }).click();
 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_profile_v5')))).toEqual(sourceProfile);
