@@ -6258,10 +6258,14 @@
                       </button>
                     </div>
                     <div className="text-xs font-bold text-amber-600 mt-0.5 flex items-center gap-1">
-                      <span>⚡️ {ageData.correctedText.replace(/^矯正\s*/, '矯正月齡 ')}</span>
+                      <span className="w-5 shrink-0">⚡️</span>
+                      <span>{ageData.correctedText.replace(/^矯正\s*/, '矯正月齡 ')}</span>
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      {ageData.chronoText.replace(/^實際\s*/, '實際月齡 ')} {babyInfo.gestationalWeeks ? `(${babyInfo.gestationalWeeks}週出生)` : ''}
+                      <span className="flex items-center gap-1">
+                        <span className="w-5 shrink-0"></span>
+                        <span>{ageData.chronoText.replace(/^實際\s*/, '實際月齡 ')} {babyInfo.gestationalWeeks ? `(${babyInfo.gestationalWeeks}週出生)` : ''}</span>
+                      </span>
                     </div>
                   </div>
                 </div>
