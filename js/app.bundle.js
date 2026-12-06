@@ -2324,16 +2324,12 @@ function App() {
       const result = window.jsQR(imageData.data, imageData.width, imageData.height);
       if (result) {
         if (result.data.length <= 4096) {
-          if (window.BabyProfileTransfer.requiresPasscode(result.data)) {
-            setProfileTransferPayload(result.data);
-            setProfileTransferInput('');
-            setProfileTransferError('');
-            setProfileTransferMode('code');
-          } else {
-            handleReadProfileTransferPayload(result.data);
-          }
+          setProfileTransferPayload(result.data);
+          setProfileTransferInput('');
+          setProfileTransferError('');
+          setProfileTransferMode('code');
         } else {
-          setProfileTransferError('QR Code 資料過長，無法匯入。');
+          setProfileTransferError('QR Code 資料過長，請使用寶寶基本資料轉移碼。');
           frameId = requestAnimationFrame(() => scanFrame(canvas));
         }
         return;
@@ -3729,7 +3725,7 @@ function App() {
     setProfileTransferError('');
     const image = new Image();
     const imageUrl = URL.createObjectURL(file);
-    image.onload = async () => {
+    image.onload = () => {
       try {
         const canvas = document.createElement('canvas');
         const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -3743,14 +3739,9 @@ function App() {
         const result = window.jsQR(imageData.data, imageData.width, imageData.height);
         if (!result) throw new Error('圖片中找不到可辨識的 QR Code。');
         if (result.data.length > 4096) throw new Error('QR Code 資料過長，無法匯入。');
-        if (window.BabyProfileTransfer.requiresPasscode(result.data)) {
-          setProfileTransferPayload(result.data);
-          setProfileTransferInput('');
-          setProfileTransferError('');
-          setProfileTransferMode('code');
-        } else {
-          await handleReadProfileTransferPayload(result.data);
-        }
+        setProfileTransferPayload(result.data);
+        setProfileTransferInput('');
+        setProfileTransferMode('code');
       } catch (error) {
         handleProfileTransferError(error);
       } finally {
@@ -3764,16 +3755,6 @@ function App() {
       handleProfileTransferError(new Error('無法讀取所選圖片。'));
     };
     image.src = imageUrl;
-  };
-  const handleReadProfileTransferPayload = async payload => {
-    setProfileTransferError('');
-    try {
-      const profile = await window.BabyProfileTransfer.readPayload(payload);
-      setProfileTransferPreview(profile);
-      setProfileTransferMode('preview');
-    } catch (error) {
-      handleProfileTransferError(error);
-    }
   };
   const handleDecryptProfileTransfer = async event => {
     event.preventDefault();
@@ -7495,7 +7476,7 @@ function App() {
     className: "flex justify-between items-center border-b pb-2"
   }, /*#__PURE__*/React.createElement("h3", {
     className: "font-bold text-sm text-amber-700"
-  }, "移轉寶寶基本資料"), /*#__PURE__*/React.createElement("button", {
+  }, "加密移轉寶寶基本資料"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setProfileTransferMode(''),
     "aria-label": "關閉資料移轉",
@@ -7507,7 +7488,7 @@ function App() {
     className: "space-y-2 text-xs"
   }, /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600"
-  }, "資料只在兩台裝置的畫面間傳遞，不會上傳。QR Code 與轉移碼 10 分鐘內有效；轉移碼為 4 位數字，安全性較低，請只在可信任的裝置間當面移轉。"), /*#__PURE__*/React.createElement("button", {
+  }, "資料只在兩台裝置的畫面間傳遞，不會上傳。QR Code 內容經加密，掃描後仍須輸入轉移碼。"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: handleGenerateProfileTransferQr,
     className: "w-full py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
@@ -7522,7 +7503,7 @@ function App() {
     className: "space-y-2 text-xs text-center"
   }, !profileTransferShowCode && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600"
-  }, "QR Code 與轉移碼 10 分鐘內有效。請先在新裝置掃描，再輸入轉移碼。"), /*#__PURE__*/React.createElement("img", {
+  }, "QR Code 與轉移碼 10 分鐘內有效。先在新裝置掃描，再回到這裡查看轉移碼。"), /*#__PURE__*/React.createElement("img", {
     src: profileTransferQr,
     alt: "加密的寶寶基本資料 QR Code",
     className: "w-full",
@@ -7536,14 +7517,14 @@ function App() {
     onClick: () => setProfileTransferShowCode(true),
     className: "w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
   }, "顯示轉移碼")), profileTransferShowCode && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
-    className: "text-amber-800"
-  }, "請在新裝置輸入此 4 位數轉移碼。碼長較短，請勿截圖或公開分享。"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-600"
+  }, "請在新裝置輸入此轉移碼；不要與 QR Code 一起公開分享。"), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-amber-800",
     style: {
       letterSpacing: '0.12em',
       wordBreak: 'break-all'
     }
-  }, profileTransferCode), /*#__PURE__*/React.createElement("button", {
+  }, profileTransferCode.match(/.{1,4}/g).join('-')), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setProfileTransferShowCode(false),
     className: "w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
@@ -7576,12 +7557,12 @@ function App() {
     className: "space-y-2 text-xs"
   }, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block"
-  }, "輸入 4 位數轉移碼"), /*#__PURE__*/React.createElement("input", {
+  }, "輸入 12 位轉移碼"), /*#__PURE__*/React.createElement("input", {
     type: "text",
-    inputMode: "numeric",
     autoComplete: "off",
+    autoCapitalize: "characters",
     maxLength: "14",
-    placeholder: "例如：0427",
+    placeholder: "例如：ABCD-EFGH-JKLM",
     value: profileTransferInput,
     onChange: event => setProfileTransferInput(event.target.value),
     className: "w-full p-2 border rounded-xl"

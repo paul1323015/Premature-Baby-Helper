@@ -1,9 +1,7 @@
 const {
   createPayload,
-  createTransferPayload,
   generatePasscode,
   readPayload,
-  requiresPasscode,
   validateProfile
 } = require('../js/profile-transfer');
 
@@ -24,7 +22,7 @@ describe('encrypted baby profile transfer', () => {
 
   test('generates a valid transfer code and encrypts only supported profile fields', async () => {
     const code = generatePasscode();
-    expect(code).toMatch(/^\d{4}$/);
+    expect(code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{12}$/);
 
     const payload = await createPayload(profile, code);
     expect(payload).not.toContain('亮愷');
@@ -45,8 +43,8 @@ describe('encrypted baby profile transfer', () => {
   });
 
   test('rejects an incorrect transfer code and malformed profile values', async () => {
-    const payload = await createPayload(profile, '0427');
-    await expect(readPayload(payload, '0428')).rejects.toThrow('解密失敗');
+    const payload = await createPayload(profile, 'ABCDEFGHJKLM');
+    await expect(readPayload(payload, 'ABCDEFGHJKLN')).rejects.toThrow('解密失敗');
     expect(() => validateProfile({ ...profile, gender: 'unknown' })).toThrow('性別');
     expect(() => validateProfile({ ...profile, birthDate: '2025-02-30' })).toThrow('日期');
   });
@@ -56,43 +54,11 @@ describe('encrypted baby profile transfer', () => {
     let payload;
     try {
       Date.now = () => 1000;
-      payload = await createPayload(profile, '0427');
+      payload = await createPayload(profile, 'ABCDEFGHJKLM');
       Date.now = () => 1000 + 10 * 60 * 1000 + 1;
-      await expect(readPayload(payload, '0427')).rejects.toThrow('已過期');
+      await expect(readPayload(payload, 'ABCDEFGHJKLM')).rejects.toThrow('已過期');
     } finally {
       Date.now = originalNow;
     }
-  });
-
-  test('creates an encrypted expiring QR payload that needs no transfer code', async () => {
-    const originalNow = Date.now;
-    try {
-      Date.now = () => 1000;
-      const payload = await createTransferPayload(profile);
-      const envelope = JSON.parse(payload);
-      expect(envelope).toMatchObject({
-        type: 'premature-baby-helper-encrypted-profile',
-        version: 2
-      });
-      expect(envelope.key).toMatch(/^[A-Za-z0-9_-]+$/);
-      expect(payload).not.toContain('亮愷');
-      expect(requiresPasscode(payload)).toBe(false);
-      await expect(readPayload(payload)).resolves.toMatchObject({
-        name: '亮愷',
-        birthWeight: '1450'
-      });
-
-      Date.now = () => 1000 + 10 * 60 * 1000 + 1;
-      await expect(readPayload(payload)).rejects.toThrow('已過期');
-    } finally {
-      Date.now = originalNow;
-    }
-  });
-
-  test('identifies previously generated QR payloads that still require a transfer code', async () => {
-    const legacyPayload = await createPayload(profile, 'ABCDEFGHJKLM');
-    expect(requiresPasscode(legacyPayload)).toBe(true);
-    expect(requiresPasscode('not a QR payload')).toBe(false);
-    await expect(readPayload(legacyPayload, 'ABCDEFGHJKLM')).resolves.toMatchObject({ name: '亮愷' });
   });
 });
