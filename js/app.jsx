@@ -2169,10 +2169,99 @@
       const [showMilestoneModal, setShowMilestoneModal] = React.useState(false);
       const [editingMilestoneId, setEditingMilestoneId] = React.useState(null);
       const [milestoneText, setMilestoneText] = React.useState('');
-
       const [showEditProfileModal, setShowEditProfileModal] = React.useState(false);
       const [editFormData, setEditFormData] = React.useState({ ...babyInfo });
+      const [profileTransferMode, setProfileTransferMode] = React.useState('');
+      const [profileTransferQr, setProfileTransferQr] = React.useState('');
+      const [profileTransferCode, setProfileTransferCode] = React.useState('');
+      const [profileTransferShowCode, setProfileTransferShowCode] = React.useState(false);
+      const [profileTransferInput, setProfileTransferInput] = React.useState('');
+      const [profileTransferPayload, setProfileTransferPayload] = React.useState('');
+      const [profileTransferPreview, setProfileTransferPreview] = React.useState(null);
+      const [profileTransferError, setProfileTransferError] = React.useState('');
+      const profileTransferVideoRef = React.useRef(null);
       const [pastedJson, setPastedJson] = React.useState('');
+
+      React.useEffect(() => {
+        if (profileTransferMode !== 'scan') return undefined;
+        let active = true;
+        let stream = null;
+        let frameId = null;
+        let lastScanAt = 0;
+        const video = profileTransferVideoRef.current;
+
+        const stopStream = () => {
+          if (stream) stream.getTracks().forEach(track => track.stop());
+          if (video) video.srcObject = null;
+        };
+
+        const scanFrame = canvas => {
+          if (!active || !video || video.readyState < 2 || !video.videoWidth) {
+            if (active) frameId = requestAnimationFrame(() => scanFrame(canvas));
+            return;
+          }
+          const now = performance.now();
+          if (now - lastScanAt < 200) {
+            frameId = requestAnimationFrame(() => scanFrame(canvas));
+            return;
+          }
+          lastScanAt = now;
+          const width = Math.min(video.videoWidth, 960);
+          const scale = width / video.videoWidth;
+          canvas.width = width;
+          canvas.height = Math.round(video.videoHeight * scale);
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+          const result = window.jsQR(imageData.data, imageData.width, imageData.height);
+          if (result) {
+            if (result.data.length <= 4096) {
+              setProfileTransferPayload(result.data);
+              setProfileTransferInput('');
+              setProfileTransferError('');
+              setProfileTransferMode('code');
+            } else {
+              setProfileTransferError('QR Code 資料過長，請使用寶寶基本資料轉移碼。');
+              frameId = requestAnimationFrame(() => scanFrame(canvas));
+            }
+            return;
+          }
+          frameId = requestAnimationFrame(() => scanFrame(canvas));
+        };
+
+        const startCamera = async () => {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('此瀏覽器無法使用相機，請改用 QR Code 圖片匯入。');
+          }
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          if (!active) {
+            stopStream();
+            return;
+          }
+          if (!video) throw new Error('找不到相機預覽畫面。');
+          video.srcObject = stream;
+          await video.play();
+          const canvas = document.createElement('canvas');
+          scanFrame(canvas);
+        };
+
+        startCamera().catch(error => {
+          if (active) {
+            setProfileTransferError(error.name === 'NotAllowedError'
+              ? '相機權限未開啟；請允許相機，或改用 QR Code 圖片匯入。'
+              : `無法啟動相機：${error.message}`);
+          }
+        });
+
+        return () => {
+          active = false;
+          if (frameId !== null) cancelAnimationFrame(frameId);
+          stopStream();
+        };
+      }, [profileTransferMode]);
       const LEGACY_BACKUP_STORAGE_KEYS = [
         'sun_baby_recent_auto_backups_v1',
         'sun_baby_advanced_restore_enabled_v1',
@@ -3838,6 +3927,96 @@
         if (updatedBabyInfo !== babyInfo) setBabyInfo(updatedBabyInfo);
         setEditFormData(updatedBabyInfo);
         setShowEditProfileModal(true);
+      };
+
+      const handleProfileTransferError = error => {
+        console.error('寶寶資料移轉失敗：', error);
+        setProfileTransferError(error && error.message
+          ? `移轉失敗：${error.message}`
+          : '移轉失敗，請稍後再試。');
+      };
+
+      const handleGenerateProfileTransferQr = async () => {
+        setProfileTransferError('');
+        try {
+          if (!window.BabyProfileTransfer || !window.qrcode) {
+            throw new Error('離線 QR 工具尚未載入，請重新整理頁面後再試。');
+          }
+          const passcode = window.BabyProfileTransfer.generatePasscode();
+          const payload = await window.BabyProfileTransfer.createPayload(editFormData, passcode);
+          const qr = window.qrcode(0, 'M');
+          qr.addData(payload, 'Byte');
+          qr.make();
+          setProfileTransferCode(passcode);
+          setProfileTransferShowCode(false);
+          setProfileTransferQr(qr.createDataURL(5, 4));
+          setProfileTransferMode('export');
+        } catch (error) {
+          handleProfileTransferError(error);
+        }
+      };
+
+      const handleProfileTransferQrImage = event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        setProfileTransferError('');
+        const image = new Image();
+        const imageUrl = URL.createObjectURL(file);
+        image.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+            canvas.width = Math.round(image.naturalWidth * scale);
+            canvas.height = Math.round(image.naturalHeight * scale);
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            const result = window.jsQR(imageData.data, imageData.width, imageData.height);
+            if (!result) throw new Error('圖片中找不到可辨識的 QR Code。');
+            if (result.data.length > 4096) throw new Error('QR Code 資料過長，無法匯入。');
+            setProfileTransferPayload(result.data);
+            setProfileTransferInput('');
+            setProfileTransferMode('code');
+          } catch (error) {
+            handleProfileTransferError(error);
+          } finally {
+            URL.revokeObjectURL(imageUrl);
+            event.target.value = '';
+          }
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(imageUrl);
+          event.target.value = '';
+          handleProfileTransferError(new Error('無法讀取所選圖片。'));
+        };
+        image.src = imageUrl;
+      };
+
+      const handleDecryptProfileTransfer = async event => {
+        event.preventDefault();
+        setProfileTransferError('');
+        try {
+          const profile = await window.BabyProfileTransfer.readPayload(profileTransferPayload, profileTransferInput);
+          setProfileTransferPreview(profile);
+          setProfileTransferMode('preview');
+        } catch (error) {
+          handleProfileTransferError(error);
+        }
+      };
+
+      const handleApplyProfileTransfer = () => {
+        if (!profileTransferPreview) return;
+        setBabyInfo(profileTransferPreview);
+        setEditFormData(profileTransferPreview);
+        setProfileTransferMode('');
+        setProfileTransferQr('');
+        setProfileTransferCode('');
+        setProfileTransferShowCode(false);
+        setProfileTransferInput('');
+        setProfileTransferPayload('');
+        setProfileTransferPreview(null);
+        setShowEditProfileModal(false);
+        showToast('✅ 已匯入寶寶基本資料；其他紀錄未變更。');
       };
 
       const handleSaveProfile = (e) => {
@@ -7701,11 +7880,181 @@
                       className="w-full p-2 border rounded-xl"
                     />
                   </div>
+                  <div className="border-t pt-3 space-y-2">
+                    <div className="font-bold text-slate-700">跨裝置移轉</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileTransferError('');
+                        setProfileTransferMode('menu');
+                      }}
+                      className="w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
+                    >
+                      🔐 透過 QR Code 移轉基本資料
+                    </button>
+                    <p className="text-[11px] text-slate-500">
+                      僅移轉寶寶基本資料，不會變更此裝置的生長與照護紀錄。
+                    </p>
+                  </div>
                   <div className="flex flex-wrap gap-2 pt-2">
                     <button type="button" onClick={() => setShowEditProfileModal(false)} className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold">取消</button>
                     <button type="submit" className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md">儲存設定</button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {profileTransferMode && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+              <div className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3 max-h-[90vh] overflow-y-auto">
+                <div className="flex justify-between items-center border-b pb-2">
+                  <h3 className="font-bold text-sm text-amber-700">加密移轉寶寶基本資料</h3>
+                  <button
+                    type="button"
+                    onClick={() => setProfileTransferMode('')}
+                    aria-label="關閉資料移轉"
+                    className="text-slate-400 hover:text-slate-600"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+                {profileTransferMode === 'menu' && (
+                  <div className="space-y-2 text-xs">
+                    <p className="text-slate-600">
+                      資料只在兩台裝置的畫面間傳遞，不會上傳。QR Code 內容經加密，掃描後仍須輸入轉移碼。
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleGenerateProfileTransferQr}
+                      className="w-full py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                    >
+                      產生轉出 QR Code
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileTransferError('');
+                        setProfileTransferMode('scan');
+                      }}
+                      className="w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
+                    >
+                      掃描 QR Code 匯入
+                    </button>
+                  </div>
+                )}
+                {profileTransferMode === 'export' && (
+                  <div className="space-y-2 text-xs text-center">
+                    {!profileTransferShowCode && (
+                      <>
+                        <p className="text-slate-600">QR Code 與轉移碼 10 分鐘內有效。先在新裝置掃描，再回到這裡查看轉移碼。</p>
+                        <img
+                          src={profileTransferQr}
+                          alt="加密的寶寶基本資料 QR Code"
+                          className="w-full"
+                          style={{ maxWidth: '260px', display: 'block', margin: '0 auto' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setProfileTransferShowCode(true)}
+                          className="w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
+                        >
+                          顯示轉移碼
+                        </button>
+                      </>
+                    )}
+                    {profileTransferShowCode && (
+                      <>
+                        <p className="text-slate-600">請在新裝置輸入此轉移碼；不要與 QR Code 一起公開分享。</p>
+                        <p className="font-bold text-amber-800" style={{ letterSpacing: '0.12em', wordBreak: 'break-all' }}>
+                          {profileTransferCode.match(/.{1,4}/g).join('-')}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setProfileTransferShowCode(false)}
+                          className="w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
+                        >
+                          返回 QR Code
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setProfileTransferMode('menu')}
+                      className="w-full py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                    >
+                      返回
+                    </button>
+                  </div>
+                )}
+                {profileTransferMode === 'scan' && (
+                  <div className="space-y-2 text-xs">
+                    <p className="text-slate-600">請允許相機權限，將另一台裝置的 QR Code 對準畫面。</p>
+                    <video
+                      ref={profileTransferVideoRef}
+                      autoPlay
+                      playsInline
+                      className="w-full rounded-xl border bg-slate-100"
+                    />
+                    <label className="font-bold block">或選擇 QR Code 圖片</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfileTransferQrImage}
+                      className="w-full text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setProfileTransferMode('menu')}
+                      className="w-full py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                    >
+                      返回
+                    </button>
+                  </div>
+                )}
+                {profileTransferMode === 'code' && (
+                  <form onSubmit={handleDecryptProfileTransfer} className="space-y-2 text-xs">
+                    <label className="font-bold block">輸入 12 位轉移碼</label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      maxLength="14"
+                      placeholder="例如：ABCD-EFGH-JKLM"
+                      value={profileTransferInput}
+                      onChange={event => setProfileTransferInput(event.target.value)}
+                      className="w-full p-2 border rounded-xl"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                    >
+                      解鎖並預覽資料
+                    </button>
+                  </form>
+                )}
+                {profileTransferMode === 'preview' && profileTransferPreview && (
+                  <div className="space-y-2 text-xs">
+                    <p className="font-bold text-slate-700">請確認要匯入的寶寶資料：</p>
+                    <div className="space-y-1 text-slate-600">
+                      <p>姓名：{profileTransferPreview.name || '未填寫'}</p>
+                      <p>性別：{profileTransferPreview.gender === 'girl' ? '女寶' : '男寶'}</p>
+                      <p>出生日期：{profileTransferPreview.birthDate || '未填寫'}</p>
+                      <p>預產期：{profileTransferPreview.dueDate || '未填寫'}</p>
+                    </div>
+                    <p className="text-amber-800">確認後只會取代此裝置的寶寶基本資料，其他紀錄保持不變。</p>
+                    <button
+                      type="button"
+                      onClick={handleApplyProfileTransfer}
+                      className="w-full py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                    >
+                      確認匯入
+                    </button>
+                  </div>
+                )}
+                {profileTransferError && (
+                  <p role="alert" className="text-xs text-red-600">{profileTransferError}</p>
+                )}
               </div>
             </div>
           )}

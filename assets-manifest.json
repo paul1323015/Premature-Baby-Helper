@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-13T08:56:55.672Z",
+  "generatedAt": "2026-12-06T06:55:57.709Z",
   "assets": [
     "./",
     "./external/babeljs.io/configuration",
@@ -43,9 +43,13 @@
     "./js/babel.min.js",
     "./js/chart.min.js",
     "./js/html2pdf.bundle.min.js",
+    "./js/jsQR.js",
+    "./js/jsqr.LICENSE.txt",
     "./js/pdfmake.LICENSE.txt",
     "./js/pdfmake.min.js",
     "./js/pdfmake-vfs.js",
+    "./js/profile-transfer.js",
+    "./js/qrcode-generator.js",
     "./js/react-dom.production.min.js",
     "./js/react.production.min.js"
   ]
