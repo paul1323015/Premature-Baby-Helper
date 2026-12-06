@@ -6042,9 +6042,9 @@ function App() {
     className: "w-3 h-3"
   }), /*#__PURE__*/React.createElement("span", null, "自訂/修改"))), /*#__PURE__*/React.createElement("div", {
     className: "text-xs font-bold text-amber-600 mt-0.5 flex items-center gap-1"
-  }, /*#__PURE__*/React.createElement("span", null, "⚡️ ", ageData.correctedText)), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", null, "⚡️ ", ageData.correctedText.replace(/^矯正\s*/, '矯正月齡 '))), /*#__PURE__*/React.createElement("div", {
     className: "text-[11px] text-slate-400"
-  }, ageData.chronoText, " ", babyInfo.gestationalWeeks ? `(${babyInfo.gestationalWeeks}週出生)` : ''))), /*#__PURE__*/React.createElement("div", {
+  }, ageData.chronoText.replace(/^實際\s*/, '實際月齡 '), " ", babyInfo.gestationalWeeks ? `(${babyInfo.gestationalWeeks}週出生)` : ''))), /*#__PURE__*/React.createElement("div", {
     className: "text-left sm:text-right"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-[11px] text-slate-400"
