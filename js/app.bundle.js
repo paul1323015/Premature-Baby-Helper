@@ -7557,7 +7557,7 @@ function App() {
     className: "space-y-2 text-xs"
   }, /*#__PURE__*/React.createElement("label", {
     className: "font-bold block"
-  }, "輸入 12 位轉移碼"), /*#__PURE__*/React.createElement("input", {
+  }, "輸入轉移碼"), /*#__PURE__*/React.createElement("input", {
     type: "text",
     autoComplete: "off",
     autoCapitalize: "characters",

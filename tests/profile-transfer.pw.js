@@ -63,6 +63,7 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
     buffer: Buffer.from(qr.createSvgTag(8, 4))
   });
   await page.getByRole('heading', { name: '加密移轉寶寶基本資料' }).waitFor();
+  await expect(page.getByText('輸入轉移碼', { exact: true })).toBeVisible();
   await page.getByPlaceholder('例如：ABCD-EFGH-JKLM').fill(passcode);
   await page.getByRole('button', { name: '解鎖並預覽資料' }).click();
   await expect(page.getByText('姓名：QR 移轉測試寶寶', { exact: true })).toBeVisible();

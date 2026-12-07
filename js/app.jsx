@@ -8014,7 +8014,7 @@
                 )}
                 {profileTransferMode === 'code' && (
                   <form onSubmit={handleDecryptProfileTransfer} className="space-y-2 text-xs">
-                    <label className="font-bold block">輸入 12 位轉移碼</label>
+                    <label className="font-bold block">輸入轉移碼</label>
                     <input
                       type="text"
                       autoComplete="off"
