@@ -31,7 +31,7 @@
         minute: '2-digit',
         ...(showSeconds ? { second: '2-digit' } : {}),
         hourCycle: timeFormat === '24h' ? 'h23' : 'h12'
-      }).format(now);
+      }).format(now).replace(/(上午|下午)\s*/, '$1 ');
 
       return (
         <time

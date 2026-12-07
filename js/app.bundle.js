@@ -32,7 +32,7 @@ const HeaderDateTimeDisplay = ({
       second: '2-digit'
     } : {}),
     hourCycle: timeFormat === '24h' ? 'h23' : 'h12'
-  }).format(now);
+  }).format(now).replace(/(上午|下午)\s*/, '$1 ');
   return /*#__PURE__*/React.createElement("time", {
     "aria-label": "本機日期與時間",
     "data-time-format": timeFormat,
