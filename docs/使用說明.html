@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="巴掌小太陽的獨立離線使用說明，介紹照護紀錄、生長曲線、備份還原與資料移轉。">
+  <title>巴掌小太陽｜使用說明</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #263445;
+      --muted: #64748b;
+      --sun: #f59e0b;
+      --sun-dark: #b45309;
+      --paper: #fffdf7;
+      --line: #eadfc8;
+      --card: #ffffff;
+      --soft: #fff7e6;
+      --green: #0f766e;
+      --blue: #315b91;
+      --shadow: 0 16px 42px rgba(89, 67, 25, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body {
+      margin: 0;
+      background: #fbf8ef;
+      color: var(--ink);
+      font: 16px/1.7 "Segoe UI", "Microsoft JhengHei", sans-serif;
+    }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .hero {
+      color: #fff;
+      background: linear-gradient(120deg, #f59e0b, #f7a91e 58%, #f9bd4b);
+      padding: 34px 22px 30px;
+    }
+    .hero-inner, .layout { width: min(1180px, calc(100% - 36px)); margin: auto; }
+    .hero-inner { display: flex; align-items: center; gap: 18px; }
+    .sun-icon {
+      width: 58px; height: 58px; flex: 0 0 58px; display: grid; place-items: center;
+      border-radius: 20px; background: rgba(255,255,255,.2); font-size: 31px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.28);
+    }
+    .hero h1 { margin: 0; font-size: clamp(25px, 4vw, 36px); line-height: 1.2; letter-spacing: .02em; }
+    .hero p { margin: 8px 0 0; color: rgba(255,255,255,.94); }
+    .hero-note { margin-left: auto; max-width: 260px; font-size: 13px; text-align: right; opacity: .94; }
+    .layout { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; padding: 28px 0 56px; align-items: start; }
+    aside {
+      position: sticky; top: 18px; padding: 17px; background: var(--card); border: 1px solid var(--line);
+      border-radius: 20px; box-shadow: var(--shadow);
+    }
+    .search-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 0 0 7px 2px; }
+    #search {
+      width: 100%; padding: 10px 12px; border: 1px solid #d9d4c8; border-radius: 12px;
+      outline: none; background: #fff; color: var(--ink);
+    }
+    #search:focus { border-color: var(--sun); box-shadow: 0 0 0 3px rgba(245,158,11,.16); }
+    .nav-title { margin: 19px 0 7px 3px; color: #a16207; font-size: 11px; font-weight: 900; letter-spacing: .1em; }
+    nav { display: grid; gap: 4px; }
+    nav a {
+      color: #425267; text-decoration: none; padding: 8px 10px; border-radius: 10px;
+      font-size: 13px; transition: background .15s, color .15s;
+    }
+    nav a:hover, nav a.active { color: #854d0e; background: var(--soft); }
+    .side-actions { display: flex; gap: 8px; margin-top: 17px; }
+    .side-actions button {
+      flex: 1; border: 1px solid var(--line); background: #fff; color: #6b4b17;
+      padding: 8px 7px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 800;
+    }
+    main { min-width: 0; }
+    .welcome, .section {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .welcome { padding: clamp(20px, 4vw, 34px); margin-bottom: 20px; }
+    .eyebrow { color: var(--sun-dark); font-size: 12px; font-weight: 900; letter-spacing: .1em; }
+    .welcome h2 { margin: 5px 0 8px; font-size: clamp(22px, 3vw, 29px); }
+    .welcome p { color: #526174; margin: 8px 0; }
+    .notice {
+      display: flex; gap: 11px; margin-top: 18px; padding: 13px 15px; border-radius: 14px;
+      background: #fff8e9; border: 1px solid #f4d58c; color: #744b08; font-size: 13px;
+    }
+    .notice strong { white-space: nowrap; }
+    .section { padding: clamp(19px, 3vw, 28px); margin: 18px 0; scroll-margin-top: 18px; }
+    .section h2 { display: flex; gap: 10px; align-items: center; font-size: 21px; margin: 0 0 5px; }
+    .section-intro { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    .section h3 { margin: 20px 0 7px; font-size: 16px; }
+    .section p { margin: 8px 0; }
+    .steps { display: grid; gap: 10px; counter-reset: step; }
+    .step {
+      position: relative; padding: 13px 15px 13px 52px; border: 1px solid #eee5d5;
+      border-radius: 14px; background: #fffefa; counter-increment: step;
+    }
+    .step::before {
+      content: counter(step); position: absolute; left: 14px; top: 13px; width: 26px; height: 26px;
+      display: grid; place-items: center; color: #fff; background: var(--sun); border-radius: 9px;
+      font-weight: 900; font-size: 13px;
+    }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .card { padding: 14px; background: #fffefa; border: 1px solid #eee5d5; border-radius: 14px; }
+    .card h3 { margin: 0 0 4px; font-size: 15px; }
+    .card p { margin: 0; color: #5b6878; font-size: 13px; }
+    .callout {
+      margin-top: 13px; padding: 13px 15px; border-radius: 13px; background: #eef7f5;
+      border: 1px solid #c8e7df; color: #245c53; font-size: 13px;
+    }
+    .warning { background: #fff3f1; border-color: #f3cfca; color: #8d3931; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 480px; }
+    th, td { padding: 10px 11px; text-align: left; vertical-align: top; border-bottom: 1px solid #eee5d5; }
+    th { color: #744b08; background: #fff8e9; }
+    kbd { display: inline-block; padding: 1px 6px; border: 1px solid #ddd4c4; border-radius: 6px; background: #fff; font-size: 12px; }
+    .empty { display: none !important; }
+    mark { background: #ffefad; border-radius: 3px; padding: 0 2px; }
+    footer { padding: 8px 12px 26px; color: #758195; text-align: center; font-size: 12px; }
+    .top-link { color: #9a5c00; text-decoration: none; font-weight: 800; }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; gap: 16px; padding-top: 17px; }
+      aside { position: static; }
+      nav { display: flex; flex-wrap: wrap; }
+      nav a { border: 1px solid #f0e5d1; }
+      .nav-title { margin-top: 14px; }
+      .hero-note { display: none; }
+    }
+    @media (max-width: 560px) {
+      .hero { padding: 25px 16px; }
+      .hero-inner, .layout { width: min(100% - 24px, 1180px); }
+      .sun-icon { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
+      .cards { grid-template-columns: 1fr; }
+      .section h2 { font-size: 19px; }
+      .notice { display: block; }
+    }
+    @media print {
+      body { background: #fff; font-size: 11pt; }
+      .hero { padding: 14px; print-color-adjust: exact; }
+      .layout { display: block; width: 100%; padding: 12px 0; }
+      aside, .side-actions, .top-link { display: none !important; }
+      .welcome, .section { box-shadow: none; break-inside: avoid; border-color: #bbb; }
+      .section { margin: 10px 0; padding: 16px; }
+      .section[hidden], .welcome[hidden] { display: block !important; }
+      footer { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero" id="top">
+    <div class="hero-inner">
+      <div class="sun-icon" aria-hidden="true">☀️</div>
+      <div>
+        <h1>巴掌小太陽</h1>
+        <p>獨立使用說明・陪你安心記錄寶寶的成長</p>
+      </div>
+      <div class="hero-note">本頁為離線說明文件<br>不會讀取或修改照護資料</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside aria-label="說明書導覽">
+      <label class="search-label" for="search">搜尋說明</label>
+      <input id="search" type="search" placeholder="輸入功能或關鍵字…" autocomplete="off">
+      <div class="nav-title">使用指南</div>
+      <nav id="navigation">
+        <a href="#start">快速開始</a>
+        <a href="#profile">寶寶基本資料</a>
+        <a href="#dashboard">今日快照與照護提醒</a>
+        <a href="#growth">生長紀錄與曲線</a>
+        <a href="#care">照護日誌與行事曆</a>
+        <a href="#doctor">看診備忘與筆記</a>
+        <a href="#other-records">疫苗、副食品與里程碑</a>
+        <a href="#pdf">PDF 報表</a>
+        <a href="#backup">備份與還原</a>
+        <a href="#transfer">QR Code 移轉</a>
+        <a href="#data">資料管理與清除</a>
+        <a href="#privacy">隱私與常見問題</a>
+      </nav>
+      <div class="side-actions">
+        <button type="button" id="printButton">列印／存成 PDF</button>
+        <button type="button" id="resetSearch">清除搜尋</button>
+      </div>
+    </aside>
+
+    <main>
+      <section class="welcome searchable" data-search="歡迎 說明 使用 手冊 離線">
+        <div class="eyebrow">給照顧者的操作指南</div>
+        <h2>每一筆小小的紀錄，都是成長的足跡。</h2>
+        <p>這份獨立說明書整理了「巴掌小太陽」常用功能、資料保護方式與操作提醒。依照頁面上方的目錄，選擇想了解的功能即可。</p>
+        <p>建議第一次使用時，先填妥寶寶基本資料，再依日常需要記錄照護狀況；有重要資料時，請另行匯出備份。</p>
+        <div class="notice"><strong>重要提醒</strong><span>本工具是紀錄與整理輔助，不取代醫療評估。生長曲線、里程碑或其他參考資訊，請和寶寶的醫療團隊討論。</span></div>
+      </section>
+
+      <section class="section searchable" id="start" data-search="快速開始 開啟 網頁 Live Server 瀏覽器">
+        <h2><span>🚀</span>快速開始</h2>
+        <p class="section-intro">先在你平常使用的瀏覽器與開啟方式下建立資料，之後也盡量使用相同方式開啟。</p>
+        <div class="steps">
+          <div class="step"><strong>開啟應用程式</strong><br>使用專案提供的網頁檔開啟「巴掌小太陽」。若直接開啟檔案時遇到相機或儲存限制，可改用 VS Code Live Server。</div>
+          <div class="step"><strong>填寫寶寶資料</strong><br>在首頁寶寶資料卡選擇「自訂/修改」，填入出生日期、預產期等資訊；依需要設定每日目標奶量。</div>
+          <div class="step"><strong>開始記錄並定期備份</strong><br>透過「照護日誌」記錄日常資料。需要換裝置、瀏覽器或設定檔前，先下載完整備份。</div>
+        </div>
+        <div class="callout">重要：同一台電腦若改用不同瀏覽器，或從 <kbd>file://</kbd> 改成 Live Server 網址，瀏覽器可能會當作不同的本機儲存位置。</div>
+      </section>
+
+      <section class="section searchable" id="profile" data-search="寶寶 基本資料 姓名 性別 出生 預產期 週數 體重">
+        <h2><span>👶</span>寶寶基本資料</h2>
+        <p class="section-intro">基本資料協助首頁顯示寶寶資訊，並用於月齡和生長圖表的參考。</p>
+        <div class="steps">
+          <div class="step">在首頁寶寶資料卡按「自訂/修改」。</div>
+          <div class="step">依欄位填寫姓名、性別、出生週數、出生日期、預產期、出生體重及目前身高體重等資料。</div>
+          <div class="step">完成後按「儲存設定」。若之後更換裝置，可用完整備份還原，或使用 QR Code 只移轉基本資料。</div>
+        </div>
+        <div class="callout">預產期是矯正月齡的重要參考。請確認日期正確；如不確定如何判讀月齡，請向醫療團隊確認。</div>
+      </section>
+
+      <section class="section searchable" id="dashboard" data-search="今日快照 奶量 目標 照護提醒 提示 推播">
+        <h2><span>☀️</span>今日快照與照護提醒</h2>
+        <p class="section-intro">首頁集中呈現當日資訊，讓你快速掌握紀錄概況。</p>
+        <div class="cards">
+          <div class="card"><h3>今日總奶量</h3><p>會依當日照護日誌中的餵奶紀錄累計，並與設定的每日目標比較。目標可在寶寶基本資料的修改視窗設定。</p></div>
+          <div class="card"><h3>照護提醒</h3><p>可設定事項和時間，網頁開啟時會顯示到期提醒。關閉提醒提示不會刪除已設定的提醒。</p></div>
+        </div>
+        <div class="callout warning">提醒只在網頁開啟時提示；關閉網頁後不會推播。提醒時間請按家庭安排及醫療團隊建議設定。</div>
+      </section>
+
+      <section class="section searchable" id="growth" data-search="生長曲線 矯正月齡 實際月齡 體重 身長 頭圍 WHO 百分位">
+        <h2><span>📈</span>生長紀錄與曲線</h2>
+        <p class="section-intro">用有日期的體重、身長和頭圍紀錄，觀察寶寶自己的成長趨勢。</p>
+        <div class="steps">
+          <div class="step">先在「照護日誌」加入或編輯生長測量資料，並確認測量日期與單位正確。</div>
+          <div class="step">開啟「矯正月齡生長曲線」，選擇體重、身長或頭圍。</div>
+          <div class="step">依需要切換矯正月齡或實際月齡檢視；對照時留意目前使用的月齡模式。</div>
+        </div>
+        <div class="callout warning">WHO 曲線是成長趨勢參考，不是診斷工具。早產兒的月齡與曲線適用範圍需謹慎判讀；如對曲線或百分位有疑問，請交由醫療專業人員評估。</div>
+      </section>
+
+      <section class="section searchable" id="care" data-search="照護日誌 餵奶 尿布 記錄 行事曆 回診 疫苗 療育">
+        <h2><span>🍼</span>照護日誌與行事曆</h2>
+        <p class="section-intro">日常紀錄與行程安排分開管理，方便回顧已發生的照護和即將到來的安排。</p>
+        <div class="cards">
+          <div class="card"><h3>照護日誌</h3><p>記錄餵奶、尿布等照護狀況，也可依畫面功能新增、編輯或刪除單筆紀錄。新增後請核對日期、時間與內容。</p></div>
+          <div class="card"><h3>照護行事曆</h3><p>安排回診、疫苗、療育等事項。可查看近期安排或月曆；已設定的照護提醒也會在行事曆顯示。</p></div>
+        </div>
+        <div class="callout">照護行事曆安排與照護提醒是不同資料。行事曆安排會納入完整備份；清除行事曆不會一併清除照護日誌或提醒。</div>
+      </section>
+
+      <section class="section searchable" id="doctor" data-search="看診備忘 門診提問 看診摘要 筆記本 草稿">
+        <h2><span>🏥</span>看診備忘與筆記本</h2>
+        <div class="cards">
+          <div class="card"><h3>看診備忘</h3><p>整理近期狀況、變化及想詢問醫師的問題。可在回診前先記下重點，並於看診後補充摘要。</p></div>
+          <div class="card"><h3>筆記本</h3><p>可使用範本記錄回診問題、醫師交代或日常觀察；筆記分類與內容可依需要管理。</p></div>
+        </div>
+        <div class="callout">筆記內容可能包含個人健康資訊。匯出備份或分享檔案前，請確認內容與保存位置合適。</div>
+      </section>
+
+      <section class="section searchable" id="other-records" data-search="疫苗 接種 副食品 試吃 過敏 發展 里程碑">
+        <h2><span>🌱</span>疫苗、副食品與發展里程碑</h2>
+        <div class="cards">
+          <div class="card"><h3>疫苗接種紀錄</h3><p>記下疫苗名稱、劑次、接種地點與接種後狀況，方便回診時查看。</p></div>
+          <div class="card"><h3>副食品試吃紀錄</h3><p>記錄嘗試食材、份量及觀察到的反應；食材安全和過敏處置請遵循醫療團隊建議。</p></div>
+          <div class="card"><h3>發展里程碑</h3><p>用清單追蹤發展觀察。每位寶寶的步調不同，清單不是診斷或能力評分。</p></div>
+          <div class="card"><h3>照護提醒</h3><p>可整理需要在特定時間留意的照護事項；完成或調整前，確認不會影響其他已保存紀錄。</p></div>
+        </div>
+      </section>
+
+      <section class="section searchable" id="pdf" data-search="PDF 匯出 報表 密碼 加密 AES 256">
+        <h2><span>📄</span>匯出 PDF 報表</h2>
+        <p class="section-intro">可將選定的照護資料整理成 PDF，作為回診溝通時的輔助資料。</p>
+        <div class="steps">
+          <div class="step">在頁面上方按「PDF」匯出；若要調整內容，先開啟旁邊的 PDF 設定。</div>
+          <div class="step">在設定中選擇匯出項目與時間範圍（全部日期、最近 7 天、最近 30 天、最近 3 個月或自訂日期）；照護日誌也可選擇要匯出的紀錄類型。</div>
+          <div class="step">可設定是否顯示匯出時間、頁碼和預估頁數；確認選項後儲存設定，再按「PDF」開始下載。</div>
+          <div class="step">如啟用 PDF 密碼保護，請自行保存密碼。密碼不會由本工具保管或取回。</div>
+        </div>
+        <div class="callout warning">PDF 可能包含寶寶與家庭的敏感資訊。分享前確認收件對象、傳送方式及密碼已安全告知。</div>
+      </section>
+
+      <section class="section searchable" id="backup" data-search="備份 還原 匯出 匯入 JSON 完整資料 更換裝置">
+        <h2><span>💾</span>備份與還原</h2>
+        <p class="section-intro">完整備份用於保存及搬移多類紀錄與設定；這和只移轉基本資料的 QR Code 功能不同。</p>
+        <div class="steps">
+          <div class="step"><strong>下載備份：</strong>在頁面上方開啟「備份與還原」，於「匯出備份」按「下載備份檔案」，將備份檔案保存到安全位置。</div>
+          <div class="step"><strong>還原資料：</strong>在「還原資料」選取之前下載的備份檔案，依畫面提示檢查內容並確認匯入。</div>
+          <div class="step"><strong>更換裝置前：</strong>先匯出目前資料；新裝置使用相同應用程式後，再匯入備份。還原前也建議先備份新裝置目前已有的資料。</div>
+        </div>
+        <div class="callout warning">還原會依畫面確認流程載入備份內容，可能影響目前裝置的資料。務必選擇正確檔案並先保存現有資料。ZIP 專案備份不等於應用程式資料備份。</div>
+      </section>
+
+      <section class="section searchable" id="transfer" data-search="QR Code 移轉 跨裝置 加密 轉移碼 相機 掃描 圖片 匯入 基本資料">
+        <h2><span>🔐</span>加密 QR Code 跨裝置移轉</h2>
+        <p class="section-intro">適合只需要把寶寶基本資料帶到另一台裝置時使用；它不會搬移完整照護紀錄。</p>
+        <div class="steps">
+          <div class="step">在原裝置首頁按「自訂/修改」，選擇「透過 QR Code 移轉基本資料」，再產生轉出 QR Code。</div>
+          <div class="step">在新裝置開啟相同功能，使用相機掃描 QR Code，或選擇 QR Code 圖片匯入。</div>
+          <div class="step">在原裝置查看轉移碼，並在新裝置輸入。QR Code 和轉移碼的有效時間為 10 分鐘。</div>
+          <div class="step">核對預覽的寶寶基本資料；確認後才會取代新裝置上的基本資料。</div>
+        </div>
+        <div class="callout">移轉內容經加密，資料只在兩台裝置的畫面間傳遞，不會上傳伺服器。只更新基本資料，生長、照護及其他紀錄保持不變。</div>
+        <div class="callout warning">不要把 QR Code 和轉移碼一起公開分享。相機無法使用時，可改用 QR Code 圖片匯入；完整紀錄請使用「備份與還原」。</div>
+      </section>
+
+      <section class="section searchable" id="data" data-search="資料管理 清除 寶寶基本資料 生長紀錄 所有資料 還原預設">
+        <h2><span>🧹</span>資料管理與清除</h2>
+        <p class="section-intro">資料管理提供個別清除與全部重設。清除前請仔細確認提示內容，建議先下載完整備份。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>操作</th><th>影響範圍</th><th>特別注意</th></tr></thead>
+            <tbody>
+              <tr><td>清除寶寶基本資料</td><td>清除姓名、出生資訊及基本資料欄位。</td><td>不會刪除生長資料、照護日誌或看診備忘；最新測量值可能仍由保留的生長資料顯示。</td></tr>
+              <tr><td>清除生長資料</td><td>清除生長測量紀錄。</td><td>操作前確認需要保留的測量資料已備份。</td></tr>
+              <tr><td>個別清除其他資料</td><td>依按鈕名稱清除日誌、提醒、行事曆、筆記等指定資料。</td><td>個別項目互相獨立；閱讀確認對話框，確認清除範圍。</td></tr>
+              <tr><td>清除所有資料並還原預設設定</td><td>清除應用程式資料並重設設定。</td><td>此操作無法復原。先匯出備份，並再次確認所選操作。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout warning">「清除寶寶基本資料」不等於清除所有紀錄；若要讓生長測量也清空，需另外清除生長資料，或使用清除所有資料功能。</div>
+      </section>
+
+      <section class="section searchable" id="privacy" data-search="隱私 本機 Local Storage 資料 伺服器 同步 瀏覽器 深色 夜間 時間 常見問題">
+        <h2><span>🛡️</span>隱私與常見問題</h2>
+        <h3>資料保存在哪裡？</h3>
+        <p>基本資料、照護紀錄和設定保存在目前瀏覽器的本機儲存空間，不會自動同步到其他裝置，也不會由應用程式主動上傳到伺服器。請妥善保管裝置，並定期下載備份。</p>
+        <h3>為什麼換瀏覽器後看不到原資料？</h3>
+        <p>不同瀏覽器、瀏覽器設定檔或開啟網址可能有各自的本機儲存空間。請回到原本環境匯出備份，再於新環境還原。</p>
+        <h3>夜間模式與首頁時間</h3>
+        <p>可從頁面上方的月亮圖示選擇夜間模式；首頁日期與時間的顯示方式可在「資料管理」相關設定中調整（依目前版本提供的選項為準）。</p>
+        <h3>語音辨識</h3>
+        <p>語音辨識的處理方式依使用的瀏覽器與裝置服務而異；使用前請留意瀏覽器的麥克風權限及服務提示。</p>
+        <div class="callout">若畫面按鈕名稱或位置因版本更新而不同，請以目前應用程式實際顯示為準。保留這份說明檔不會讀取或修改你的照護資料。</div>
+      </section>
+    </main>
+  </div>
+  <footer>
+    <p>巴掌小太陽・獨立離線使用說明</p>
+    <a class="top-link" href="#top">回到頁首 ↑</a>
+  </footer>
+
+  <script>
+    (function () {
+      var search = document.getElementById('search');
+      var sections = Array.prototype.slice.call(document.querySelectorAll('.searchable'));
+      var links = Array.prototype.slice.call(document.querySelectorAll('#navigation a'));
+      var reset = document.getElementById('resetSearch');
+      var print = document.getElementById('printButton');
+
+      function filterSections() {
+        var query = search.value.trim().toLocaleLowerCase();
+        sections.forEach(function (section) {
+          var text = (section.textContent + ' ' + (section.getAttribute('data-search') || '')).toLocaleLowerCase();
+          section.hidden = Boolean(query) && text.indexOf(query) === -1;
+        });
+        links.forEach(function (link) {
+          var section = document.querySelector(link.getAttribute('href'));
+          link.classList.toggle('empty', Boolean(query) && (!section || section.hidden));
+        });
+      }
+
+      search.addEventListener('input', filterSections);
+      reset.addEventListener('click', function () {
+        search.value = '';
+        filterSections();
+        search.focus();
+      });
+      print.addEventListener('click', function () { window.print(); });
+
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              links.forEach(function (link) {
+                link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -70% 0px' });
+        document.querySelectorAll('.section[id]').forEach(function (section) { observer.observe(section); });
+      }
+    }());
+  </script>
+</body>
+</html>

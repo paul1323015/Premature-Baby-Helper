@@ -9440,7 +9440,12 @@ function App() {
     className: "font-bold text-indigo-900 text-sm flex items-center gap-1.5"
   }, "🔐 加密 QR Code 跨裝置轉移"), /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600 leading-relaxed"
-  }, "可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼轉移寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。"))), /*#__PURE__*/React.createElement("div", {
+  }, "可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼轉移寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。"))), /*#__PURE__*/React.createElement("a", {
+    href: "./docs/使用說明.html",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    className: "w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold flex items-center justify-center gap-1 shadow-sm transition-colors"
+  }, "📖 查看完整使用說明"), /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-800 text-sm flex items-center gap-1.5"

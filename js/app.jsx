@@ -9947,6 +9947,15 @@
 
                   </div>
 
+                  <a
+                    href="./docs/使用說明.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold flex items-center justify-center gap-1 shadow-sm transition-colors"
+                  >
+                    📖 查看完整使用說明
+                  </a>
+
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                     <div className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
                       💻 系統資訊
