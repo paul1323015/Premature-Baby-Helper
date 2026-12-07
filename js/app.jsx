@@ -2174,6 +2174,8 @@
       const [profileTransferMode, setProfileTransferMode] = React.useState('');
       const [profileTransferQr, setProfileTransferQr] = React.useState('');
       const [profileTransferCode, setProfileTransferCode] = React.useState('');
+      const [profileTransferExpiresAt, setProfileTransferExpiresAt] = React.useState(0);
+      const [profileTransferNow, setProfileTransferNow] = React.useState(Date.now());
       const [profileTransferShowCode, setProfileTransferShowCode] = React.useState(false);
       const [profileTransferInput, setProfileTransferInput] = React.useState('');
       const [profileTransferPayload, setProfileTransferPayload] = React.useState('');
@@ -2181,6 +2183,17 @@
       const [profileTransferError, setProfileTransferError] = React.useState('');
       const profileTransferVideoRef = React.useRef(null);
       const [pastedJson, setPastedJson] = React.useState('');
+      const profileTransferRemainingSeconds = Math.max(0, Math.ceil((profileTransferExpiresAt - profileTransferNow) / 1000));
+      const profileTransferExpired = profileTransferExpiresAt <= profileTransferNow;
+      const profileTransferCountdown = profileTransferExpired
+        ? 'QR Code 與轉移碼已失效，請重新產生。'
+        : `剩餘有效時間：${String(Math.floor(profileTransferRemainingSeconds / 60)).padStart(2, '0')}:${String(profileTransferRemainingSeconds % 60).padStart(2, '0')}`;
+
+      React.useEffect(() => {
+        if (profileTransferMode !== 'export' || !profileTransferExpiresAt) return undefined;
+        const timer = window.setInterval(() => setProfileTransferNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+      }, [profileTransferMode, profileTransferExpiresAt]);
 
       React.useEffect(() => {
         if (profileTransferMode !== 'scan') return undefined;
@@ -3950,10 +3963,24 @@
           setProfileTransferCode(passcode);
           setProfileTransferShowCode(false);
           setProfileTransferQr(qr.createDataURL(5, 4));
+          const expiresAt = Date.now() + 10 * 60 * 1000;
+          setProfileTransferExpiresAt(expiresAt);
+          setProfileTransferNow(Date.now());
           setProfileTransferMode('export');
         } catch (error) {
           handleProfileTransferError(error);
         }
+      };
+
+      const handleDownloadProfileTransferQr = () => {
+        if (!profileTransferQr) return;
+        const downloadLink = document.createElement('a');
+        downloadLink.href = profileTransferQr;
+        downloadLink.download = '巴掌小太陽_寶寶基本資料轉移_QR_Code.gif';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+        showToast('✅ QR Code 已下載成功！');
       };
 
       const handleProfileTransferQrImage = event => {
@@ -7954,6 +7981,16 @@
                           className="w-full"
                           style={{ maxWidth: '260px', display: 'block', margin: '0 auto' }}
                         />
+                        <p className={profileTransferExpired ? 'font-bold text-amber-700' : 'text-slate-600'}>
+                          {profileTransferCountdown}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleDownloadProfileTransferQr}
+                          className="w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
+                        >
+                          下載 QR Code
+                        </button>
                         <button
                           type="button"
                           onClick={() => setProfileTransferShowCode(true)}
@@ -7968,6 +8005,9 @@
                         <p className="text-slate-600">請在新裝置輸入此轉移碼；不要與 QR Code 一起公開分享。</p>
                         <p className="font-bold text-amber-800" style={{ letterSpacing: '0.12em', wordBreak: 'break-all' }}>
                           {profileTransferCode.match(/.{1,4}/g).join('-')}
+                        </p>
+                        <p className={profileTransferExpired ? 'font-bold text-amber-700' : 'text-slate-600'}>
+                          {profileTransferCountdown}
                         </p>
                         <button
                           type="button"

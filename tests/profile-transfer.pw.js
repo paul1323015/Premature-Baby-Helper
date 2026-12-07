@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const qrcode = require('qrcode-generator');
+const fs = require('node:fs');
 
 const sourceProfile = {
   name: 'QR 轉移測試寶寶',
@@ -46,6 +46,14 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
     return window.jsQR(data.data, data.width, data.height).data;
   });
   expect(payload).not.toContain(sourceProfile.name);
+  const [qrDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '下載 QR Code' }).click()
+  ]);
+  await expect(page.getByText('✅ QR Code 已下載成功！')).toBeVisible();
+  expect(qrDownload.suggestedFilename()).toMatch(/\.gif$/i);
+  const downloadedQr = fs.readFileSync(await qrDownload.path());
+  expect(downloadedQr.subarray(0, 6).toString()).toMatch(/^GIF8[79]a$/);
   await page.getByRole('button', { name: '顯示轉移碼' }).click();
   const codeText = await page.getByText(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}(?:-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){2}$/).textContent();
   const passcode = codeText.replace(/-/g, '');
@@ -54,13 +62,10 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
   await page.getByRole('button', { name: '透過 QR Code 轉移基本資料' }).click();
   await page.getByRole('button', { name: '掃描 QR Code 匯入' }).click();
 
-  const qr = qrcode(0, 'M');
-  qr.addData(payload, 'Byte');
-  qr.make();
   await page.locator('input[type="file"]').last().setInputFiles({
-    name: 'baby-profile.svg',
-    mimeType: 'image/svg+xml',
-    buffer: Buffer.from(qr.createSvgTag(8, 4))
+    name: qrDownload.suggestedFilename(),
+    mimeType: 'image/gif',
+    buffer: downloadedQr
   });
   await page.getByRole('heading', { name: '加密轉移寶寶基本資料' }).waitFor();
   await expect(page.getByText('輸入轉移碼', { exact: true })).toBeVisible();
@@ -72,4 +77,19 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_profile_v5')))).toEqual(sourceProfile);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_growth_history_v1')))).toEqual(existingGrowth);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_logs_v1')))).toEqual(existingLogs);
+});
+
+test('shows the transfer countdown and expiry message', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-07T12:00:00') });
+  await page.addInitScript(profile => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify(profile));
+  }, sourceProfile);
+  await page.goto('/');
+  await page.getByRole('button', { name: '自訂/修改' }).click();
+  await page.getByRole('button', { name: '透過 QR Code 轉移基本資料' }).click();
+  await page.getByRole('button', { name: '產生轉出 QR Code' }).click();
+
+  await expect(page.getByText(/^剩餘有效時間：\d{2}:\d{2}$/)).toBeVisible();
+  await page.clock.fastForward(10 * 60 * 1000);
+  await expect(page.getByText('QR Code 與轉移碼已失效，請重新產生。')).toBeVisible();
 });
