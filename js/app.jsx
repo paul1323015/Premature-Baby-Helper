@@ -9243,7 +9243,7 @@
                 <div className="flex justify-between items-center border-b pb-2">
                   <h3 className="font-bold text-sm text-amber-700 flex items-center gap-1.5">
                     <Icon name="trash" className="w-4 h-4" />
-                    資料管理與清除
+                    資料管理
                   </h3>
                   <button onClick={() => setShowDataMgmtModal(false)} className="text-slate-400 hover:text-slate-600">
                     <Icon name="x" className="w-4 h-4" />
@@ -9893,6 +9893,15 @@
                       </div>
                       <p className="text-slate-600 leading-relaxed">
                         整理回診、疫苗與療育安排，已設定的照護提醒也會顯示在行事曆；行事曆安排也會納入備份與還原。
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1">
+                      <div className="font-bold text-indigo-900 text-sm flex items-center gap-1.5">
+                        🔐 加密 QR Code 跨裝置移轉
+                      </div>
+                      <p className="text-slate-600 leading-relaxed">
+                        可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼移轉寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。
                       </p>
                     </div>
 

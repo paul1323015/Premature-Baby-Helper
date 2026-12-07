@@ -8823,7 +8823,7 @@ function App() {
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "trash",
     className: "w-4 h-4"
-  }), "資料管理與清除"), /*#__PURE__*/React.createElement("button", {
+  }), "資料管理"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowDataMgmtModal(false),
     className: "text-slate-400 hover:text-slate-600"
   }, /*#__PURE__*/React.createElement(Icon, {
@@ -9403,7 +9403,13 @@ function App() {
     className: "font-bold text-amber-900 text-sm flex items-center gap-1.5"
   }, "🗓️ 照護行事曆"), /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600 leading-relaxed"
-  }, "整理回診、疫苗與療育安排，已設定的照護提醒也會顯示在行事曆；行事曆安排也會納入備份與還原。"))), /*#__PURE__*/React.createElement("div", {
+  }, "整理回診、疫苗與療育安排，已設定的照護提醒也會顯示在行事曆；行事曆安排也會納入備份與還原。")), /*#__PURE__*/React.createElement("div", {
+    className: "p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-indigo-900 text-sm flex items-center gap-1.5"
+  }, "🔐 加密 QR Code 跨裝置移轉"), /*#__PURE__*/React.createElement("p", {
+    className: "text-slate-600 leading-relaxed"
+  }, "可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼移轉寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。"))), /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-800 text-sm flex items-center gap-1.5"
