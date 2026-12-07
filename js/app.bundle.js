@@ -6115,7 +6115,7 @@ function App() {
     className: "w-4 h-4"
   }), /*#__PURE__*/React.createElement("span", {
     className: "hidden md:inline"
-  }, "備份/還原")), /*#__PURE__*/React.createElement("button", {
+  }, "備份與還原")), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowDataMgmtModal(true),
     className: "px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0",
     title: "開啟資料管理"

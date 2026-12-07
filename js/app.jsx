@@ -6335,7 +6335,7 @@
                   title="開啟備份與還原"
                 >
                   <Icon name="database" className="w-4 h-4" />
-                  <span className="hidden md:inline">備份/還原</span>
+                  <span className="hidden md:inline">備份與還原</span>
                 </button>
                 <button
                   onClick={() => setShowDataMgmtModal(true)}
