@@ -3697,8 +3697,8 @@ function App() {
     setShowEditProfileModal(true);
   };
   const handleProfileTransferError = error => {
-    console.error('寶寶資料移轉失敗：', error);
-    setProfileTransferError(error && error.message ? `移轉失敗：${error.message}` : '移轉失敗，請稍後再試。');
+    console.error('寶寶資料轉移失敗：', error);
+    setProfileTransferError(error && error.message ? `轉移失敗：${error.message}` : '轉移失敗，請稍後再試。');
   };
   const handleGenerateProfileTransferQr = async () => {
     setProfileTransferError('');
@@ -7450,16 +7450,16 @@ function App() {
     className: "border-t pt-3 space-y-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-700"
-  }, "跨裝置移轉"), /*#__PURE__*/React.createElement("button", {
+  }, "跨裝置轉移"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
       setProfileTransferError('');
       setProfileTransferMode('menu');
     },
     className: "w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
-  }, "🔐 透過 QR Code 移轉基本資料"), /*#__PURE__*/React.createElement("p", {
+  }, "🔐 透過 QR Code 轉移基本資料"), /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] text-slate-500"
-  }, "僅移轉寶寶基本資料，不會變更此裝置的生長與照護紀錄。")), /*#__PURE__*/React.createElement("div", {
+  }, "僅轉移寶寶基本資料，不會變更此裝置的生長與照護紀錄。")), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap gap-2 pt-2"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
@@ -7476,10 +7476,10 @@ function App() {
     className: "flex justify-between items-center border-b pb-2"
   }, /*#__PURE__*/React.createElement("h3", {
     className: "font-bold text-sm text-amber-700"
-  }, "加密移轉寶寶基本資料"), /*#__PURE__*/React.createElement("button", {
+  }, "加密轉移寶寶基本資料"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => setProfileTransferMode(''),
-    "aria-label": "關閉資料移轉",
+    "aria-label": "關閉資料轉移",
     className: "text-slate-400 hover:text-slate-600"
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "x",
@@ -9407,9 +9407,9 @@ function App() {
     className: "p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-indigo-900 text-sm flex items-center gap-1.5"
-  }, "🔐 加密 QR Code 跨裝置移轉"), /*#__PURE__*/React.createElement("p", {
+  }, "🔐 加密 QR Code 跨裝置轉移"), /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600 leading-relaxed"
-  }, "可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼移轉寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。"))), /*#__PURE__*/React.createElement("div", {
+  }, "可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼轉移寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。"))), /*#__PURE__*/React.createElement("div", {
     className: "p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-800 text-sm flex items-center gap-1.5"

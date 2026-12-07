@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const qrcode = require('qrcode-generator');
 
 const sourceProfile = {
-  name: 'QR 移轉測試寶寶',
+  name: 'QR 轉移測試寶寶',
   gender: 'girl',
   gestationalWeeks: '29',
   birthWeight: '1320',
@@ -30,7 +30,7 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
   }, { profile: sourceProfile, growth: existingGrowth, logs: existingLogs });
   await page.goto('/');
   await page.getByRole('button', { name: '自訂/修改' }).click();
-  await page.getByRole('button', { name: '透過 QR Code 移轉基本資料' }).click();
+  await page.getByRole('button', { name: '透過 QR Code 轉移基本資料' }).click();
   await page.getByRole('button', { name: '產生轉出 QR Code' }).click();
 
   const qrImage = page.getByAltText('加密的寶寶基本資料 QR Code');
@@ -50,8 +50,8 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
   const codeText = await page.getByText(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}(?:-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){2}$/).textContent();
   const passcode = codeText.replace(/-/g, '');
 
-  await page.getByRole('button', { name: '關閉資料移轉' }).click();
-  await page.getByRole('button', { name: '透過 QR Code 移轉基本資料' }).click();
+  await page.getByRole('button', { name: '關閉資料轉移' }).click();
+  await page.getByRole('button', { name: '透過 QR Code 轉移基本資料' }).click();
   await page.getByRole('button', { name: '掃描 QR Code 匯入' }).click();
 
   const qr = qrcode(0, 'M');
@@ -62,11 +62,11 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
     mimeType: 'image/svg+xml',
     buffer: Buffer.from(qr.createSvgTag(8, 4))
   });
-  await page.getByRole('heading', { name: '加密移轉寶寶基本資料' }).waitFor();
+  await page.getByRole('heading', { name: '加密轉移寶寶基本資料' }).waitFor();
   await expect(page.getByText('輸入轉移碼', { exact: true })).toBeVisible();
   await page.getByPlaceholder('例如：ABCD-EFGH-JKLM').fill(passcode);
   await page.getByRole('button', { name: '解鎖並預覽資料' }).click();
-  await expect(page.getByText('姓名：QR 移轉測試寶寶', { exact: true })).toBeVisible();
+  await expect(page.getByText('姓名：QR 轉移測試寶寶', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '確認匯入' }).click();
 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_profile_v5')))).toEqual(sourceProfile);

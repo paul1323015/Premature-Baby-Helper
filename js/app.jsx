@@ -3930,10 +3930,10 @@
       };
 
       const handleProfileTransferError = error => {
-        console.error('寶寶資料移轉失敗：', error);
+        console.error('寶寶資料轉移失敗：', error);
         setProfileTransferError(error && error.message
-          ? `移轉失敗：${error.message}`
-          : '移轉失敗，請稍後再試。');
+          ? `轉移失敗：${error.message}`
+          : '轉移失敗，請稍後再試。');
       };
 
       const handleGenerateProfileTransferQr = async () => {
@@ -7881,7 +7881,7 @@
                     />
                   </div>
                   <div className="border-t pt-3 space-y-2">
-                    <div className="font-bold text-slate-700">跨裝置移轉</div>
+                    <div className="font-bold text-slate-700">跨裝置轉移</div>
                     <button
                       type="button"
                       onClick={() => {
@@ -7890,10 +7890,10 @@
                       }}
                       className="w-full py-2 text-xs border rounded-xl text-amber-700 font-bold"
                     >
-                      🔐 透過 QR Code 移轉基本資料
+                      🔐 透過 QR Code 轉移基本資料
                     </button>
                     <p className="text-[11px] text-slate-500">
-                      僅移轉寶寶基本資料，不會變更此裝置的生長與照護紀錄。
+                      僅轉移寶寶基本資料，不會變更此裝置的生長與照護紀錄。
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-2">
@@ -7909,11 +7909,11 @@
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
               <div className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3 max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center border-b pb-2">
-                  <h3 className="font-bold text-sm text-amber-700">加密移轉寶寶基本資料</h3>
+                  <h3 className="font-bold text-sm text-amber-700">加密轉移寶寶基本資料</h3>
                   <button
                     type="button"
                     onClick={() => setProfileTransferMode('')}
-                    aria-label="關閉資料移轉"
+                    aria-label="關閉資料轉移"
                     className="text-slate-400 hover:text-slate-600"
                   >
                     <Icon name="x" className="w-4 h-4" />
@@ -9898,10 +9898,10 @@
 
                     <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1">
                       <div className="font-bold text-indigo-900 text-sm flex items-center gap-1.5">
-                        🔐 加密 QR Code 跨裝置移轉
+                        🔐 加密 QR Code 跨裝置轉移
                       </div>
                       <p className="text-slate-600 leading-relaxed">
-                        可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼移轉寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。
+                        可用相機掃描或匯入 QR Code 圖片，並輸入轉移碼轉移寶寶基本資料；確認後只更新基本資料，其他紀錄不受影響，資料不會上傳伺服器。
                       </p>
                     </div>
 
