@@ -6534,7 +6534,7 @@
                 <div className={`p-4 rounded-2xl border ${cardBg}`}>
                   <div className="flex justify-between items-center mb-2">
                     <span className="font-bold text-sm flex items-center gap-1.5">
-                      <Icon name="droplet" className="text-amber-500 w-4 h-4" />
+                      🍼
                       今日總奶量進度（目前設定的每日目標）
                     </span>
                     <span className="text-base font-bold text-amber-600">
