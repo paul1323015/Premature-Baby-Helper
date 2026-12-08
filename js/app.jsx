@@ -6920,7 +6920,7 @@
                     onClick={() => setCareTabView('journal')}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${careTabView === 'journal' ? 'bg-amber-500 text-white' : 'bg-white border text-slate-600 hover:bg-amber-50'}`}
                   >
-                    照護日誌
+                    🍼 照護日誌
                   </button>
                   <button
                     type="button"
@@ -6929,7 +6929,7 @@
                     onClick={() => setCareTabView('calendar')}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${careTabView === 'calendar' ? 'bg-amber-500 text-white' : 'bg-white border text-slate-600 hover:bg-amber-50'}`}
                   >
-                    照護行事曆
+                    🗓️ 照護行事曆
                   </button>
                 </div>
                 {careTabView === 'calendar' ? (
