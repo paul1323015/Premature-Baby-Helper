@@ -172,32 +172,6 @@ test('configures header date and time display and restores its defaults independ
   ))).toEqual({ visible: true, timeFormat: '24h', showSeconds: false });
 });
 
-test('clears calculator history from its individual data management button', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify([{
-      id: 'calculator-history-clear-test'
-    }]));
-  });
-  await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
-
-  const modal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理' })
-  });
-  let confirmationMessage = '';
-  page.once('dialog', async (dialog) => {
-    confirmationMessage = dialog.message();
-    await dialog.accept();
-  });
-  await modal.getByRole('button', { name: '清除計算機紀錄' }).click();
-
-  expect(confirmationMessage).toContain('清除所有計算機紀錄');
-  await expect(page.getByText('已清除計算機紀錄')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('prematureBabyHelperCalculatorHistory')
-  ))).toBe(null);
-});
-
 test('clears calculator history when clearing all app data', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify([{

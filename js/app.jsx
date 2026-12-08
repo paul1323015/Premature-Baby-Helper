@@ -2721,14 +2721,6 @@
         doctorQuestions: doctorNotes,
         pdfExportOptions,
         growthChartOptions,
-        calculatorHistory: (() => {
-          const storedHistory = localStorage.getItem('prematureBabyHelperCalculatorHistory');
-          const history = storedHistory === null ? [] : JSON.parse(storedHistory);
-          if (!Array.isArray(history)) {
-            throw new Error('計算紀錄資料格式不正確，無法建立備份。');
-          }
-          return history;
-        })(),
         themeMode
       });
 
@@ -2777,36 +2769,6 @@
           'notebookNotes'
         ];
         if (recordArrayFields.some(key => hasOwn(key) && !isBackupRecordArray(backupData[key]))) return false;
-        const isCalculatorDate = value => {
-          const match = typeof value === 'string' && value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-          if (!match) return false;
-          const year = Number(match[1]);
-          const month = Number(match[2]) - 1;
-          const day = Number(match[3]);
-          const date = new Date(year, month, day);
-          return date.getFullYear() === year && date.getMonth() === month && date.getDate() === day;
-        };
-        const isValidCalculatorHistoryRecord = record => isBackupRecord(record)
-          && typeof record.id === 'string'
-          && typeof record.savedAt === 'string'
-          && Number.isFinite(Date.parse(record.savedAt))
-          && isBackupRecord(record.inputs)
-          && isCalculatorDate(record.inputs.birthDate)
-          && Number.isInteger(record.inputs.gestationalWeeks)
-          && record.inputs.gestationalWeeks >= 0
-          && record.inputs.gestationalWeeks <= 45
-          && Number.isInteger(record.inputs.gestationalDays)
-          && record.inputs.gestationalDays >= 0
-          && record.inputs.gestationalDays <= 6
-          && isCalculatorDate(record.inputs.asOfDate)
-          && isBackupRecord(record.values)
-          && typeof record.values.dueDate === 'string'
-          && typeof record.values.correctedAge === 'string'
-          && typeof record.values.correctedDetail === 'string'
-          && typeof record.values.chronologicalAge === 'string';
-        if (hasOwn('calculatorHistory')
-          && (!Array.isArray(backupData.calculatorHistory)
-            || !backupData.calculatorHistory.every(isValidCalculatorHistoryRecord))) return false;
         if (hasOwn('careCalendarEvents')
           && (!Array.isArray(backupData.careCalendarEvents)
             || !backupData.careCalendarEvents.every(isValidCareCalendarEvent))) return false;
@@ -2868,9 +2830,6 @@
         if (cleanedProfile.birthDate) cleanedProfile.birthDate = sanitizeDateStr(cleanedProfile.birthDate);
         if (cleanedProfile.dueDate) cleanedProfile.dueDate = sanitizeDateStr(cleanedProfile.dueDate);
 
-        if (hasOwn('calculatorHistory')) {
-          addEntry('prematureBabyHelperCalculatorHistory', backupData.calculatorHistory);
-        }
         addEntry('sun_baby_profile_v5', cleanedProfile);
         addEntry('sun_baby_growth_history_v1', backupData.growthHistory.map(item => ({
           ...item,
@@ -4348,20 +4307,6 @@
         setDoctorVisitSummaryDraft('');
         setIsEditingDoctorVisitSummary(false);
         showToast('🗑️ 已清除看診備忘');
-      };
-
-      const handleClearCalculatorHistory = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除所有計算機紀錄，且無法復原。確定要繼續嗎？'
-        );
-        if (!confirmed) return;
-        try {
-          localStorage.removeItem('prematureBabyHelperCalculatorHistory');
-          showToast('🧹 已清除計算機紀錄');
-        } catch (error) {
-          console.error('Failed to clear calculator history:', error);
-          showToast('❌ 無法清除計算機紀錄，請檢查本機儲存空間');
-        }
       };
 
       const handleClearNotes = () => {
@@ -9436,13 +9381,6 @@
                     >
                       <Icon name="trash" className="w-4 h-4" />
                       清除發展里程碑
-                    </button>
-                    <button
-                      onClick={handleClearCalculatorHistory}
-                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <Icon name="trash" className="w-4 h-4" />
-                      清除計算機紀錄
                     </button>
                     <p className="font-bold text-xs text-slate-700">首頁日期與時間</p>
                     <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
