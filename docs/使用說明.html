@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="巴掌小太陽的獨立離線使用說明，介紹照護紀錄、生長曲線、備份還原與資料轉移。">
   <title>巴掌小太陽｜使用說明</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='25' text-anchor='middle' font-size='24'%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: light;
@@ -39,8 +40,7 @@
     .hero-inner { display: flex; align-items: center; gap: 18px; }
     .sun-icon {
       width: 58px; height: 58px; flex: 0 0 58px; display: grid; place-items: center;
-      border-radius: 20px; background: rgba(255,255,255,.2); font-size: 31px;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,.28);
+      font-size: 31px;
     }
     .hero h1 { margin: 0; font-size: clamp(25px, 4vw, 36px); line-height: 1.2; letter-spacing: .02em; }
     .hero p { margin: 8px 0 0; color: rgba(255,255,255,.94); }
@@ -126,7 +126,7 @@
     @media (max-width: 560px) {
       .hero { padding: 25px 16px; }
       .hero-inner, .layout { width: min(100% - 24px, 1180px); }
-      .sun-icon { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
+      .sun-icon { width: 48px; height: 48px; flex-basis: 48px; }
       .cards { grid-template-columns: 1fr; }
       .section h2 { font-size: 19px; }
       .notice { display: block; }
@@ -146,7 +146,7 @@
 <body>
   <header class="hero" id="top">
     <div class="hero-inner">
-      <div class="sun-icon" aria-hidden="true">☀️</div>
+      <div class="sun-icon" aria-hidden="true">📖</div>
       <div>
         <h1>巴掌小太陽</h1>
         <p>獨立使用說明・陪你安心記錄寶寶的成長</p>
