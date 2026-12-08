@@ -9899,6 +9899,15 @@
                       </p>
                     </div>
 
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl space-y-1">
+                      <div className="font-bold text-red-700 text-sm flex items-center gap-1.5">
+                        🧮 預產期與矯正月齡計算機
+                      </div>
+                      <p className="text-slate-600 leading-relaxed">
+                        輸入寶寶出生日期、出生孕週及計算日期，即可推算預產期並查詢矯正月齡與實際月齡；計算紀錄儲存在本機，也可隨備份匯出與還原。
+                      </p>
+                    </div>
+
                     {/* Card 4 */}
                     <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-xl space-y-1">
                       <div className="font-bold text-purple-900 text-sm flex items-center gap-1.5">
