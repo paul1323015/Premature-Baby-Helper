@@ -5,7 +5,7 @@ test('separates data clearing from resetting default settings', async ({ page })
   await page.getByTitle('開啟資料管理').click();
 
   const modal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理與清除' })
+    has: page.getByRole('heading', { name: '資料管理' })
   });
   const dataClearingHeading = modal.getByText('資料清除', { exact: true });
   const milestoneButton = modal.getByRole('button', { name: '清除發展里程碑' });
@@ -135,7 +135,7 @@ test('configures header date and time display and restores its defaults independ
 
   await page.getByTitle('開啟資料管理').click();
   const modal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理與清除' })
+    has: page.getByRole('heading', { name: '資料管理' })
   });
   const showClock = modal.getByRole('checkbox', { name: '顯示首頁日期與時間' });
   const showSeconds = modal.getByRole('checkbox', { name: '顯示秒數' });

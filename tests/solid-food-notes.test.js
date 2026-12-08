@@ -25,9 +25,10 @@ describe('solid food notes', () => {
   });
 
   test('both PDF views include care log supplements and amount', () => {
-    expect(appSource.match(/formatCareLogSupplement\(log\)/g)).toHaveLength(2);
-    expect(appSource.match(/formatCareLogAmount\(log\)/g)).toHaveLength(3);
+    expect(appSource).toContain("{ text: [formatCareLogDetail(log), formatCareLogSupplement(log)].filter(Boolean).join('\\n'), style: 'tableCell' }");
+    expect(appSource).toContain("{ text: formatCareLogAmount(log) || '—', style: 'tableCell' }");
     expect(appSource).toContain('whitespace-pre-wrap">{[formatCareLogDetail(log), formatCareLogSupplement(log)]');
+    expect(appSource).toContain("<td className=\"p-2\">{formatCareLogAmount(log) || '—'}</td>");
     expect(appSource).toMatch(/notes: newLogNotes\.trim\(\)/);
     expect(appSource).toContain('備註（選填）');
     expect(appSource).toContain('細節（選填）');

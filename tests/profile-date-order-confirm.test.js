@@ -12,7 +12,7 @@ describe('profile birth and due date order confirmation', () => {
 
   test('shows no date relationship text or arrows between the date fields', () => {
     expect(appSource).not.toMatch(/birthDueDateRelation|profileBirthDate|profileDueDate|'同日'|[←→]/);
-    expect(appSource).toMatch(/gridTemplateColumns: 'minmax\(0, 1fr\) minmax\(0, 1fr\)'/);
+    expect(appSource).toMatch(/className="grid grid-cols-1 gap-2 sm:grid-cols-2" style=\{\{ gridColumn: '1 \/ -1', alignItems: 'end' \}\}/);
   });
 
   test('asks before saving when the actual birth date is later than the due date', () => {

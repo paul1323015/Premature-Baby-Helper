@@ -312,7 +312,7 @@ test('clears only saved name suggestions without deleting records', async ({ pag
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
   const dataModal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理與清除' })
+    has: page.getByRole('heading', { name: '資料管理' })
   });
   let confirmationMessage = '';
   page.once('dialog', dialog => {
@@ -512,7 +512,7 @@ test('persists an unfinished reminder form across reload and clears its draft wi
 
   await page.getByTitle('開啟資料管理').click();
   const dataModal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理與清除' })
+    has: page.getByRole('heading', { name: '資料管理' })
   });
   page.once('dialog', dialog => dialog.accept());
   await dataModal.getByRole('button', { name: '清除照護提醒' }).click();
@@ -552,7 +552,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
   const dataModal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理與清除' })
+    has: page.getByRole('heading', { name: '資料管理' })
   });
   page.once('dialog', dialog => dialog.accept());
   await dataModal.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
@@ -791,7 +791,7 @@ test('persists the selected notebook category and resets it when clearing the no
     localStorage.getItem('sun_baby_note_category_v1')
   ))).toBe('回診提問');
   const dataManagementModal = page.locator('.fixed.inset-0').filter({
-    has: page.getByRole('heading', { name: '資料管理與清除' })
+    has: page.getByRole('heading', { name: '資料管理' })
   });
   await dataManagementModal.locator('button').first().click();
 

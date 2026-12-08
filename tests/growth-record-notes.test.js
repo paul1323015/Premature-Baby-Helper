@@ -10,7 +10,7 @@ describe('growth measurement notes', () => {
   test('notes are captured, restored for editing, and shown in measurement history', () => {
     expect(appSource).toContain("const [recNotes, setRecNotes] = React.useState('')");
     expect(appSource).toContain('notes: recNotes.trim()');
-    expect(appSource).toContain("setRecNotes(rec.notes || '')");
+    expect(appSource).toContain('setRecNotes(draft.notes)');
     expect(appSource).toContain('備註：{rec.notes}');
     expect(appSource).toContain('setRecNotes(\'\')');
   });
