@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="離線計算早產寶寶的預產期與矯正月齡。">
+  <title>巴掌小太陽｜預產期與矯正月齡計算機</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #263445;
+      --muted: #64748b;
+      --sun: #f59e0b;
+      --sun-dark: #b45309;
+      --paper: #fffdf7;
+      --line: #eadfc8;
+      --soft: #fff7e6;
+      --green: #0f766e;
+      --shadow: 0 16px 42px rgba(89, 67, 25, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px;
+      background: #fbf8ef;
+      color: var(--ink);
+      font: 16px/1.7 "Segoe UI", "Microsoft JhengHei", sans-serif;
+    }
+    button, input { font: inherit; }
+    .page { width: min(720px, 100%); margin: 0 auto; }
+    .hero {
+      padding: 24px clamp(20px, 5vw, 36px);
+      border-radius: 20px 20px 0 0;
+      background: linear-gradient(120deg, #f59e0b, #f7a91e 58%, #f9bd4b);
+      color: #fff;
+    }
+    .hero h1 { margin: 0; font-size: clamp(24px, 5vw, 32px); line-height: 1.3; }
+    .hero p { margin: 7px 0 0; color: rgba(255,255,255,.94); }
+    main {
+      padding: clamp(20px, 5vw, 36px);
+      border: 1px solid var(--line);
+      border-top: 0;
+      border-radius: 0 0 20px 20px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    .intro { margin: 0 0 22px; color: #526174; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .field { min-width: 0; }
+    .field-wide { grid-column: 1 / -1; }
+    label { display: block; margin-bottom: 6px; font-weight: 800; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 9px 12px;
+      border: 1px solid #d9d4c8;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus { outline: 3px solid rgba(245,158,11,.2); border-color: var(--sun); }
+    .hint { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    button {
+      min-height: 46px;
+      padding: 9px 18px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .primary { background: var(--sun); color: #fff; }
+    .primary:hover { background: var(--sun-dark); }
+    .secondary { border-color: var(--line); background: #fff; color: #6b4b17; }
+    .results {
+      margin-top: 24px;
+      padding: 18px;
+      border: 1px solid #f4d58c;
+      border-radius: 14px;
+      background: var(--soft);
+    }
+    .results[hidden] { display: none; }
+    .results h2 { margin: 0 0 12px; color: #744b08; font-size: 18px; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .result-card { padding: 13px; border: 1px solid #eee5d5; border-radius: 11px; background: #fff; }
+    .result-label { color: var(--muted); font-size: 13px; font-weight: 800; }
+    .result-value { margin-top: 2px; color: var(--sun-dark); font-size: clamp(19px, 4vw, 24px); font-weight: 900; }
+    .result-detail { margin-top: 3px; color: #526174; font-size: 13px; }
+    .notice {
+      margin: 20px 0 0;
+      padding: 12px 14px;
+      border: 1px solid #c8e7df;
+      border-radius: 12px;
+      background: #eef7f5;
+      color: #245c53;
+      font-size: 13px;
+    }
+    .error { margin: 12px 0 0; color: #9f3329; font-size: 14px; font-weight: 700; }
+    .error:empty { display: none; }
+    @media (max-width: 520px) {
+      body { padding: 14px 10px; }
+      .fields, .result-grid { grid-template-columns: 1fr; }
+      .field-wide { grid-column: auto; }
+      .actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <h1>☀️ 預產期與矯正月齡計算機</h1>
+      <p>獨立離線小工具，輸入出生日期與出生孕週即可計算。</p>
+    </header>
+    <main>
+      <p class="intro">輸入寶寶出生時的孕週與天數，計算預產期，並查看指定日期的矯正月齡與實際月齡。</p>
+      <form id="calculator-form">
+        <div class="fields">
+          <div class="field field-wide">
+            <label for="birth-date">寶寶出生日期</label>
+            <input id="birth-date" name="birthDate" type="date" required>
+          </div>
+          <div class="field">
+            <label for="gestational-weeks">出生孕週</label>
+            <input id="gestational-weeks" name="gestationalWeeks" type="number" min="0" max="45" step="1" inputmode="numeric" placeholder="例如：30" required>
+            <p class="hint">請填已滿的週數。</p>
+          </div>
+          <div class="field">
+            <label for="gestational-days">額外天數</label>
+            <input id="gestational-days" name="gestationalDays" type="number" min="0" max="6" step="1" inputmode="numeric" value="0" required>
+            <p class="hint">例如 30 週又 4 天，填 4 天。</p>
+          </div>
+          <div class="field field-wide">
+            <label for="as-of-date">矯正月齡計算日期</label>
+            <input id="as-of-date" name="asOfDate" type="date" required>
+            <p class="hint">預設為今天；也可以選擇其他日期查詢。</p>
+          </div>
+        </div>
+        <p id="error-message" class="error" role="alert"></p>
+        <div class="actions">
+          <button class="primary" type="submit">計算</button>
+          <button class="secondary" type="reset">清除</button>
+        </div>
+      </form>
+      <section id="results" class="results" aria-live="polite" hidden>
+        <h2>計算結果</h2>
+        <div class="result-grid">
+          <div class="result-card">
+            <div class="result-label">推算預產期</div>
+            <div id="due-date-result" class="result-value"></div>
+            <div class="result-detail">以懷孕滿 40 週推算</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">矯正月齡</div>
+            <div id="corrected-age-result" class="result-value"></div>
+            <div id="corrected-age-detail" class="result-detail"></div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">實際月齡</div>
+            <div id="chronological-age-result" class="result-value"></div>
+            <div class="result-detail">依出生日期計算</div>
+          </div>
+        </div>
+      </section>
+      <p class="notice">算法說明：預產期以出生孕週距離 40 週的天數推算；月齡依日曆月份計算，與巴掌小太陽目前程式的月齡算法一致。結果僅供照護參考，請以醫療專業人員評估為準。</p>
+    </main>
+  </div>
+  <script>
+    const form = document.getElementById('calculator-form');
+    const results = document.getElementById('results');
+    const errorMessage = document.getElementById('error-message');
+    const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+    const parseLocalDate = (value) => {
+      if (!value) return null;
+      const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return null;
+      const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      if (date.getFullYear() !== Number(match[1])
+        || date.getMonth() !== Number(match[2]) - 1
+        || date.getDate() !== Number(match[3])) return null;
+      return date;
+    };
+
+    const getCalendarAgeParts = (startDate, endDate) => {
+      if (!startDate || !endDate || endDate < startDate) return { months: 0, days: 0 };
+      let months = (endDate.getFullYear() - startDate.getFullYear()) * 12
+        + endDate.getMonth() - startDate.getMonth();
+      const getAnchorDate = (monthCount) => {
+        const anchor = new Date(startDate.getFullYear(), startDate.getMonth() + monthCount, 1);
+        const lastDay = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+        anchor.setDate(Math.min(startDate.getDate(), lastDay));
+        return anchor;
+      };
+      let anchorDate = getAnchorDate(months);
+      if (endDate < anchorDate) {
+        months -= 1;
+        anchorDate = getAnchorDate(months);
+      }
+      return {
+        months: Math.max(0, months),
+        days: Math.max(0, Math.floor((endDate - anchorDate) / MS_PER_DAY))
+      };
+    };
+
+    const formatDate = (date) => (
+      `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`
+    );
+
+    const formatAge = (parts) => `${parts.months} 個月 ${parts.days} 天`;
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      errorMessage.textContent = '';
+      const birthDate = parseLocalDate(form.elements.birthDate.value);
+      const asOfDate = parseLocalDate(form.elements.asOfDate.value);
+      const weeks = Number(form.elements.gestationalWeeks.value);
+      const days = Number(form.elements.gestationalDays.value);
+      if (!birthDate || !asOfDate || !Number.isInteger(weeks) || weeks < 0 || weeks > 45
+        || !Number.isInteger(days) || days < 0 || days > 6) {
+        results.hidden = true;
+        errorMessage.textContent = '請確認出生日期、計算日期與出生孕週／天數是否正確。';
+        return;
+      }
+
+      const dueDate = new Date(birthDate.getFullYear(), birthDate.getMonth(), birthDate.getDate());
+      dueDate.setDate(dueDate.getDate() + ((40 - weeks) * 7 - days));
+      const correctedDays = Math.floor((asOfDate - dueDate) / MS_PER_DAY);
+      const correctedMonths = correctedDays / 30.4375;
+      let correctedAge;
+      let correctedDetail = '';
+      if (correctedDays < 0) {
+        const remainingWeeks = Math.ceil(Math.abs(correctedDays) / 7);
+        correctedAge = `尚未滿預產期`;
+        correctedDetail = `距離預產期約 ${remainingWeeks} 週`;
+      } else if (correctedMonths > 24) {
+        correctedAge = '已滿 2 歲';
+        correctedDetail = '建議參考常規兒童生長曲線';
+      } else {
+        correctedAge = formatAge(getCalendarAgeParts(dueDate, asOfDate));
+      }
+      const chronologicalAge = formatAge(getCalendarAgeParts(birthDate, asOfDate));
+
+      document.getElementById('due-date-result').textContent = formatDate(dueDate);
+      document.getElementById('corrected-age-result').textContent = correctedAge;
+      document.getElementById('corrected-age-detail').textContent = correctedDetail;
+      document.getElementById('chronological-age-result').textContent = chronologicalAge;
+      results.hidden = false;
+    });
+
+    form.addEventListener('reset', () => {
+      results.hidden = true;
+      errorMessage.textContent = '';
+      window.setTimeout(() => {
+        form.elements.gestationalDays.value = '0';
+        form.elements.asOfDate.value = formatDateInput(new Date());
+      }, 0);
+    });
+
+    const formatDateInput = (date) => (
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    );
+
+    form.elements.asOfDate.value = formatDateInput(new Date());
+  </script>
+</body>
+</html>

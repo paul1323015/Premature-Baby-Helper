@@ -6159,7 +6159,17 @@ function App() {
     className: "w-4 h-4"
   }), /*#__PURE__*/React.createElement("span", {
     className: "hidden md:inline"
-  }, "儲存空間")), /*#__PURE__*/React.createElement("div", {
+  }, "儲存空間")), /*#__PURE__*/React.createElement("a", {
+    href: "./age-calculator.html",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    className: "px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0",
+    title: "開啟預產期與矯正月齡計算機"
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true"
+  }, "🧮"), /*#__PURE__*/React.createElement("span", {
+    className: "hidden md:inline"
+  }, "計算機")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center rounded-xl bg-amber-600 text-white shadow-sm flex-shrink-0"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => handleDownloadPDF(),

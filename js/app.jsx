@@ -6383,6 +6383,16 @@
                   <Icon name="hardDrive" className="w-4 h-4" />
                   <span className="hidden md:inline">儲存空間</span>
                 </button>
+                <a
+                  href="./age-calculator.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
+                  title="開啟預產期與矯正月齡計算機"
+                >
+                  <span aria-hidden="true">🧮</span>
+                  <span className="hidden md:inline">計算機</span>
+                </a>
                 <div className="flex items-center rounded-xl bg-amber-600 text-white shadow-sm flex-shrink-0">
                   <button
                     onClick={() => handleDownloadPDF()}
