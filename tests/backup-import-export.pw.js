@@ -10,6 +10,23 @@ const backupFile = (data) => ({
   buffer: Buffer.from(JSON.stringify(data))
 });
 
+const calculatorHistoryRecord = {
+  id: 'calculator-history-test',
+  savedAt: '2026-12-08T09:30:00.000Z',
+  inputs: {
+    birthDate: '2025-01-01',
+    gestationalWeeks: 30,
+    gestationalDays: 4,
+    asOfDate: '2026-12-08'
+  },
+  values: {
+    dueDate: '2025/03/08',
+    correctedAge: '21 個月 0 天',
+    correctedDetail: '',
+    chronologicalAge: '23 個月 7 天'
+  }
+};
+
 const openBackupModal = async (page) => {
   await page.goto('/');
   await page.getByTitle('開啟備份與還原').click();
@@ -17,7 +34,8 @@ const openBackupModal = async (page) => {
 };
 
 test('exports a downloadable backup containing the app data', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((calculatorHistory) => {
+    localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify(calculatorHistory));
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['五合一']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['南瓜泥']));
     localStorage.setItem('sun_baby_care_calendar_name_suggestions_v1', JSON.stringify(['回診追蹤']));
@@ -48,7 +66,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       title: '備份中的筆記草稿',
       content: '尚未完成的筆記內容'
     }));
-  });
+  }, [calculatorHistoryRecord]);
   await openBackupModal(page);
 
   const [download] = await Promise.all([
@@ -66,6 +84,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
     careCalendarNameSuggestions: ['回診追蹤'],
+    calculatorHistory: [calculatorHistoryRecord],
     headerClockSettings: { visible: true, timeFormat: '24h', showSeconds: false },
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
@@ -117,6 +136,7 @@ test('imports a backup, persists its records, and retains them after reload', as
       date: '2026-11-01',
       amount: '60'
     }],
+    calculatorHistory: [calculatorHistoryRecord],
     careReminders: [],
     careRemindersEnabled: false,
     headerClockSettings: { visible: false, timeFormat: '12h', showSeconds: true },
@@ -199,6 +219,9 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('亮愷測試');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('prematureBabyHelperCalculatorHistory') || '[]'
+  ))).toEqual(backup.calculatorHistory);
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_growth_history_v1'))[0].id
   ))).toBe('growth-test');
@@ -248,6 +271,9 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('亮愷測試');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('prematureBabyHelperCalculatorHistory') || '[]'
+  ))).toEqual(backup.calculatorHistory);
   await page.getByTitle('開啟筆記本').click();
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
@@ -257,6 +283,56 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toHaveValue('跨裝置還原的筆記草稿');
   await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...'))
     .toHaveValue('這段內容還沒有新增成正式筆記');
+  await page.goto('/age-calculator.html');
+  await expect(page.locator('.history-item')).toHaveCount(1);
+  await page.locator('.history-item').click();
+  await expect(page.getByLabel('寶寶出生日期')).toHaveValue('2025-01-01');
+});
+
+test('preserves calculator history when importing a backup without it', async ({ page }) => {
+  const legacyBackup = {
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-11-29T00:00:00.000Z',
+    babyInfo: {},
+    growthHistory: [],
+    logs: []
+  };
+  await page.addInitScript((calculatorHistory) => {
+    localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify(calculatorHistory));
+  }, [calculatorHistoryRecord]);
+  await openBackupModal(page);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('input[type="file"]').setInputFiles(backupFile(legacyBackup));
+
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('prematureBabyHelperCalculatorHistory') || '[]'
+  ))).toEqual([calculatorHistoryRecord]);
+});
+
+test('rejects a backup with invalid calculator history without replacing the saved profile', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '保留的資料',
+      gender: 'boy'
+    }));
+  });
+  await openBackupModal(page);
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-11-29T00:00:00.000Z',
+    babyInfo: {},
+    growthHistory: [],
+    logs: [],
+    calculatorHistory: [{ id: 'invalid-calculator-record' }]
+  }));
+
+  await expect(page.getByText('這不是巴掌小太陽的有效備份，或備份內容不完整。')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('保留的資料');
 });
 
 test('clears records omitted from a legacy backup', async ({ page }) => {
