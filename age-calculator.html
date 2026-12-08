@@ -99,6 +99,16 @@
     }
     .error { margin: 12px 0 0; color: #9f3329; font-size: 14px; font-weight: 700; }
     .error:empty { display: none; }
+    .history-section { margin-top: 24px; }
+    .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .history-heading h2 { margin: 0; color: #744b08; font-size: 18px; }
+    .history-list { display: grid; gap: 10px; }
+    .history-item { display: grid; gap: 3px; width: 100%; min-height: 0; padding: 12px 14px; border-color: var(--line); background: var(--soft); color: var(--ink); text-align: left; }
+    .history-item:hover { border-color: #f4d58c; background: #fffaf0; }
+    .history-time { color: var(--muted); font-size: 13px; }
+    .history-summary { font-weight: 800; }
+    .history-detail { color: #526174; font-size: 13px; }
+    .history-empty { margin: 0; color: var(--muted); font-size: 14px; }
     @media (max-width: 520px) {
       body { padding: 14px 10px; }
       .fields, .result-grid { grid-template-columns: 1fr; }
@@ -163,6 +173,15 @@
           </div>
         </div>
       </section>
+      <section class="history-section" aria-labelledby="history-heading">
+        <div class="history-heading">
+          <h2 id="history-heading">計算紀錄</h2>
+          <button id="clear-history" class="secondary" type="button">清除紀錄</button>
+        </div>
+        <p id="history-error" class="error" role="alert"></p>
+        <p id="history-empty" class="history-empty">成功計算後，紀錄會保存在此瀏覽器中。</p>
+        <div id="history-list" class="history-list" aria-live="polite"></div>
+      </section>
       <p class="notice">算法說明：預產期以出生孕週距離 40 週的天數推算；月齡依日曆月份計算，與巴掌小太陽目前程式的月齡算法一致。結果僅供照護參考，請以醫療專業人員評估為準。</p>
     </main>
   </div>
@@ -170,7 +189,14 @@
     const form = document.getElementById('calculator-form');
     const results = document.getElementById('results');
     const errorMessage = document.getElementById('error-message');
+    const historyList = document.getElementById('history-list');
+    const historyEmpty = document.getElementById('history-empty');
+    const historyError = document.getElementById('history-error');
+    const clearHistoryButton = document.getElementById('clear-history');
     const MS_PER_DAY = 1000 * 60 * 60 * 24;
+    const HISTORY_STORAGE_KEY = 'prematureBabyHelperCalculatorHistory';
+    let historyRecords = [];
+    let historyAvailable = true;
 
     const parseLocalDate = (value) => {
       if (!value) return null;
@@ -210,6 +236,123 @@
 
     const formatAge = (parts) => `${parts.months} 個月 ${parts.days} 天`;
 
+    const isValidHistoryRecord = (record) => (
+      record
+      && typeof record.id === 'string'
+      && typeof record.savedAt === 'string'
+      && Number.isFinite(Date.parse(record.savedAt))
+      && record.inputs
+      && typeof record.inputs.birthDate === 'string'
+      && parseLocalDate(record.inputs.birthDate)
+      && Number.isInteger(record.inputs.gestationalWeeks)
+      && record.inputs.gestationalWeeks >= 0
+      && record.inputs.gestationalWeeks <= 45
+      && Number.isInteger(record.inputs.gestationalDays)
+      && record.inputs.gestationalDays >= 0
+      && record.inputs.gestationalDays <= 6
+      && typeof record.inputs.asOfDate === 'string'
+      && parseLocalDate(record.inputs.asOfDate)
+      && record.values
+      && typeof record.values.dueDate === 'string'
+      && typeof record.values.correctedAge === 'string'
+      && typeof record.values.correctedDetail === 'string'
+      && typeof record.values.chronologicalAge === 'string'
+    );
+
+    const renderHistory = () => {
+      historyList.replaceChildren();
+      historyEmpty.hidden = historyRecords.length > 0 || !historyAvailable;
+      clearHistoryButton.hidden = historyAvailable && historyRecords.length === 0;
+      historyRecords.forEach((record) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'history-item';
+        const time = document.createElement('span');
+        time.className = 'history-time';
+        time.textContent = `紀錄時間：${new Date(record.savedAt).toLocaleString('zh-TW')}`;
+        const summary = document.createElement('span');
+        summary.className = 'history-summary';
+        summary.textContent = `計算日期：${formatDate(parseLocalDate(record.inputs.asOfDate))}｜預產期：${record.values.dueDate}`;
+        const detail = document.createElement('span');
+        detail.className = 'history-detail';
+        detail.textContent = `矯正月齡：${record.values.correctedAge}｜實際月齡：${record.values.chronologicalAge}`;
+        item.append(time, summary, detail);
+        item.addEventListener('click', () => {
+          form.elements.birthDate.value = record.inputs.birthDate;
+          form.elements.gestationalWeeks.value = String(record.inputs.gestationalWeeks);
+          form.elements.gestationalDays.value = String(record.inputs.gestationalDays);
+          form.elements.asOfDate.value = record.inputs.asOfDate;
+          document.getElementById('due-date-result').textContent = record.values.dueDate;
+          document.getElementById('corrected-age-result').textContent = record.values.correctedAge;
+          document.getElementById('corrected-age-detail').textContent = record.values.correctedDetail;
+          document.getElementById('chronological-age-result').textContent = record.values.chronologicalAge;
+          errorMessage.textContent = '';
+          results.hidden = false;
+          results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        historyList.append(item);
+      });
+    };
+
+    const loadHistory = () => {
+      try {
+        const storedHistory = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (storedHistory !== null) {
+          const parsedHistory = JSON.parse(storedHistory);
+          if (!Array.isArray(parsedHistory) || !parsedHistory.every(isValidHistoryRecord)) {
+            historyAvailable = false;
+            historyError.textContent = '計算紀錄格式無法辨識；清除紀錄可移除此資料。';
+          } else {
+            historyRecords = parsedHistory;
+          }
+        }
+      } catch (error) {
+        historyAvailable = false;
+        historyError.textContent = error.name === 'SyntaxError'
+          ? '計算紀錄格式無法讀取；清除紀錄可移除此資料。'
+          : '無法讀取本機計算紀錄，請檢查瀏覽器的本機儲存空間。';
+      }
+      renderHistory();
+    };
+
+    const saveHistory = (inputs, values) => {
+      if (!historyAvailable) {
+        historyError.textContent = '既有紀錄無法讀取，因此未儲存新紀錄。請先清除無法辨識的紀錄後再試。';
+        return;
+      }
+      const savedAt = new Date();
+      const record = {
+        id: `${savedAt.getTime()}-${Math.random().toString(36).slice(2)}`,
+        savedAt: savedAt.toISOString(),
+        inputs,
+        values
+      };
+      const updatedHistory = [record, ...historyRecords];
+      try {
+        window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updatedHistory));
+        historyRecords = updatedHistory;
+        historyError.textContent = '';
+        renderHistory();
+      } catch (error) {
+        historyError.textContent = error.name === 'QuotaExceededError'
+          ? '計算已完成，但本機儲存空間不足，無法保存紀錄。'
+          : '計算已完成，但無法保存紀錄；請檢查瀏覽器的本機儲存設定。';
+      }
+    };
+
+    clearHistoryButton.addEventListener('click', () => {
+      if (!window.confirm('確定要清除所有計算紀錄嗎？此操作無法復原。')) return;
+      try {
+        window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+        historyRecords = [];
+        historyAvailable = true;
+        historyError.textContent = '';
+        renderHistory();
+      } catch (error) {
+        historyError.textContent = '無法清除本機計算紀錄，請檢查瀏覽器的本機儲存設定。';
+      }
+    });
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       errorMessage.textContent = '';
@@ -247,6 +390,17 @@
       document.getElementById('corrected-age-detail').textContent = correctedDetail;
       document.getElementById('chronological-age-result').textContent = chronologicalAge;
       results.hidden = false;
+      saveHistory({
+        birthDate: form.elements.birthDate.value,
+        gestationalWeeks: weeks,
+        gestationalDays: days,
+        asOfDate: form.elements.asOfDate.value
+      }, {
+        dueDate: formatDate(dueDate),
+        correctedAge,
+        correctedDetail,
+        chronologicalAge
+      });
     });
 
     form.addEventListener('reset', () => {
@@ -263,6 +417,7 @@
     );
 
     form.elements.asOfDate.value = formatDateInput(new Date());
+    loadHistory();
   </script>
 </body>
 </html>
