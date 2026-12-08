@@ -9964,6 +9964,15 @@
                       </p>
                     </div>
 
+                    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1">
+                      <div className="font-bold text-amber-900 text-sm flex items-center gap-1.5">
+                        💾 備份與還原
+                      </div>
+                      <p className="text-slate-600 leading-relaxed">
+                        可將寶寶基本資料、成長與照護紀錄、筆記及設定匯出為完整備份；更換裝置時可匯入備份還原，未完成的筆記草稿也會一併保存。
+                      </p>
+                    </div>
+
                     <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1">
                       <div className="font-bold text-indigo-900 text-sm flex items-center gap-1.5">
                         🔐 加密 QR Code 跨裝置轉移
