@@ -269,7 +269,7 @@
         item.className = 'history-item';
         const time = document.createElement('span');
         time.className = 'history-time';
-        time.textContent = `紀錄時間：${new Date(record.savedAt).toLocaleString('zh-TW')}`;
+        time.textContent = `紀錄時間：${new Date(record.savedAt).toLocaleString('zh-TW', { hour12: false })}`;
         const summary = document.createElement('span');
         summary.className = 'history-summary';
         summary.textContent = `計算日期：${formatDate(parseLocalDate(record.inputs.asOfDate))}｜預產期：${record.values.dueDate}`;
