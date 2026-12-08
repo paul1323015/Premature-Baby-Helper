@@ -6463,7 +6463,7 @@
             <div className={`p-4 rounded-2xl border shadow-sm mb-4 md:p-5 ${cardBg}`}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:gap-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-12 h-12 rounded-full bg-amber-200 border-2 border-amber-400 flex items-center justify-center text-2xl shadow-inner shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-amber-200 flex items-center justify-center text-2xl shadow-inner shrink-0">
                     👶
                   </div>
                   <div className="min-w-0">
