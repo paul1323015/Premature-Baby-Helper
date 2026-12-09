@@ -43,8 +43,8 @@ const confirmBackupImport = async (page) => {
   });
   await expect(dialog).toBeVisible();
   const confirmationMessage = dialog.locator('#unsaved-change-description');
-  await expect(confirmationMessage).toContainText('此動作會覆蓋目前所有資料，');
-  expect(await confirmationMessage.textContent()).toContain('\n請確認是否繼續？');
+  await expect(confirmationMessage).toContainText('此動作會覆蓋目前所有資料，請確認是否繼續？');
+  expect(await confirmationMessage.textContent()).not.toContain('\n請確認是否繼續？');
   await expect(confirmationMessage).toHaveClass(/whitespace-pre-wrap/);
   await dialog.getByRole('button', { name: '確定' }).click();
 };

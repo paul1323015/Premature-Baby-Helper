@@ -3090,7 +3090,7 @@
           ? formatLocalDateTime(backupTimestamp)
           : '未知時間';
 
-        const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，\n請確認是否繼續？`;
+        const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，請確認是否繼續？`;
         requestUnsavedChangeConfirmation(() => {
         if (!ensureStorageCapacityForBackupImport(storageEntries)
           || !persistBackupStorageEntries(storageEntries)) {
