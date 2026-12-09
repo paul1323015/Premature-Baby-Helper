@@ -6487,7 +6487,7 @@
                     title="依目前設定下載完整記錄 PDF"
                   >
                     <Icon name="download" className="w-4 h-4" />
-                    <span className="hidden md:inline">{isExporting ? '匯出中...' : 'PDF'}</span>
+                    <span className="hidden md:inline">PDF</span>
                   </button>
                   <button
                     onClick={openPdfSettingsModal}
