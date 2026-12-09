@@ -1933,6 +1933,7 @@
         resetCareReminderFormDraft();
       };
       const [reminderNow, setReminderNow] = React.useState(Date.now());
+      const [reminderCountdownNow, setReminderCountdownNow] = React.useState(Date.now());
       const notifiedReminderIdsRef = React.useRef(new Set());
       const repeatedReminderToastTimesRef = React.useRef(new Map());
 
@@ -2595,6 +2596,21 @@
         return () => {
           clearInterval(timer);
           window.removeEventListener('focus', refreshReminderNow);
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+      }, []);
+
+      React.useEffect(() => {
+        const refreshReminderCountdownNow = () => setReminderCountdownNow(Date.now());
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === 'visible') refreshReminderCountdownNow();
+        };
+        const timer = setInterval(refreshReminderCountdownNow, 1000);
+        window.addEventListener('focus', refreshReminderCountdownNow);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => {
+          clearInterval(timer);
+          window.removeEventListener('focus', refreshReminderCountdownNow);
           document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
       }, []);
@@ -6823,12 +6839,18 @@
                         .map(reminder => {
                           const isDue = new Date(reminder.dueAt).getTime() <= reminderNow;
                           const isRepeating = getCareReminderRepeatInterval(reminder) !== null;
+                          const notificationTime = getCareReminderNotificationTime(reminder);
+                          const remainingSeconds = Math.max(0, Math.ceil((notificationTime - reminderCountdownNow) / 1000));
+                          const countdownText = notificationTime > reminderCountdownNow
+                            ? `${String(Math.floor(remainingSeconds / 3600)).padStart(2, '0')}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')} 後提醒`
+                            : null;
                           return (
                             <div key={reminder.id} className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 ${isDue ? 'bg-amber-100 text-amber-900' : 'bg-slate-50 text-slate-700'}`}>
                               <div className="min-w-0">
                                 <div className="truncate text-sm font-semibold">{reminder.title || '照護提醒'}</div>
                                 <div className="text-xs opacity-75">
                                   {isDue ? '已到期' : '預定'} · {new Date(reminder.dueAt).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+                                  {countdownText && <span>{` · ${countdownText}`}</span>}
                                   {isRepeating && (
                                     <span>
                                       {' · 每隔 '}
