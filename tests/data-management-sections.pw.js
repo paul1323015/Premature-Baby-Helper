@@ -46,14 +46,12 @@ test('confirms clearing all data and restoring default settings', async ({ page 
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
 
-  let confirmationMessage = '';
-  page.once('dialog', async (dialog) => {
-    confirmationMessage = dialog.message();
-    await dialog.accept();
-  });
   await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
 
-  expect(confirmationMessage).toContain('清除所有應用程式資料並還原預設設定');
+  let confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await expect(confirmation).toContainText('清除所有應用程式資料並還原預設設定');
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByText('已清除應用程式所有資料並還原預設設定')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_note_category_v1')
@@ -107,14 +105,19 @@ test('clears only care calendar events from data management', async ({ page }) =
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
 
-  let confirmationMessage = '';
-  page.once('dialog', async dialog => {
-    confirmationMessage = dialog.message();
-    await dialog.accept();
-  });
   await page.getByRole('button', { name: '清除照護行事曆' }).click();
 
-  expect(confirmationMessage).toContain('不會刪除照護提醒或照護日誌');
+  let confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await expect(confirmation).toContainText('不會刪除照護提醒或照護日誌');
+  await confirmation.getByRole('button', { name: '取消' }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_care_calendar_events_v1') || '[]'
+  ))).toHaveLength(1);
+  await page.getByRole('button', { name: '清除照護行事曆' }).click();
+  confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByText('已清除照護行事曆安排')).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_care_calendar_events_v1') || '[]'
@@ -162,8 +165,10 @@ test('configures header date and time display and restores its defaults independ
     localStorage.getItem('sun_baby_header_clock_settings_v1')
   ))).toEqual({ visible: false, timeFormat: '12h', showSeconds: false });
 
-  page.once('dialog', dialog => dialog.accept());
   await modal.getByRole('button', { name: '重設首頁日期與時間設定' }).click();
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect(headerClock).toBeVisible();
   await expect(headerClock).toHaveAttribute('data-time-format', '24h');
   await expect(headerClock.locator('span').nth(1)).toHaveText(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
@@ -181,14 +186,12 @@ test('clears calculator history when clearing all app data', async ({ page }) =>
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
 
-  let confirmationMessage = '';
-  page.once('dialog', async (dialog) => {
-    confirmationMessage = dialog.message();
-    await dialog.accept();
-  });
   await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
 
-  expect(confirmationMessage).toContain('清除所有應用程式資料');
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await expect(confirmation).toContainText('清除所有應用程式資料');
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByText('已清除應用程式所有資料並還原預設設定')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('prematureBabyHelperCalculatorHistory')

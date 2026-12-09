@@ -1405,6 +1405,10 @@
         setPendingCareDeleteConfirmation({ title, message, onConfirm });
       };
 
+      const requestDataManagementConfirmation = (message, onConfirm) => {
+        requestCareDeleteConfirmation('資料管理', message, onConfirm);
+      };
+
       const handleConfirmCareDelete = () => {
         const onConfirm = pendingCareDeleteConfirmation?.onConfirm;
         setPendingCareDeleteConfirmation(null);
@@ -4228,178 +4232,187 @@
       };
 
       const handleResetData = () => {
-        const confirmed = window.confirm(
-          "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？"
+        requestDataManagementConfirmation(
+          "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？",
+          () => {
+            clearAppStorageData();
+            let calculatorHistoryCleared = true;
+            try {
+              localStorage.removeItem('prematureBabyHelperCalculatorHistory');
+            } catch (error) {
+              calculatorHistoryCleared = false;
+              console.error('Failed to clear calculator history during app reset:', error);
+            }
+
+            setBabyInfo({
+              name: '',
+              gender: 'boy',
+              gestationalWeeks: '',
+              birthWeight: '',
+              birthDate: '',
+              dueDate: '',
+              currentWeight: '',
+              currentHeight: '',
+              currentHead: '',
+              targetDailyMilk: '',
+            });
+            setGrowthHistory([]);
+            setLogs([]);
+            setCareReminders([]);
+            setCareCalendarEvents([]);
+            setHeaderClockSettings({ ...DEFAULT_HEADER_CLOCK_SETTINGS });
+            notifiedReminderIdsRef.current.clear();
+            repeatedReminderToastTimesRef.current.clear();
+            setVaccinationLogs([]);
+            setSolidFoodLogs([]);
+            setVaccineNameSuggestions([]);
+            setFoodNameSuggestions([]);
+            setDoctorNotes([]);
+            setDoctorNoteCategory(defaultDoctorNoteCategory);
+            setDoctorVisitSummary('');
+            setDoctorVisitSummaryDraft('');
+            setIsEditingDoctorVisitSummary(false);
+            setNotes([]);
+            setNoteCategories(defaultNoteCategories);
+            setNoteCategory(defaultNoteCategory);
+            setIsCustomNoteCategory(false);
+            setFilterNoteCategory('全部');
+            setNoteSearchQuery('');
+            setEditingNoteId(null);
+            clearNotebookFormDraft();
+            setShowNoteCategoryManager(false);
+            setNewNoteCategory('');
+            setEditingNoteCategory(null);
+            setEditedNoteCategory('');
+            setMilestones([]);
+            setShowEditProfileModal(false);
+            setShowDataMgmtModal(false);
+            setShowStorageManagerModal(false);
+            showToast(calculatorHistoryCleared
+              ? '🧹 已清除應用程式所有資料並還原預設設定'
+              : '⚠️ 已還原預設設定，但計算機紀錄無法清除，請檢查本機儲存空間');
+          }
         );
-        if (!confirmed) return;
-
-        clearAppStorageData();
-        let calculatorHistoryCleared = true;
-        try {
-          localStorage.removeItem('prematureBabyHelperCalculatorHistory');
-        } catch (error) {
-          calculatorHistoryCleared = false;
-          console.error('Failed to clear calculator history during app reset:', error);
-        }
-
-        setBabyInfo({
-          name: '',
-          gender: 'boy',
-          gestationalWeeks: '',
-          birthWeight: '',
-          birthDate: '',
-          dueDate: '',
-          currentWeight: '',
-          currentHeight: '',
-          currentHead: '',
-          targetDailyMilk: '',
-        });
-        setGrowthHistory([]);
-        setLogs([]);
-        setCareReminders([]);
-        setCareCalendarEvents([]);
-        setHeaderClockSettings({ ...DEFAULT_HEADER_CLOCK_SETTINGS });
-        notifiedReminderIdsRef.current.clear();
-        repeatedReminderToastTimesRef.current.clear();
-        setVaccinationLogs([]);
-        setSolidFoodLogs([]);
-        setVaccineNameSuggestions([]);
-        setFoodNameSuggestions([]);
-        setDoctorNotes([]);
-        setDoctorNoteCategory(defaultDoctorNoteCategory);
-        setDoctorVisitSummary('');
-        setDoctorVisitSummaryDraft('');
-        setIsEditingDoctorVisitSummary(false);
-        setNotes([]);
-        setNoteCategories(defaultNoteCategories);
-        setNoteCategory(defaultNoteCategory);
-        setIsCustomNoteCategory(false);
-        setFilterNoteCategory('全部');
-        setNoteSearchQuery('');
-        setEditingNoteId(null);
-        clearNotebookFormDraft();
-        setShowNoteCategoryManager(false);
-        setNewNoteCategory('');
-        setEditingNoteCategory(null);
-        setEditedNoteCategory('');
-        setMilestones([]);
-        setShowEditProfileModal(false);
-        setShowDataMgmtModal(false);
-        setShowStorageManagerModal(false);
-        showToast(calculatorHistoryCleared
-          ? '🧹 已清除應用程式所有資料並還原預設設定'
-          : '⚠️ 已還原預設設定，但計算機紀錄無法清除，請檢查本機儲存空間');
       };
 
       const handleClearLogs = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除所有照護日誌（餵奶、尿布等紀錄）。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除所有照護日誌（餵奶、尿布等紀錄）。確定要繼續嗎？',
+          () => {
+            setLogs([]);
+            showToast('🗑️ 已清除照護日誌');
+          }
         );
-        if (!confirmed) return;
-        setLogs([]);
-        showToast('🗑️ 已清除照護日誌');
       };
 
       const handleClearCareReminders = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除所有照護提醒。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除所有照護提醒。確定要繼續嗎？',
+          () => {
+            setCareReminders([]);
+            notifiedReminderIdsRef.current.clear();
+            repeatedReminderToastTimesRef.current.clear();
+            resetCareReminderFormDraft();
+            showToast('🗑️ 已清除照護提醒');
+          }
         );
-        if (!confirmed) return;
-        setCareReminders([]);
-        notifiedReminderIdsRef.current.clear();
-        repeatedReminderToastTimesRef.current.clear();
-        resetCareReminderFormDraft();
-        showToast('🗑️ 已清除照護提醒');
       };
 
       const handleClearCareCalendarEvents = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除所有照護行事曆安排，不會刪除照護提醒或照護日誌。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除所有照護行事曆安排，不會刪除照護提醒或照護日誌。確定要繼續嗎？',
+          () => {
+            setCareCalendarEvents([]);
+            showToast('🗑️ 已清除照護行事曆安排');
+          }
         );
-        if (!confirmed) return;
-        setCareCalendarEvents([]);
-        showToast('🗑️ 已清除照護行事曆安排');
       };
 
       const handleClearBabyProfile = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除寶寶姓名、性別、出生資料與目前身高體重等基本資料，但不會刪除照護日誌、看診備忘或生長數據。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除寶寶姓名、性別、出生資料與目前身高體重等基本資料，但不會刪除照護日誌、看診備忘或生長數據。確定要繼續嗎？',
+          () => {
+            setBabyInfo({
+              name: '',
+              gender: 'boy',
+              gestationalWeeks: '',
+              birthWeight: '',
+              birthDate: '',
+              dueDate: '',
+              currentWeight: '',
+              currentHeight: '',
+              currentHead: '',
+              targetDailyMilk: '',
+            });
+            setShowEditProfileModal(false);
+            showToast('🧹 已清除寶寶基本資料');
+          }
         );
-        if (!confirmed) return;
-        setBabyInfo({
-          name: '',
-          gender: 'boy',
-          gestationalWeeks: '',
-          birthWeight: '',
-          birthDate: '',
-          dueDate: '',
-          currentWeight: '',
-          currentHeight: '',
-          currentHead: '',
-          targetDailyMilk: '',
-        });
-        setShowEditProfileModal(false);
-        showToast('🧹 已清除寶寶基本資料');
       };
 
       const handleClearDoctorNotes = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除看診摘要與所有看診備忘，但不會刪除筆記。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除看診摘要與所有看診備忘，但不會刪除筆記。確定要繼續嗎？',
+          () => {
+            setDoctorNotes([]);
+            setDoctorNoteCategory(defaultDoctorNoteCategory);
+            setDoctorVisitSummary('');
+            setDoctorVisitSummaryDraft('');
+            setIsEditingDoctorVisitSummary(false);
+            showToast('🗑️ 已清除看診備忘');
+          }
         );
-        if (!confirmed) return;
-        setDoctorNotes([]);
-        setDoctorNoteCategory(defaultDoctorNoteCategory);
-        setDoctorVisitSummary('');
-        setDoctorVisitSummaryDraft('');
-        setIsEditingDoctorVisitSummary(false);
-        showToast('🗑️ 已清除看診備忘');
       };
 
       const handleClearNotes = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除所有筆記與自訂分類，並還原預設分類；不會刪除看診備忘。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除所有筆記與自訂分類，並還原預設分類；不會刪除看診備忘。確定要繼續嗎？',
+          () => {
+            setNotes([]);
+            setNoteCategories(defaultNoteCategories);
+            setNoteCategory(defaultNoteCategory);
+            setIsCustomNoteCategory(false);
+            setFilterNoteCategory('全部');
+            setEditingNoteId(null);
+            clearNotebookFormDraft();
+            showToast('🗑️ 已清除筆記本並還原預設分類');
+          }
         );
-        if (!confirmed) return;
-        setNotes([]);
-        setNoteCategories(defaultNoteCategories);
-        setNoteCategory(defaultNoteCategory);
-        setIsCustomNoteCategory(false);
-        setFilterNoteCategory('全部');
-        setEditingNoteId(null);
-        clearNotebookFormDraft();
-        showToast('🗑️ 已清除筆記本並還原預設分類');
       };
 
       const handleClearGrowthData = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將刪除所有生長測量紀錄，且無法復原。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將刪除所有生長測量紀錄，且無法復原。確定要繼續嗎？',
+          () => {
+            setGrowthHistory([]);
+            showToast('🗑️ 已清除所有生長測量紀錄');
+          }
         );
-        if (!confirmed) return;
-        setGrowthHistory([]);
-        showToast('🗑️ 已清除所有生長測量紀錄');
       };
 
       const handleClearMilestones = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將清除所有發展里程碑。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將清除所有發展里程碑。確定要繼續嗎？',
+          () => {
+            setMilestones([]);
+            showToast('🗑️ 已清除發展里程碑');
+          }
         );
-        if (!confirmed) return;
-        setMilestones([]);
-        showToast('🗑️ 已清除發展里程碑');
       };
 
       const handleResetMilkSettings = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將重設每日奶量進度與目標。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將重設每日奶量進度與目標。確定要繼續嗎？',
+          () => {
+            const now = new Date();
+            const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            setLogs((prevLogs) => prevLogs.filter(
+              (item) => item.type !== 'feeding' || item.date !== today
+            ));
+            setBabyInfo((prev) => ({ ...prev, targetDailyMilk: '' }));
+            showToast('🧴 已重設奶量設定/目標');
+          }
         );
-        if (!confirmed) return;
-        const now = new Date();
-        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        setLogs((prevLogs) => prevLogs.filter(
-          (item) => item.type !== 'feeding' || item.date !== today
-        ));
-        setBabyInfo((prev) => ({ ...prev, targetDailyMilk: '' }));
-        showToast('🧴 已重設奶量設定/目標');
       };
 
       const handleSetThemeMode = mode => {
@@ -4419,19 +4432,20 @@
       };
 
       const handleResetNightMode = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作會將夜間模式重設為關閉。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作會將夜間模式重設為關閉。確定要繼續嗎？',
+          () => {
+            try {
+              localStorage.removeItem('sun_baby_night_mode_v1');
+              localStorage.removeItem('sun_baby_theme_mode_v1');
+              setThemeMode('light');
+              showToast('🌙 已重設夜間模式設定，目前已關閉。');
+            } catch (error) {
+              console.error('Failed to reset night mode preference:', error);
+              showToast('⚠️ 無法重設夜間模式設定，請稍後再試。');
+            }
+          }
         );
-        if (!confirmed) return;
-        try {
-          localStorage.removeItem('sun_baby_night_mode_v1');
-          localStorage.removeItem('sun_baby_theme_mode_v1');
-          setThemeMode('light');
-          showToast('🌙 已重設夜間模式設定，目前已關閉。');
-        } catch (error) {
-          console.error('Failed to reset night mode preference:', error);
-          showToast('⚠️ 無法重設夜間模式設定，請稍後再試。');
-        }
       };
 
       const handleUpdateHeaderClockSettings = updates => {
@@ -4447,49 +4461,52 @@
       };
 
       const handleResetHeaderClockSettings = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作會將首頁日期與時間恢復為顯示及 24 小時制。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作會將首頁日期與時間恢復為顯示及 24 小時制。確定要繼續嗎？',
+          () => {
+            try {
+              localStorage.setItem(HEADER_CLOCK_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_HEADER_CLOCK_SETTINGS));
+              setHeaderClockSettings({ ...DEFAULT_HEADER_CLOCK_SETTINGS });
+              showToast('🕒 已重設首頁日期與時間顯示設定。');
+            } catch (error) {
+              console.error('Failed to reset header date and time settings:', error);
+              showToast('⚠️ 無法重設首頁日期與時間顯示設定，請稍後再試。');
+            }
+          }
         );
-        if (!confirmed) return;
-        try {
-          localStorage.setItem(HEADER_CLOCK_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_HEADER_CLOCK_SETTINGS));
-          setHeaderClockSettings({ ...DEFAULT_HEADER_CLOCK_SETTINGS });
-          showToast('🕒 已重設首頁日期與時間顯示設定。');
-        } catch (error) {
-          console.error('Failed to reset header date and time settings:', error);
-          showToast('⚠️ 無法重設首頁日期與時間顯示設定，請稍後再試。');
-        }
       };
 
       const handleResetPdfExportSettings = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將重設匯出 PDF 的資料選項、時間範圍與顯示設定。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將重設匯出 PDF 的資料選項、時間範圍與顯示設定。確定要繼續嗎？',
+          () => {
+            setPdfExportOptions(DEFAULT_PDF_EXPORT_OPTIONS);
+            setPdfExportDraft(DEFAULT_PDF_EXPORT_OPTIONS);
+            try {
+              localStorage.setItem('sun_baby_pdf_export_options_v1', JSON.stringify(DEFAULT_PDF_EXPORT_OPTIONS));
+              showToast('📄 已重設匯出 PDF 設定。');
+            } catch (error) {
+              console.error('Failed to reset PDF export settings:', error);
+              showToast('⚠️ 無法重設匯出 PDF 設定，請稍後再試。');
+            }
+          }
         );
-        if (!confirmed) return;
-        setPdfExportOptions(DEFAULT_PDF_EXPORT_OPTIONS);
-        setPdfExportDraft(DEFAULT_PDF_EXPORT_OPTIONS);
-        try {
-          localStorage.setItem('sun_baby_pdf_export_options_v1', JSON.stringify(DEFAULT_PDF_EXPORT_OPTIONS));
-          showToast('📄 已重設匯出 PDF 設定。');
-        } catch (error) {
-          console.error('Failed to reset PDF export settings:', error);
-          showToast('⚠️ 無法重設匯出 PDF 設定，請稍後再試。');
-        }
       };
 
       const handleResetGrowthChartSettings = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作將重設百分位曲線、基準線與月齡模式顯示設定。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作將重設百分位曲線、基準線與月齡模式顯示設定。確定要繼續嗎？',
+          () => {
+            setGrowthChartOptions(DEFAULT_GROWTH_CHART_OPTIONS);
+            try {
+              localStorage.setItem('sun_baby_growth_chart_options_v1', JSON.stringify(DEFAULT_GROWTH_CHART_OPTIONS));
+              showToast('📈 已重設生長曲線與月齡模式顯示設定。');
+            } catch (error) {
+              console.error('Failed to reset growth chart settings:', error);
+              showToast('⚠️ 無法儲存生長曲線與月齡模式預設設定，請稍後再試。');
+            }
+          }
         );
-        if (!confirmed) return;
-        setGrowthChartOptions(DEFAULT_GROWTH_CHART_OPTIONS);
-        try {
-          localStorage.setItem('sun_baby_growth_chart_options_v1', JSON.stringify(DEFAULT_GROWTH_CHART_OPTIONS));
-          showToast('📈 已重設生長曲線與月齡模式顯示設定。');
-        } catch (error) {
-          console.error('Failed to reset growth chart settings:', error);
-          showToast('⚠️ 無法儲存生長曲線與月齡模式預設設定，請稍後再試。');
-        }
       };
 
       const closePdfPasswordModal = () => {
@@ -5685,17 +5702,18 @@
       };
 
       const handleClearInputSuggestions = () => {
-        const confirmed = window.confirm(
-          '⚠️ 此操作只會清除已記住的疫苗名稱、食材名稱與行事曆安排名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？'
+        requestDataManagementConfirmation(
+          '⚠️ 此操作只會清除已記住的疫苗名稱、食材名稱與行事曆安排名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？',
+          () => {
+            if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+            setVaccineNameSuggestions([]);
+            setFoodNameSuggestions([]);
+            setCareCalendarNameSuggestions([]);
+            showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
+          }
         );
-        if (!confirmed) return;
-        if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
-          || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
-          || !safeSetStorageItem(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
-        setVaccineNameSuggestions([]);
-        setFoodNameSuggestions([]);
-        setCareCalendarNameSuggestions([]);
-        showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
       };
 
       const handleAddCareReminder = (e) => {
@@ -5904,8 +5922,8 @@
       };
       const handleDeleteCalendarEvent = calendarEvent => {
         requestCareDeleteConfirmation(
-          '行事曆近期安排',
-          `確定要刪除「${calendarEvent.title}」這項行事曆安排嗎？`,
+          '照護行事曆近期安排',
+          `確定要刪除「${calendarEvent.title}」這項照護行事曆安排嗎？`,
           () => {
             setCareCalendarEvents(previous => previous.filter(item => item.id !== calendarEvent.id));
             if (editingCalendarEventId === calendarEvent.id) resetCalendarEventDraft();

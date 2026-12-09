@@ -195,8 +195,8 @@ test('adds care calendar events and shows existing care reminders in upcoming an
   await page.getByRole('button', { name: `${eventDate}，1 項安排` }).click();
   await page.getByRole('button', { name: '刪除安排：早療評估（更新）' }).click();
   const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation.getByRole('heading', { name: '行事曆近期安排' })).toBeVisible();
-  await expect(confirmation).toContainText('確定要刪除「早療評估（更新）」這項行事曆安排嗎？');
+  await expect(confirmation.getByRole('heading', { name: '照護行事曆近期安排' })).toBeVisible();
+  await expect(confirmation).toContainText('確定要刪除「早療評估（更新）」這項照護行事曆安排嗎？');
   await confirmation.getByRole('button', { name: '取消' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual([
     expect.objectContaining({ title: '早療評估（更新）', date: eventDate })
@@ -376,14 +376,12 @@ test('clears only saved name suggestions without deleting records', async ({ pag
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
-  let confirmationMessage = '';
-  page.once('dialog', dialog => {
-    confirmationMessage = dialog.message();
-    dialog.accept();
-  });
   await dataModal.getByRole('button', { name: '清除所有輸入建議' }).click();
 
-  expect(confirmationMessage).toContain('行事曆安排名稱建議');
+  let confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await expect(confirmation).toContainText('行事曆安排名稱建議');
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByText('已清除所有輸入建議，既有紀錄未受影響。')).toBeVisible();
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccine_name_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_food_name_suggestions_v1')).toEqual([]);
@@ -576,8 +574,10 @@ test('persists an unfinished reminder form across reload and clears its draft wi
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
-  page.once('dialog', dialog => dialog.accept());
   await dataModal.getByRole('button', { name: '清除照護提醒' }).click();
+  let confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
 
   await page.reload();
@@ -616,8 +616,10 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
-  page.once('dialog', dialog => dialog.accept());
   await dataModal.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminders_enabled_v1'))).toBe('true');
@@ -915,8 +917,10 @@ test('persists the selected notebook category and resets it when clearing the no
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 
   await page.getByTitle('開啟資料管理').click();
-  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '清除筆記本' }).click();
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_note_category_v1')
@@ -960,8 +964,10 @@ test('persists the selected doctor-note category and resets it when clearing doc
   await expect(doctorNoteForm.locator('select').first()).toHaveValue('看診備忘');
 
   await page.getByTitle('開啟資料管理').click();
-  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '清除看診備忘' }).click();
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await confirmation.getByRole('button', { name: '確定' }).click();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_doctor_note_category_v1')
   ))).toBe('門診提問');
