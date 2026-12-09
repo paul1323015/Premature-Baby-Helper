@@ -3060,6 +3060,7 @@
           title: '備份與還原',
           cancelLabel: '取消',
           confirmLabel: '確定',
+          onCancel: () => showToast('⚠️ 已取消下載備份檔案，未建立備份。'),
           preserveLineBreaks: true
         });
       };
