@@ -6874,6 +6874,33 @@
                     提醒時間請依照家長安排與醫療團隊建議設定；這不是醫療建議，也不會在關閉網頁後推播。
                   </p>
                 </div>
+                {(() => {
+                  const warmMessages = [
+                    '你和寶寶，正用自己的步調一起成長。',
+                    '每一份細心陪伴，都是送給寶寶的溫暖。',
+                    '今天不必完美，也記得溫柔照顧自己。',
+                    '小小的日子裡，也有值得珍藏的光。',
+                    '不必和誰比較，你們的旅程有自己的節奏。',
+                    '照顧寶寶的你，也值得被好好照顧。',
+                    '今天辛苦了，請給自己一個溫柔的肯定。',
+                    '每一個平凡的今天，都藏著愛的力量。',
+                    '寶寶的每一份努力，都值得被溫柔看見。',
+                    '你已經做得很好，今天也一起慢慢來。'
+                  ];
+                  const today = new Date();
+                  const dayKey = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+                  const dailySeed = Array.from(dayKey).reduce(
+                    (seed, character) => (seed * 31 + character.charCodeAt(0)) >>> 0,
+                    0
+                  );
+                  const message = warmMessages[dailySeed % warmMessages.length];
+                  return (
+                    <div className={`p-4 rounded-2xl border ${cardBg}`}>
+                      <p className="font-bold text-sm">🌱 今日暖心小語</p>
+                      <p className="text-xs text-slate-500 mt-1">{message}</p>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
