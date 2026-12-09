@@ -762,6 +762,75 @@ test('allows an empty notebook title and uses the first content line as its disp
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 });
 
+test('notebook confirmations keep their messages and defer actions until confirmed', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_notes_v1', JSON.stringify([{
+      id: 'notebook-confirmation-note',
+      title: '確認視窗測試筆記',
+      content: '原始筆記內容',
+      category: '自訂分類',
+      createdAt: '2026-12-10'
+    }]));
+    localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify([
+      '回診提問',
+      '成長大事記',
+      '其他備忘',
+      '自訂分類',
+      '空分類'
+    ]));
+  });
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+
+  await notebookModal.getByTitle('編輯筆記').click();
+  await notebookModal.getByPlaceholder('在此輸入筆記細節...').fill('修改後內容');
+  await notebookModal.getByRole('button', { name: '取消', exact: true }).click();
+  let confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await expect(confirmation).toContainText('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？');
+  await confirmation.getByRole('button', { name: '取消' }).click();
+  await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('修改後內容');
+
+  await notebookModal.getByRole('button', { name: '取消', exact: true }).click();
+  confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await confirmation.getByRole('button', { name: '確定' }).click();
+  await expect(notebookModal.getByText('原始筆記內容')).toBeVisible();
+
+  await notebookModal.getByRole('button', { name: '管理分類' }).click();
+  const emptyCategory = notebookModal.locator('span').filter({ hasText: '空分類' }).locator('..');
+  await emptyCategory.getByRole('button', { name: '刪除' }).click();
+  confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await expect(confirmation).toContainText('確定刪除「空分類」分類嗎？');
+  await confirmation.getByRole('button', { name: '取消' }).click();
+  await expect(emptyCategory).toBeVisible();
+
+  await emptyCategory.getByRole('button', { name: '刪除' }).click();
+  confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await confirmation.getByRole('button', { name: '確定' }).click();
+  await expect(emptyCategory).toHaveCount(0);
+
+  await notebookModal.getByRole('button', { name: '還原預設分類' }).click();
+  confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await expect(confirmation).toContainText('還原預設分類並刪除所有自訂分類？使用自訂分類的筆記會保留，並改歸「未分類」。');
+  await confirmation.getByRole('button', { name: '確定' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual([
+    expect.objectContaining({ category: '未分類' })
+  ]);
+
+  await notebookModal.getByTitle('刪除筆記').click();
+  confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await expect(confirmation).toContainText('刪除這則筆記？');
+  await expect(confirmation).toContainText('確定要刪除「確認視窗測試筆記」嗎？刪除後將無法復原。');
+  await confirmation.getByRole('button', { name: '取消' }).click();
+  await expect(notebookModal.getByText('確認視窗測試筆記')).toBeVisible();
+  await notebookModal.getByTitle('刪除筆記').click();
+  confirmation = page.getByRole('alertdialog', { name: '筆記本' });
+  await confirmation.getByRole('button', { name: '確定' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual([]);
+});
+
 test('persists the selected notebook category and resets it when clearing the notebook', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();

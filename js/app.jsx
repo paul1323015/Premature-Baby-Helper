@@ -2155,6 +2155,7 @@
       const [noteSearchQuery, setNoteSearchQuery] = React.useState('');
       const [editingNoteId, setEditingNoteId] = React.useState(null);
       const [showNoteDiscardDialog, setShowNoteDiscardDialog] = React.useState(false);
+      const [noteConfirmation, setNoteConfirmation] = React.useState(null);
 
       const defaultMilestones = [
         { id: 1, text: '俯臥（趴著）時能短暫抬起頭部 45 度 (矯正 1-2 個月)', done: false },
@@ -3809,11 +3810,26 @@
           || noteTitle !== (originalNote.title || '')
           || noteContent !== (originalNote.content || '')
         );
-        if (confirmDiscard && hasUnsavedChanges && !window.confirm('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？')) return false;
+        if (confirmDiscard && hasUnsavedChanges) {
+          requestNoteConfirmation('放棄後會清除這次尚未儲存的筆記修改，已儲存的筆記不受影響。確定要放棄嗎？', () => {
+            handleCancelEditNote(false);
+          });
+          return false;
+        }
         stopNoteVoiceInput(true);
         setEditingNoteId(null);
         restoreNotebookFormDraft();
         return true;
+      };
+
+      const requestNoteConfirmation = (message, onConfirm) => {
+        setNoteConfirmation({ message, onConfirm });
+      };
+
+      const handleConfirmNoteAction = () => {
+        const onConfirm = noteConfirmation?.onConfirm;
+        setNoteConfirmation(null);
+        if (onConfirm) onConfirm();
       };
 
       const handleCloseNotesModal = () => {
@@ -3881,21 +3897,22 @@
         const confirmMessage = matchingNotes.length > 0
           ? `刪除「${category}」分類？該分類的 ${matchingNotes.length} 則筆記會保留並改歸「未分類」。`
           : `確定刪除「${category}」分類嗎？`;
-        if (!window.confirm(confirmMessage)) return;
-        setNoteCategories(noteCategories.filter(item => item !== category));
-        if (matchingNotes.length > 0) {
-          setNotes(notes.map(note => (note.category || note.tag || '未分類') === category ? { ...note, category: '未分類' } : note));
-        }
-        if (noteCategory === category) {
-          setNoteCategory('未分類');
-          setIsCustomNoteCategory(false);
-        }
-        if (filterNoteCategory === category) setFilterNoteCategory('未分類');
-        if (editingNoteCategory === category) {
-          setEditingNoteCategory(null);
-          setEditedNoteCategory('');
-        }
-        showToast('🗑️ 已刪除分類，相關筆記已改歸未分類。');
+        requestNoteConfirmation(confirmMessage, () => {
+          setNoteCategories(noteCategories.filter(item => item !== category));
+          if (matchingNotes.length > 0) {
+            setNotes(notes.map(note => (note.category || note.tag || '未分類') === category ? { ...note, category: '未分類' } : note));
+          }
+          if (noteCategory === category) {
+            setNoteCategory('未分類');
+            setIsCustomNoteCategory(false);
+          }
+          if (filterNoteCategory === category) setFilterNoteCategory('未分類');
+          if (editingNoteCategory === category) {
+            setEditingNoteCategory(null);
+            setEditedNoteCategory('');
+          }
+          showToast('🗑️ 已刪除分類，相關筆記已改歸未分類。');
+        });
       };
 
       const handleRestoreDefaultNoteCategories = () => {
@@ -3905,42 +3922,42 @@
           showToast('ℹ️ 目前已是預設分類。');
           return;
         }
-        const confirmed = window.confirm(
-          hasCustomNotes
-            ? '還原預設分類並刪除所有自訂分類？使用自訂分類的筆記會保留，並改歸「未分類」。'
-            : '還原為預設分類並刪除所有自訂分類？'
-        );
-        if (!confirmed) return;
-        setNoteCategories(defaultNoteCategories);
-        if (hasCustomNotes) {
-          setNotes(notes.map(note => (
-            defaultNoteCategories.includes(note.category || note.tag || '未分類')
-              ? note
-              : { ...note, category: '未分類' }
-          )));
-        }
-        if (!defaultNoteCategories.includes(noteCategory)) {
-          setNoteCategory('未分類');
-          setIsCustomNoteCategory(false);
-        }
-        if (filterNoteCategory !== '全部' && !defaultNoteCategories.includes(filterNoteCategory)) {
-          setFilterNoteCategory('未分類');
-        }
-        setEditingNoteCategory(null);
-        setEditedNoteCategory('');
-        showToast('✅ 已還原預設分類，自訂分類已清除。');
+        const confirmMessage = hasCustomNotes
+          ? '還原預設分類並刪除所有自訂分類？使用自訂分類的筆記會保留，並改歸「未分類」。'
+          : '還原為預設分類並刪除所有自訂分類？';
+        requestNoteConfirmation(confirmMessage, () => {
+          setNoteCategories(defaultNoteCategories);
+          if (hasCustomNotes) {
+            setNotes(notes.map(note => (
+              defaultNoteCategories.includes(note.category || note.tag || '未分類')
+                ? note
+                : { ...note, category: '未分類' }
+            )));
+          }
+          if (!defaultNoteCategories.includes(noteCategory)) {
+            setNoteCategory('未分類');
+            setIsCustomNoteCategory(false);
+          }
+          if (filterNoteCategory !== '全部' && !defaultNoteCategories.includes(filterNoteCategory)) {
+            setFilterNoteCategory('未分類');
+          }
+          setEditingNoteCategory(null);
+          setEditedNoteCategory('');
+          showToast('✅ 已還原預設分類，自訂分類已清除。');
+        });
       };
 
       const handleDeleteNote = (id) => {
         const note = notes.find(n => n.id === id);
         if (!note) return;
         const noteTitle = note.title?.trim() || '這則筆記';
-        if (!window.confirm(`刪除這則筆記？\n確定要刪除「${noteTitle}」嗎？刪除後將無法復原。`)) return;
-        if (editingNoteId === id) {
-          handleCancelEditNote(false);
-        }
-        setNotes(notes.filter(n => n.id !== id));
-        showToast('🗑️ 已刪除筆記');
+        requestNoteConfirmation(`刪除這則筆記？\n確定要刪除「${noteTitle}」嗎？刪除後將無法復原。`, () => {
+          if (editingNoteId === id) {
+            handleCancelEditNote(false);
+          }
+          setNotes(notes.filter(n => n.id !== id));
+          showToast('🗑️ 已刪除筆記');
+        });
       };
 
       const handleOpenEditModal = () => {
@@ -9183,6 +9200,41 @@
                     className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
                   >
                     放棄並關閉
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {noteConfirmation && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="notebook-confirmation-title"
+                aria-describedby="notebook-confirmation-description"
+                className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <h3 id="notebook-confirmation-title" className="font-bold text-sm text-amber-700">
+                  筆記本
+                </h3>
+                <p id="notebook-confirmation-description" className="text-xs text-slate-600 whitespace-pre-wrap">
+                  {noteConfirmation.message}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setNoteConfirmation(null)}
+                    className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmNoteAction}
+                    className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                  >
+                    確定
                   </button>
                 </div>
               </div>
