@@ -40,7 +40,12 @@ const hashFile = relativePath => {
   if (!fs.statSync(filePath).isFile()) {
     throw new Error(`Integrity manifest path is not a file: ${relativePath}`);
   }
-  return crypto.createHash('sha256').update(content).digest('hex');
+  const textContent = content.toString('utf8');
+  const lineEndings = textContent.match(/\r\n|\n/g) || [];
+  const normalizedContent = lineEndings.length > 0 && lineEndings.every(lineEnding => lineEnding === '\r\n')
+    ? textContent.replace(/\r\n/g, '\n')
+    : textContent;
+  return crypto.createHash('sha256').update(normalizedContent, 'utf8').digest('hex');
 };
 
 if (updateMode) {
