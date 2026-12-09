@@ -1274,6 +1274,7 @@
       const [showPdfCareLogTypesModal, setShowPdfCareLogTypesModal] = React.useState(false);
       const [showPdfPasswordModal, setShowPdfPasswordModal] = React.useState(false);
       const [pendingUnsavedChange, setPendingUnsavedChange] = React.useState(null);
+      const [pendingCareDeleteConfirmation, setPendingCareDeleteConfirmation] = React.useState(null);
       const [pdfPassword, setPdfPassword] = React.useState('');
       const [pdfPasswordConfirm, setPdfPasswordConfirm] = React.useState('');
       const [showPdfPassword, setShowPdfPassword] = React.useState(false);
@@ -1398,6 +1399,16 @@
         const onCancel = pendingUnsavedChange?.onCancel;
         setPendingUnsavedChange(null);
         if (onCancel) onCancel();
+      };
+
+      const requestCareDeleteConfirmation = (message, onConfirm) => {
+        setPendingCareDeleteConfirmation({ message, onConfirm });
+      };
+
+      const handleConfirmCareDelete = () => {
+        const onConfirm = pendingCareDeleteConfirmation?.onConfirm;
+        setPendingCareDeleteConfirmation(null);
+        if (onConfirm) onConfirm();
       };
 
       const [toastMsg, setToastMsg] = React.useState('');
@@ -5764,11 +5775,15 @@
       };
 
       const handleDeleteCareReminder = reminder => {
-        if (!window.confirm(`確定要刪除「${reminder.title || '照護提醒'}」提醒嗎？`)) return;
-        setCareReminders(prevReminders => prevReminders.filter(item => item.id !== reminder.id));
-        notifiedReminderIdsRef.current.delete(reminder.id);
-        repeatedReminderToastTimesRef.current.delete(reminder.id);
-        showToast('🗑️ 已刪除照護提醒。');
+        requestCareDeleteConfirmation(
+          `確定要刪除「${reminder.title || '照護提醒'}」提醒嗎？`,
+          () => {
+            setCareReminders(prevReminders => prevReminders.filter(item => item.id !== reminder.id));
+            notifiedReminderIdsRef.current.delete(reminder.id);
+            repeatedReminderToastTimesRef.current.delete(reminder.id);
+            showToast('🗑️ 已刪除照護提醒。');
+          }
+        );
       };
 
       const handleCompleteCareReminder = reminder => {
@@ -5887,10 +5902,14 @@
         showToast(editingCalendarEventId === null ? '✅ 已新增照護行事曆安排。' : '✅ 已更新照護行事曆安排。');
       };
       const handleDeleteCalendarEvent = calendarEvent => {
-        if (!window.confirm(`確定要刪除「${calendarEvent.title}」這項行事曆安排嗎？`)) return;
-        setCareCalendarEvents(previous => previous.filter(item => item.id !== calendarEvent.id));
-        if (editingCalendarEventId === calendarEvent.id) resetCalendarEventDraft();
-        showToast('🗑️ 已刪除行事曆安排。');
+        requestCareDeleteConfirmation(
+          `確定要刪除「${calendarEvent.title}」這項行事曆安排嗎？`,
+          () => {
+            setCareCalendarEvents(previous => previous.filter(item => item.id !== calendarEvent.id));
+            if (editingCalendarEventId === calendarEvent.id) resetCalendarEventDraft();
+            showToast('🗑️ 已刪除行事曆安排。');
+          }
+        );
       };
       const formatCalendarDateValue = date => (
         `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -6117,10 +6136,11 @@
       };
 
       const handleDeleteLog = (id) => {
-        if (!window.confirm('確定要刪除這筆照護紀錄嗎？')) return;
-        if (editingLogId === id) handleCancelEditLog();
-        setLogs(prevLogs => prevLogs.filter(log => log.id !== id));
-        showToast('🗑️ 已刪除照護紀錄');
+        requestCareDeleteConfirmation('確定要刪除這筆照護紀錄嗎？', () => {
+          if (editingLogId === id) handleCancelEditLog();
+          setLogs(prevLogs => prevLogs.filter(log => log.id !== id));
+          showToast('🗑️ 已刪除照護紀錄');
+        });
       };
 
       const handleAddDoctorNote = (e) => {
@@ -10176,6 +10196,40 @@
                     className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
                   >
                     {pendingUnsavedChange.confirmLabel || '放棄並清除'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {pendingCareDeleteConfirmation && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="care-delete-confirmation-title"
+                aria-describedby="care-delete-confirmation-description"
+                className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <h3 id="care-delete-confirmation-title" className="font-bold text-sm text-amber-700">
+                  確認
+                </h3>
+                <p id="care-delete-confirmation-description" className="text-xs text-slate-600">
+                  {pendingCareDeleteConfirmation.message}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingCareDeleteConfirmation(null)}
+                    className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmCareDelete}
+                    className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                  >
+                    確定
                   </button>
                 </div>
               </div>
