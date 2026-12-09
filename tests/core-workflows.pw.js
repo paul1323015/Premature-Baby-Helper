@@ -67,7 +67,7 @@ test('confirms care reminder deletion in the app modal', async ({ page }) => {
   await page.getByRole('button', { name: '刪除提醒：刪除確認測試提醒' }).click();
 
   const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation.getByRole('heading', { name: '確認' })).toBeVisible();
+  await expect(confirmation.getByRole('heading', { name: '照護提醒' })).toBeVisible();
   await expect(confirmation).toContainText('確定要刪除「刪除確認測試提醒」提醒嗎？');
   await confirmation.getByRole('button', { name: '取消' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminders_v1'))
@@ -98,7 +98,7 @@ test('confirms care log deletion in the app modal', async ({ page }) => {
   await page.getByTitle('刪除這筆照護紀錄').click();
 
   const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation.getByRole('heading', { name: '確認' })).toBeVisible();
+  await expect(confirmation.getByRole('heading', { name: '照護日誌' })).toBeVisible();
   await expect(confirmation).toContainText('確定要刪除這筆照護紀錄嗎？');
   await confirmation.getByRole('button', { name: '取消' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual([log]);
@@ -195,7 +195,7 @@ test('adds care calendar events and shows existing care reminders in upcoming an
   await page.getByRole('button', { name: `${eventDate}，1 項安排` }).click();
   await page.getByRole('button', { name: '刪除安排：早療評估（更新）' }).click();
   const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation.getByRole('heading', { name: '確認' })).toBeVisible();
+  await expect(confirmation.getByRole('heading', { name: '行事曆近期安排' })).toBeVisible();
   await expect(confirmation).toContainText('確定要刪除「早療評估（更新）」這項行事曆安排嗎？');
   await confirmation.getByRole('button', { name: '取消' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual([

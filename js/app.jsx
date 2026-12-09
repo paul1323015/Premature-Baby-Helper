@@ -1401,8 +1401,8 @@
         if (onCancel) onCancel();
       };
 
-      const requestCareDeleteConfirmation = (message, onConfirm) => {
-        setPendingCareDeleteConfirmation({ message, onConfirm });
+      const requestCareDeleteConfirmation = (title, message, onConfirm) => {
+        setPendingCareDeleteConfirmation({ title, message, onConfirm });
       };
 
       const handleConfirmCareDelete = () => {
@@ -5776,6 +5776,7 @@
 
       const handleDeleteCareReminder = reminder => {
         requestCareDeleteConfirmation(
+          '照護提醒',
           `確定要刪除「${reminder.title || '照護提醒'}」提醒嗎？`,
           () => {
             setCareReminders(prevReminders => prevReminders.filter(item => item.id !== reminder.id));
@@ -5903,6 +5904,7 @@
       };
       const handleDeleteCalendarEvent = calendarEvent => {
         requestCareDeleteConfirmation(
+          '行事曆近期安排',
           `確定要刪除「${calendarEvent.title}」這項行事曆安排嗎？`,
           () => {
             setCareCalendarEvents(previous => previous.filter(item => item.id !== calendarEvent.id));
@@ -6136,7 +6138,7 @@
       };
 
       const handleDeleteLog = (id) => {
-        requestCareDeleteConfirmation('確定要刪除這筆照護紀錄嗎？', () => {
+        requestCareDeleteConfirmation('照護日誌', '確定要刪除這筆照護紀錄嗎？', () => {
           if (editingLogId === id) handleCancelEditLog();
           setLogs(prevLogs => prevLogs.filter(log => log.id !== id));
           showToast('🗑️ 已刪除照護紀錄');
@@ -10211,7 +10213,7 @@
                 className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
               >
                 <h3 id="care-delete-confirmation-title" className="font-bold text-sm text-amber-700">
-                  確認
+                  {pendingCareDeleteConfirmation.title}
                 </h3>
                 <p id="care-delete-confirmation-description" className="text-xs text-slate-600">
                   {pendingCareDeleteConfirmation.message}
