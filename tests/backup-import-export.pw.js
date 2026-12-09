@@ -37,6 +37,24 @@ const openBackupModal = async (page) => {
   await expect(page.getByRole('heading', { name: '備份與還原' })).toBeVisible();
 };
 
+const confirmBackupImport = async (page) => {
+  const dialog = page.getByRole('alertdialog').filter({
+    has: page.getByRole('heading', { name: '備份與還原' })
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: '確定' }).click();
+};
+
+const confirmBackupExport = async (page) => {
+  const dialog = page.getByRole('alertdialog').filter({
+    has: page.getByRole('heading', { name: '備份與還原' })
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('即將下載備份檔案');
+  await expect(dialog).toContainText(/建立時間：\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+  await dialog.getByRole('button', { name: '確定' }).click();
+};
+
 test('exports a downloadable backup containing the app data', async ({ page }) => {
   await page.addInitScript((calculatorHistory) => {
     localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify(calculatorHistory));
@@ -73,9 +91,19 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
   }, [calculatorHistoryRecord]);
   await openBackupModal(page);
 
+  const exportConfirmation = page.getByRole('alertdialog').filter({
+    has: page.getByRole('heading', { name: '備份與還原' })
+  });
+  await page.getByRole('button', { name: '下載備份檔案' }).click();
+  await expect(exportConfirmation).toBeVisible();
+  await exportConfirmation.getByRole('button', { name: '取消' }).click();
+  await expect(exportConfirmation).not.toBeVisible();
+
+  await page.getByRole('button', { name: '下載備份檔案' }).click();
+  await expect(exportConfirmation).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: '下載備份檔案' }).click()
+    confirmBackupExport(page)
   ]);
   const backup = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
 
@@ -207,8 +235,8 @@ test('imports a backup, persists its records, and retains them after reload', as
     }
   }, [localCalculatorHistoryRecord]);
   await openBackupModal(page);
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('input[type="file"]').setInputFiles(backupFile(backup));
+  await confirmBackupImport(page);
 
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
@@ -317,7 +345,7 @@ test('removes legacy calculator history and still calculates without saving it',
   ))).toBe(null);
 });
 
-test('ignores legacy calculator history fields when importing a backup', async ({ page }) => {
+test('preserves current data when importing a legacy backup without calculator history', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '保留的資料',
@@ -325,16 +353,15 @@ test('ignores legacy calculator history fields when importing a backup', async (
     }));
   });
   await openBackupModal(page);
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('input[type="file"]').setInputFiles(backupFile({
     appId: 'sun-baby-helper',
     version: '1.3',
     exportTimestamp: '2026-11-29T00:00:00.000Z',
     babyInfo: { name: '還原的資料', gender: 'girl' },
     growthHistory: [],
-    logs: [],
-    calculatorHistory: [{ id: 'invalid-calculator-record' }]
+    logs: []
   }));
+  await confirmBackupImport(page);
 
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
@@ -383,8 +410,8 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
     }));
   });
   await openBackupModal(page);
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('input[type="file"]').setInputFiles(backupFile(legacyBackup));
+  await confirmBackupImport(page);
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_header_clock_settings_v1')

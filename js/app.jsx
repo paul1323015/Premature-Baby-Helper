@@ -1394,6 +1394,12 @@
         if (onDiscard) onDiscard();
       };
 
+      const handleCancelUnsavedChange = () => {
+        const onCancel = pendingUnsavedChange?.onCancel;
+        setPendingUnsavedChange(null);
+        if (onCancel) onCancel();
+      };
+
       const [toastMsg, setToastMsg] = React.useState('');
       const [isInfoToast, setIsInfoToast] = React.useState(false);
       const toastTimeoutRef = React.useRef(null);
@@ -3012,8 +3018,9 @@
         }
       };
 
-      const downloadBackupPayload = (label = '備份', customFileName = null) => {
+      const downloadBackupPayload = (label = '備份', customFileName = null, exportTimestamp = new Date()) => {
         const backupData = createBackupPayload();
+        backupData.exportTimestamp = exportTimestamp.toISOString();
         const jsonString = JSON.stringify(backupData, null, 2);
         const blob = new Blob([jsonString], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -3028,8 +3035,16 @@
       };
 
       const handleExportBackupJSON = () => {
-        downloadBackupPayload('備份');
-        showToast('✅ 備份檔案已下載成功！');
+        const exportTimestamp = new Date();
+        const exportTimeText = formatLocalDateTime(exportTimestamp).replace(/  +/, ' ');
+        requestUnsavedChangeConfirmation(() => {
+          downloadBackupPayload('備份', null, exportTimestamp);
+          showToast('✅ 備份檔案已下載成功！');
+        }, `即將下載備份檔案（建立時間：${exportTimeText}）。\n\n請確認是否繼續？`, {
+          title: '備份與還原',
+          cancelLabel: '取消',
+          confirmLabel: '確定'
+        });
       };
 
       const handleCopyBackupToClipboard = () => {
@@ -3059,13 +3074,7 @@
           : '未知時間';
 
         const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，請確認是否繼續？`;
-        const confirmed = window.confirm(restoreMessage);
-        if (!confirmed) {
-          setPastedJson('');
-          showToast('⚠️ 已取消還原，未覆蓋目前資料。');
-          return;
-        }
-
+        requestUnsavedChangeConfirmation(() => {
         if (!ensureStorageCapacityForBackupImport(storageEntries)
           || !persistBackupStorageEntries(storageEntries)) {
           setPastedJson('');
@@ -3245,6 +3254,15 @@
             setReminderNow(Date.now());
           }, 3000);
         }
+        }, restoreMessage, {
+          title: '備份與還原',
+          cancelLabel: '取消',
+          confirmLabel: '確定',
+          onCancel: () => {
+            setPastedJson('');
+            showToast('⚠️ 已取消還原，未覆蓋目前資料。');
+          }
+        });
       };
 
       const handleFileUpload = (e) => {
@@ -10087,7 +10105,7 @@
                 className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
               >
                 <h3 id="unsaved-change-title" className="font-bold text-sm text-amber-700">
-                  {pendingUnsavedChange.title || '有尚未儲存的內容'}
+                  {pendingUnsavedChange.title || '備份與還原'}
                 </h3>
                 <p id="unsaved-change-description" className="text-xs text-slate-600">
                   {pendingUnsavedChange.message}
@@ -10095,7 +10113,7 @@
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setPendingUnsavedChange(null)}
+                    onClick={handleCancelUnsavedChange}
                     className="flex-1 py-2 text-xs border rounded-xl text-slate-500 font-bold"
                   >
                     {pendingUnsavedChange.cancelLabel || '繼續編輯'}
