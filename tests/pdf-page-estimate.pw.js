@@ -77,13 +77,17 @@ test('confirms discarding unsaved PDF export settings when closing', async ({ pa
   await pageNumbersOption.check();
   await modal.getByTitle('關閉').click();
 
-  let discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  let discardDialog = page.getByRole('alertdialog').filter({
+    hasText: '放棄後會清除這次尚未儲存的 PDF 設定，已儲存的設定不受影響。'
+  });
   await expect(discardDialog).toBeVisible();
   await expect(discardDialog).toContainText('放棄後會清除這次尚未儲存的 PDF 設定，已儲存的設定不受影響。');
   await discardDialog.getByRole('button', { name: '繼續編輯' }).click();
   await expect(pageNumbersOption).toBeChecked();
   await modal.getByRole('button', { name: '取消' }).click();
-  discardDialog = page.getByRole('alertdialog', { name: '有尚未儲存的內容' });
+  discardDialog = page.getByRole('alertdialog').filter({
+    hasText: '放棄後會清除這次尚未儲存的 PDF 設定，已儲存的設定不受影響。'
+  });
   await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
   await expect(page.getByRole('heading', { name: '匯出 PDF 設定' })).toHaveCount(0);
 
@@ -93,7 +97,9 @@ test('confirms discarding unsaved PDF export settings when closing', async ({ pa
   });
   await expect(modal.getByRole('checkbox', { name: '顯示頁碼' })).not.toBeChecked();
   await modal.getByTitle('關閉').click();
-  await expect(page.getByRole('alertdialog', { name: '有尚未儲存的內容' })).toHaveCount(0);
+  await expect(page.getByRole('alertdialog').filter({
+    hasText: '放棄後會清除這次尚未儲存的 PDF 設定，已儲存的設定不受影響。'
+  })).toHaveCount(0);
 });
 
 test('filters care log types in the estimate and exported PDF', async ({ page }) => {
