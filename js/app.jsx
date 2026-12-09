@@ -2694,9 +2694,9 @@
         }
       }, []);
 
-      const buildBackupFileName = (label = '備份') => {
+      const buildBackupFileName = (label = '備份', date = new Date()) => {
         const safeName = (babyInfo.name || '寶寶').replace(/[\\/:*?"<>|]/g, '').trim() || '寶寶';
-        return `巴掌小太陽_${label}_${safeName}_${formatLocalDateTimeForFileName()}.json`;
+        return `巴掌小太陽_${label}_${safeName}_${formatLocalDateTimeForFileName(date)}.json`;
       };
 
       const createBackupPayload = () => ({
@@ -3042,7 +3042,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = customFileName || buildBackupFileName(label);
+        a.download = customFileName || buildBackupFileName(label, exportTimestamp);
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
