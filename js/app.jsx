@@ -3059,7 +3059,8 @@
         }, `即將下載備份檔案（建立時間：${exportTimeText}）。\n\n請確認是否繼續？`, {
           title: '備份與還原',
           cancelLabel: '取消',
-          confirmLabel: '確定'
+          confirmLabel: '確定',
+          preserveLineBreaks: true
         });
       };
 
@@ -3089,7 +3090,7 @@
           ? formatLocalDateTime(backupTimestamp)
           : '未知時間';
 
-        const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，請確認是否繼續？`;
+        const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，\n請確認是否繼續？`;
         requestUnsavedChangeConfirmation(() => {
         if (!ensureStorageCapacityForBackupImport(storageEntries)
           || !persistBackupStorageEntries(storageEntries)) {
@@ -3274,6 +3275,7 @@
           title: '備份與還原',
           cancelLabel: '取消',
           confirmLabel: '確定',
+          preserveLineBreaks: true,
           onCancel: () => {
             setPastedJson('');
             showToast('⚠️ 已取消還原，未覆蓋目前資料。');
@@ -10199,7 +10201,10 @@
                 <h3 id="unsaved-change-title" className="font-bold text-sm text-amber-700">
                   {pendingUnsavedChange.title || '備份與還原'}
                 </h3>
-                <p id="unsaved-change-description" className="text-xs text-slate-600">
+                <p
+                  id="unsaved-change-description"
+                  className={`text-xs text-slate-600 ${pendingUnsavedChange.preserveLineBreaks ? 'whitespace-pre-wrap' : ''}`}
+                >
                   {pendingUnsavedChange.message}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-2">

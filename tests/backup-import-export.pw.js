@@ -42,6 +42,10 @@ const confirmBackupImport = async (page) => {
     has: page.getByRole('heading', { name: '備份與還原' })
   });
   await expect(dialog).toBeVisible();
+  const confirmationMessage = dialog.locator('#unsaved-change-description');
+  await expect(confirmationMessage).toContainText('此動作會覆蓋目前所有資料，');
+  expect(await confirmationMessage.textContent()).toContain('\n請確認是否繼續？');
+  await expect(confirmationMessage).toHaveClass(/whitespace-pre-wrap/);
   await dialog.getByRole('button', { name: '確定' }).click();
 };
 
@@ -52,6 +56,9 @@ const confirmBackupExport = async (page) => {
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('即將下載備份檔案');
   await expect(dialog).toContainText(/建立時間：\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+  const confirmationMessage = dialog.locator('#unsaved-change-description');
+  expect(await confirmationMessage.textContent()).toContain('\n\n請確認是否繼續？');
+  await expect(confirmationMessage).toHaveClass(/whitespace-pre-wrap/);
   await dialog.getByRole('button', { name: '確定' }).click();
 };
 
