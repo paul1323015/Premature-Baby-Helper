@@ -2574,7 +2574,7 @@
           dateTime: reminderDateTime,
           editingReminderId,
           repeatReminder,
-          showRemainingTime,
+          ...(showRemainingTime ? { showRemainingTime: true } : {}),
           repeatIntervalValue,
           repeatIntervalUnit,
           showReminderForm
@@ -2736,7 +2736,7 @@
           dateTime: reminderDateTime,
           editingReminderId,
           repeatReminder,
-          showRemainingTime,
+          ...(showRemainingTime ? { showRemainingTime: true } : {}),
           repeatIntervalValue,
           repeatIntervalUnit,
           showReminderForm
