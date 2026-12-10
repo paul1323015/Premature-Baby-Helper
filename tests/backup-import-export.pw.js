@@ -572,7 +572,12 @@ test('saves before importing and restores a selected automatic restore point', a
   ))).toBe('匯入後資料');
 
   await page.getByTitle('開啟備份與還原').click();
-  await page.getByRole('button', { name: /還原至時間點/ }).first().click();
+  const restorePointButton = page.getByRole('button', { name: /還原至時間點/ }).first();
+  await expect(restorePointButton).toHaveAttribute(
+    'aria-label',
+    /還原至時間點 \d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}/
+  );
+  await restorePointButton.click();
   await confirmBackupImport(page);
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (

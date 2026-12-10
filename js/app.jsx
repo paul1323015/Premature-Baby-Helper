@@ -9683,7 +9683,15 @@
                           const pointDate = new Date(point.createdAt);
                           const pointDateText = Number.isNaN(pointDate.getTime())
                             ? point.createdAt
-                            : pointDate.toLocaleString('zh-TW');
+                            : pointDate.toLocaleString('zh-TW', {
+                              year: 'numeric',
+                              month: '2-digit',
+                              day: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              second: '2-digit',
+                              hourCycle: 'h23'
+                            });
                           return (
                             <div key={point.id} className="p-2 border rounded-xl bg-white flex items-center justify-between gap-2">
                               <span className="text-[11px]">{pointDateText}</span>
