@@ -25,6 +25,53 @@ test('separates data clearing from resetting default settings', async ({ page })
   ), await resetButton.elementHandle())).toBe(true);
 });
 
+test('resets only automatic restore point settings and preserves existing data', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'false');
+    localStorage.setItem('sun_baby_auto_restore_points_v1', JSON.stringify([{
+      id: 'keep-restore-point',
+      createdAt: '2026-12-10T00:00:00.000Z',
+      data: { babyInfo: { name: '保留時間點' } }
+    }]));
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '保留寶寶資料',
+      gender: 'girl',
+      targetDailyMilk: '600'
+    }));
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{
+      id: 'keep-feeding-log',
+      type: 'feeding',
+      date: '2026-12-11',
+      amount: '120'
+    }]));
+    localStorage.setItem('sun_baby_theme_mode_v1', 'dark');
+  });
+  await page.goto('/');
+  await page.getByTitle('開啟資料管理').click();
+  await page.getByRole('button', { name: '重設自動還原點設定' }).click();
+
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation).toContainText('恢復為預設開啟');
+  await expect(confirmation).toContainText('保留目前時間點');
+  await confirmation.getByRole('button', { name: '確定' }).click();
+  await expect(page.getByText('已將自動還原點恢復為預設開啟。')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('true');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1')).map(point => point.id)
+  ))).toEqual(['keep-restore-point']);
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('保留寶寶資料');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_logs_v1')).map(log => log.id)
+  ))).toEqual(['keep-feeding-log']);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_theme_mode_v1')
+  ))).toBe('dark');
+});
+
 test('confirms clearing all data and restoring default settings', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_header_clock_settings_v1', JSON.stringify({

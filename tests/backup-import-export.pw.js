@@ -64,6 +64,7 @@ const confirmBackupExport = async (page) => {
 
 test('exports a downloadable backup containing the app data', async ({ page }) => {
   await page.addInitScript((calculatorHistory) => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'false');
     localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify(calculatorHistory));
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['五合一']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['南瓜泥']));
@@ -132,6 +133,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       date: '2026-12-10'
     })],
     careRemindersEnabled: false,
+    autoRestoreOnStartup: false,
     careReminderFormDraft: {
       title: '備份中的提醒草稿',
       dateTime: '2026-12-20T09:30',
@@ -148,6 +150,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       content: '尚未完成的筆記內容'
     }
   });
+  expect(backup).not.toHaveProperty('autoRestorePoints');
   expect(backup).not.toHaveProperty('calculatorHistory');
   expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
 });
@@ -526,6 +529,7 @@ test('creates up to three startup restore points and honors its startup setting'
     appId: 'sun-baby-helper',
     version: '1.3',
     exportTimestamp: '2026-12-10T00:00:00.000Z',
+    autoRestoreOnStartup: false,
     babyInfo: { name: '關閉時匯入', gender: 'girl' },
     growthHistory: [],
     logs: []
@@ -536,8 +540,64 @@ test('creates up to three startup restore points and honors its startup setting'
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('關閉時匯入');
   await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_auto_restore_points_v1')
-  ))).toBe(null);
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]')
+  ))).toEqual([]);
+});
+
+test('exports and restores the automatic restore point setting without transferring points', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '還原點設定備份',
+      gender: 'boy'
+    }));
+  });
+  await openBackupModal(page);
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+  ))).toBe(1);
+
+  await page.getByRole('button', { name: '下載備份檔案' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    confirmBackupExport(page)
+  ]);
+  const backup = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
+  expect(backup.autoRestoreOnStartup).toBe(true);
+  expect(backup).not.toHaveProperty('autoRestorePoints');
+
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-12-10T00:00:00.000Z',
+    autoRestoreOnStartup: false,
+    babyInfo: { name: '關閉設定已還原', gender: 'girl' },
+    growthHistory: [],
+    logs: []
+  }));
+  await confirmBackupImport(page);
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('false');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]')
+  ))).toEqual([]);
+
+  await page.getByTitle('開啟備份與還原').click();
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-12-10T00:00:00.000Z',
+    autoRestoreOnStartup: true,
+    babyInfo: { name: '開啟設定已還原', gender: 'boy' },
+    growthHistory: [],
+    logs: []
+  }));
+  await confirmBackupImport(page);
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('true');
 });
 
 test('saves before importing and restores a selected automatic restore point', async ({ page }) => {

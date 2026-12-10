@@ -2806,7 +2806,8 @@
         doctorQuestions: doctorNotes,
         pdfExportOptions,
         growthChartOptions,
-        themeMode
+        themeMode,
+        autoRestoreOnStartup: isAutoRestoreOnStartupEnabled
       });
 
       const saveAutoRestorePoint = (preserveRestorePointId = null) => {
@@ -2938,6 +2939,7 @@
           && (!Array.isArray(backupData.careCalendarEvents)
             || !backupData.careCalendarEvents.every(isValidCareCalendarEvent))) return false;
         if (hasOwn('careRemindersEnabled') && typeof backupData.careRemindersEnabled !== 'boolean') return false;
+        if (hasOwn('autoRestoreOnStartup') && typeof backupData.autoRestoreOnStartup !== 'boolean') return false;
         if (hasOwn('careReminderFormDraft')
           && backupData.careReminderFormDraft !== null
           && !isValidCareReminderFormDraft(backupData.careReminderFormDraft)) return false;
@@ -3023,6 +3025,9 @@
         const restoredHeaderClockSettings = hasOwn('headerClockSettings')
           ? normalizeHeaderClockSettings(backupData.headerClockSettings)
           : { ...DEFAULT_HEADER_CLOCK_SETTINGS };
+        const restoredAutoRestoreOnStartup = typeof backupData.autoRestoreOnStartup === 'boolean'
+          ? backupData.autoRestoreOnStartup
+          : true;
         const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
           ? normalizePdfExportOptions(backupData.pdfExportOptions)
           : { ...DEFAULT_PDF_EXPORT_OPTIONS };
@@ -3059,6 +3064,8 @@
         addEntry('sun_baby_night_mode_v1', String(restoredNightMode));
         addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
         addEntry(HEADER_CLOCK_SETTINGS_STORAGE_KEY, restoredHeaderClockSettings);
+        addEntry(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, String(restoredAutoRestoreOnStartup));
+        if (!restoredAutoRestoreOnStartup) addEntry(AUTO_RESTORE_POINTS_STORAGE_KEY, []);
         addEntry('sun_baby_vaccination_logs_v1', Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []);
         addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
         addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(
@@ -3275,6 +3282,13 @@
             : {})
         };
         setGrowthChartOptions(restoredGrowthChartOptions);
+        const restoredAutoRestoreOnStartup = typeof backupData.autoRestoreOnStartup === 'boolean'
+          ? backupData.autoRestoreOnStartup
+          : true;
+        setIsAutoRestoreOnStartupEnabled(restoredAutoRestoreOnStartup);
+        if (!restoredAutoRestoreOnStartup) {
+          setAutoRestorePointsState({ points: [], loadError: false });
+        }
 
         if (backupData.babyInfo) {
           const cleanedProfile = { ...backupData.babyInfo };
@@ -4666,6 +4680,22 @@
             } catch (error) {
               console.error('Failed to reset growth chart settings:', error);
               showToast('⚠️ 無法儲存生長曲線與月齡模式預設設定，請稍後再試。');
+            }
+          }
+        );
+      };
+
+      const handleResetAutoRestoreSettings = () => {
+        requestDataManagementConfirmation(
+          '⚠️ 此操作會將自動還原點恢復為預設開啟，並保留目前時間點。確定要繼續嗎？',
+          () => {
+            try {
+              localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, 'true');
+              setIsAutoRestoreOnStartupEnabled(true);
+              showToast('🕒 已將自動還原點恢復為預設開啟。');
+            } catch (error) {
+              console.error('Failed to reset automatic restore point setting:', error);
+              showToast('⚠️ 無法重設自動還原點設定，請稍後再試。');
             }
           }
         );
@@ -9850,6 +9880,13 @@
                     >
                       <Icon name="settings" className="w-4 h-4" />
                       重設生長曲線/月齡模式顯示設定
+                    </button>
+                    <button
+                      onClick={handleResetAutoRestoreSettings}
+                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Icon name="clock" className="w-4 h-4" />
+                      重設自動還原點設定
                     </button>
                   </div>
 
