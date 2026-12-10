@@ -7829,6 +7829,27 @@
               </div>
             )}
 
+            <section className={`p-4 rounded-2xl border ${cardBg}`}>
+              <h3 className="font-bold text-sm">聯絡我</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                有巴掌小太陽使用相關問題或想交流，歡迎透過 LINE 或臉書聯絡我。
+              </p>
+              <p className="text-xs text-slate-500 mt-4">LINE</p>
+              <img
+                src="./images/line-contact-qr.jpg"
+                alt="LINE 聯絡 QR Code"
+                className="mx-auto mt-3 rounded-xl border bg-white p-2"
+                style={{ width: '10rem', height: '10rem' }}
+              />
+              <p className="text-xs text-slate-500 mt-4">Facebook</p>
+              <img
+                src="./images/facebook-profile-qr.svg"
+                alt="Facebook 個人檔案 QR Code"
+                className="mx-auto mt-3 rounded-xl border bg-white p-2"
+                style={{ width: '10rem', height: '10rem' }}
+              />
+            </section>
+
           </main>
 
           {/* Printable PDF Report Element (Hidden on screen, target for html2pdf) */}
