@@ -28,7 +28,7 @@ describe('appearance mode selection', () => {
   });
 
   test('preserves the appearance choice in backups and restores older night-mode backups', () => {
-    expect(appSource).toMatch(/themeMode\s*\n\s*\}\);/);
+    expect(appSource).toMatch(/const createBackupPayload = \(\) => \(\{[\s\S]*?\n\s*themeMode,/);
     expect(appSource).toMatch(/hasOwn\('themeMode'\) && !\['light', 'dark', 'system'\]\.includes\(backupData\.themeMode\)/);
     expect(appSource).toMatch(/addEntry\('sun_baby_theme_mode_v1', restoredThemeMode\)/);
     expect(appSource).toMatch(/setThemeMode\(backupData\.themeMode\)/);
