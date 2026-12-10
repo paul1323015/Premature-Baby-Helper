@@ -1168,6 +1168,32 @@
       const defaultNoteCategories = ['回診提問', '成長大事記', '其他備忘'];
       const defaultNoteCategory = defaultNoteCategories[0];
       const noteCategoryStorageKey = 'sun_baby_note_category_v1';
+      const AUTO_RESTORE_POINTS_STORAGE_KEY = 'sun_baby_auto_restore_points_v1';
+      const AUTO_RESTORE_ON_STARTUP_STORAGE_KEY = 'sun_baby_auto_restore_on_startup_v1';
+      const MAX_AUTO_RESTORE_POINTS = 3;
+      const readAutoRestorePoints = () => {
+        try {
+          const saved = localStorage.getItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
+          if (!saved) return [];
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed) || parsed.some(point => (
+            !point
+            || typeof point !== 'object'
+            || typeof point.id !== 'string'
+            || typeof point.createdAt !== 'string'
+            || !point.data
+            || typeof point.data !== 'object'
+            || Array.isArray(point.data)
+          ))) {
+            throw new Error('Stored automatic restore points have an invalid format.');
+          }
+          return parsed.sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
+            .slice(0, MAX_AUTO_RESTORE_POINTS);
+        } catch (error) {
+          console.error('Failed to read automatic restore points:', error);
+          return null;
+        }
+      };
       const defaultDoctorNoteCategory = '門診提問';
       const doctorNoteCategoryStorageKey = 'sun_baby_doctor_note_category_v1';
       const normalizeDoctorNoteCategorySelection = category => (
@@ -1259,6 +1285,20 @@
         browserName: '未知瀏覽器'
       });
       const [showBackupModal, setShowBackupModal] = React.useState(false);
+      const [autoRestorePointsState, setAutoRestorePointsState] = React.useState(() => {
+        const points = readAutoRestorePoints();
+        return { points: points || [], loadError: points === null };
+      });
+      const restorePoints = autoRestorePointsState.points;
+      const [isAutoRestoreOnStartupEnabled, setIsAutoRestoreOnStartupEnabled] = React.useState(() => {
+        try {
+          return localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY) !== 'false';
+        } catch (error) {
+          console.error('Failed to read automatic restore point setting:', error);
+          return true;
+        }
+      });
+      const [showAutoRestorePointSettings, setShowAutoRestorePointSettings] = React.useState(false);
       const [showDataMgmtModal, setShowDataMgmtModal] = React.useState(false);
       const [showStorageManagerModal, setShowStorageManagerModal] = React.useState(false);
       const [storageUsage, setStorageUsage] = React.useState({ bytes: 0, percent: 0 });
@@ -2769,6 +2809,86 @@
         themeMode
       });
 
+      const saveAutoRestorePoint = (preserveRestorePointId = null) => {
+        try {
+          const currentPoints = readAutoRestorePoints();
+          if (!currentPoints) {
+            setAutoRestorePointsState(current => ({ ...current, loadError: true }));
+            return false;
+          }
+          const key = AUTO_RESTORE_POINTS_STORAGE_KEY;
+          const currentValue = localStorage.getItem(key) || '';
+          const baseBytes = calculateStorageUsage().bytes - key.length - currentValue.length;
+          const createdAt = new Date().toISOString();
+          const newPoint = {
+            id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+            createdAt,
+            data: { ...createBackupPayload(), exportTimestamp: createdAt }
+          };
+          const candidatePoints = [newPoint, ...currentPoints];
+
+          while (candidatePoints.length > 0) {
+            if (candidatePoints.length <= MAX_AUTO_RESTORE_POINTS) {
+              const serializedPoints = JSON.stringify(candidatePoints);
+              if (baseBytes + key.length + serializedPoints.length <= STORAGE_WARNING_BYTES) {
+                localStorage.setItem(key, serializedPoints);
+                setAutoRestorePointsState({ points: candidatePoints, loadError: false });
+                return true;
+              }
+            }
+
+            let oldestRemovableIndex = -1;
+            for (let index = candidatePoints.length - 1; index >= 0; index -= 1) {
+              if (candidatePoints[index].id !== newPoint.id
+                && candidatePoints[index].id !== preserveRestorePointId) {
+                oldestRemovableIndex = index;
+                break;
+              }
+            }
+            if (oldestRemovableIndex === -1) return false;
+            candidatePoints.splice(oldestRemovableIndex, 1);
+          }
+          return false;
+        } catch (error) {
+          console.error('Failed to create automatic restore point:', error);
+          return false;
+        }
+      };
+
+      const handleAutoRestoreOnStartupChange = enabled => {
+        let previousSettingValue = null;
+        try {
+          previousSettingValue = localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
+          localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, String(enabled));
+          if (!enabled) {
+            try {
+              localStorage.removeItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
+            } catch (error) {
+              if (previousSettingValue === null) {
+                localStorage.removeItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
+              } else {
+                localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, previousSettingValue);
+              }
+              throw error;
+            }
+            setAutoRestorePointsState({ points: [], loadError: false });
+          }
+          setIsAutoRestoreOnStartupEnabled(enabled);
+          showToast(enabled
+            ? '✅ 已開啟自動還原點。'
+            : 'ℹ️ 已關閉並刪除全部自動還原點。');
+        } catch (error) {
+          console.error('Failed to save automatic restore point setting:', error);
+          showToast('❌ 無法完成自動還原點設定，請確認設定與還原點狀態。');
+        }
+      };
+
+      React.useEffect(() => {
+        if (isAutoRestoreOnStartupEnabled && !saveAutoRestorePoint()) {
+          showToast('⚠️ 本次未能建立啟動還原點；現有資料未變更。');
+        }
+      }, []);
+
       const isBackupRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
       const isBackupRecordArray = value => Array.isArray(value) && value.every(isBackupRecord);
 
@@ -3101,7 +3221,7 @@
         showToast('📋 備份文字已複製至剪貼簿！');
       };
 
-      const handleImportBackupObj = (backupData) => {
+      const handleImportBackupObj = (backupData, options = {}) => {
         if (!isSupportedBackup(backupData)) {
           showToast('❌ 這不是巴掌小太陽的有效備份，或備份內容不完整。請確認備份檔案後再試一次。');
           return;
@@ -3116,6 +3236,13 @@
 
         const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，請確認是否繼續？`;
         requestUnsavedChangeConfirmation(() => {
+        if (isAutoRestoreOnStartupEnabled
+          && !saveAutoRestorePoint(options.preserveRestorePointId || null)) {
+          setPastedJson('');
+          setShowStorageManagerModal(true);
+          showToast('⚠️ 無法安全建立還原點，匯入已取消，目前資料未變更。');
+          return;
+        }
         if (!ensureStorageCapacityForBackupImport(storageEntries)
           || !persistBackupStorageEntries(storageEntries)) {
           setPastedJson('');
@@ -4262,6 +4389,11 @@
         requestDataManagementConfirmation(
           "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？",
           () => {
+            if (isAutoRestoreOnStartupEnabled && !saveAutoRestorePoint()) {
+              setShowStorageManagerModal(true);
+              showToast('⚠️ 無法安全建立還原點，清除已取消，目前資料未變更。');
+              return;
+            }
             clearAppStorageData();
             let calculatorHistoryCleared = true;
             try {
@@ -9408,7 +9540,7 @@
                   </p>
                 )}
                 <p className="text-[10px] leading-relaxed text-slate-500">
-                  匯入備份前會檢查本機儲存空間。系統不會自動備份目前資料，建議先下載備份。
+                  匯入備份前會檢查本機儲存空間。自動還原點僅保存在此裝置；重要資料仍建議下載完整備份。
                 </p>
                 <div className="grid gap-2">
                   <button
@@ -9500,6 +9632,74 @@
                         <input type="file" accept=".json" onChange={handleFileUpload} className="hidden" />
                       </label>
                     </div>
+                  </div>
+
+                  <div className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-slate-700">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="font-bold text-xs flex items-center gap-1.5">
+                        <Icon name="clock" className="w-4 h-4" />
+                        自動還原點
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setShowAutoRestorePointSettings(value => !value)}
+                        aria-label="自動還原點設定"
+                        aria-expanded={showAutoRestorePointSettings}
+                        className="p-1 rounded-lg text-slate-500 hover:bg-slate-200"
+                        title="自動還原點設定"
+                      >
+                        <Icon name="settings" className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="text-[11px] leading-relaxed">
+                      開啟時，App 啟動、匯入備份或清除全部資料前會建立還原點；本機最多保留 3 個，依儲存空間自動調整。
+                    </p>
+                    {showAutoRestorePointSettings && (
+                      <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isAutoRestoreOnStartupEnabled}
+                          onChange={event => handleAutoRestoreOnStartupChange(event.target.checked)}
+                          className="accent-blue-600"
+                        />
+                        <span className="font-bold">
+                          {isAutoRestoreOnStartupEnabled ? '開啟' : '關閉'}
+                        </span>
+                      </label>
+                    )}
+                    <p className="text-[10px] text-slate-500">
+                      已保留 {restorePoints.length} / {MAX_AUTO_RESTORE_POINTS} 個；保留空間供 App 日常儲存。
+                    </p>
+                    {autoRestorePointsState.loadError && (
+                      <p role="alert" className="text-[11px] leading-relaxed text-red-700">
+                        自動還原點資料無法讀取，為避免覆蓋已暫停建立與還原；請先下載完整備份。
+                      </p>
+                    )}
+                    {restorePoints.length === 0 && !autoRestorePointsState.loadError ? (
+                      <p className="text-[11px] text-slate-500">目前尚無自動還原點。</p>
+                    ) : restorePoints.length > 0 && (
+                      <div className="space-y-2" style={{ maxHeight: '12rem', overflowY: 'auto' }}>
+                        {restorePoints.map(point => {
+                          const pointDate = new Date(point.createdAt);
+                          const pointDateText = Number.isNaN(pointDate.getTime())
+                            ? point.createdAt
+                            : pointDate.toLocaleString('zh-TW');
+                          return (
+                            <div key={point.id} className="p-2 border rounded-xl bg-white flex items-center justify-between gap-2">
+                              <span className="text-[11px]">{pointDateText}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleImportBackupObj(point.data, { preserveRestorePointId: point.id })}
+                                className="shrink-0 rounded-lg bg-blue-500 px-2 py-1 text-[11px] font-bold text-white hover:bg-blue-600"
+                                aria-label={`還原至時間點 ${pointDateText}`}
+                              >
+                                還原
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
 

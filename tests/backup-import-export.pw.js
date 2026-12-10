@@ -483,3 +483,99 @@ test('rejects an invalid backup without replacing the saved profile', async ({ p
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('保留的資料');
 });
+
+test('creates up to three startup restore points and honors its startup setting', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '時間點測試',
+      gender: 'boy'
+    }));
+  });
+  await page.goto('/');
+
+  for (let count = 1; count <= 4; count += 1) {
+    await expect.poll(() => page.evaluate(() => (
+      JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+    ))).toBe(Math.min(count, 3));
+    if (count < 4) await page.reload();
+  }
+
+  await page.getByTitle('開啟備份與還原').click();
+  await expect(page.getByRole('heading', { name: '自動還原點' })).toBeVisible();
+  await page.getByRole('button', { name: '自動還原點設定' }).click();
+  const startupSetting = page.getByRole('checkbox', { name: '開啟' });
+  await expect(startupSetting).toBeChecked();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+  ))).toBe(3);
+  await startupSetting.uncheck();
+  await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_points_v1')
+  ))).toBe(null);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_points_v1')
+  ))).toBe(null);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('false');
+
+  await page.getByTitle('開啟備份與還原').click();
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-12-10T00:00:00.000Z',
+    babyInfo: { name: '關閉時匯入', gender: 'girl' },
+    growthHistory: [],
+    logs: []
+  }));
+  await confirmBackupImport(page);
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('關閉時匯入');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_points_v1')
+  ))).toBe(null);
+});
+
+test('saves before importing and restores a selected automatic restore point', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '匯入前資料',
+      gender: 'boy'
+    }));
+  });
+  await openBackupModal(page);
+  const originalPointCount = await page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+  ));
+  expect(originalPointCount).toBeGreaterThan(0);
+
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-12-10T00:00:00.000Z',
+    babyInfo: { name: '匯入後資料', gender: 'girl' },
+    growthHistory: [],
+    logs: []
+  }));
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+  ))).toBe(originalPointCount);
+  await confirmBackupImport(page);
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('匯入後資料');
+
+  await page.getByTitle('開啟備份與還原').click();
+  await page.getByRole('button', { name: /還原至時間點/ }).first().click();
+  await confirmBackupImport(page);
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
+  ))).toBe('匯入前資料');
+});
