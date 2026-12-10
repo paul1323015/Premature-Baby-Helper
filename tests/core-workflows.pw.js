@@ -1294,3 +1294,31 @@ test('formats Windows platform information without exposing the raw Client Hints
   await expect(systemInfo).not.toContainText('19.0.0');
   await expect(systemInfo).toContainText('瀏覽器：Google Chrome 158.0.8127.108');
 });
+
+test('shows contact QR codes below the privacy notice in the about modal', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '聯絡我' })).toHaveCount(0);
+  await page.getByRole('button', { name: '說明與特色' }).click();
+
+  const modal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
+  });
+  const contactHeading = modal.getByRole('heading', { name: '聯絡我' });
+  await expect(contactHeading).toBeVisible();
+  await expect(page.getByRole('heading', { name: '聯絡我' })).toHaveCount(1);
+  await expect(modal.getByRole('img', { name: 'LINE 聯絡 QR Code' })).toBeVisible();
+  await expect(modal.getByRole('img', { name: 'Facebook 個人檔案 QR Code' })).toBeVisible();
+
+  const contactFollowsPrivacy = await modal.evaluate(modalElement => {
+    const privacyHeading = Array.from(modalElement.querySelectorAll('div'))
+      .find(element => element.textContent.trim() === '🔒 隱私權與資料安全保護聲明');
+    const contact = Array.from(modalElement.querySelectorAll('h4'))
+      .find(element => element.textContent.trim() === '聯絡我');
+    return Boolean(
+      privacyHeading
+      && contact
+      && (privacyHeading.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  });
+  expect(contactFollowsPrivacy).toBe(true);
+});

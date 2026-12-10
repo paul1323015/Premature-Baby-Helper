@@ -7961,27 +7961,6 @@
               </div>
             )}
 
-            <section className={`p-4 rounded-2xl border ${cardBg}`}>
-              <h3 className="font-bold text-sm">聯絡我</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                有巴掌小太陽使用相關問題或想交流，歡迎透過 LINE 或臉書聯絡我。
-              </p>
-              <p className="text-xs text-slate-500 mt-4">LINE</p>
-              <img
-                src="./images/line-contact-qr.jpg"
-                alt="LINE 聯絡 QR Code"
-                className="mx-auto mt-3 rounded-xl border bg-white p-2"
-                style={{ width: '10rem', height: '10rem' }}
-              />
-              <p className="text-xs text-slate-500 mt-4">Facebook</p>
-              <img
-                src="./images/facebook-profile-qr.svg"
-                alt="Facebook 個人檔案 QR Code"
-                className="mx-auto mt-3 rounded-xl border bg-white p-2"
-                style={{ width: '10rem', height: '10rem' }}
-              />
-            </section>
-
           </main>
 
           {/* Printable PDF Report Element (Hidden on screen, target for html2pdf) */}
@@ -10481,6 +10460,27 @@
                       『巴掌小太陽』純粹為公益與照護輔助而生，沒有會員登入或廣告追蹤。請妥善保管您的裝置，並定期備份重要紀錄。希望這份小工具能成為您與寶寶安心育兒路上的陪伴。尊重隱私，也請安心使用。
                     </p>
                   </div>
+
+                  <section className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2">
+                    <h4 className="font-bold text-blue-900 text-sm">聯絡我</h4>
+                    <p className="text-slate-600 leading-relaxed">
+                      有巴掌小太陽使用相關問題或想交流，歡迎透過 LINE 或臉書聯絡我。
+                    </p>
+                    <p className="text-slate-600 mt-3">LINE</p>
+                    <img
+                      src="./images/line-contact-qr.jpg"
+                      alt="LINE 聯絡 QR Code"
+                      className="mx-auto mt-2 rounded-xl border bg-white p-2"
+                      style={{ width: '10rem', height: '10rem' }}
+                    />
+                    <p className="text-slate-600 mt-3">Facebook</p>
+                    <img
+                      src="./images/facebook-profile-qr.svg"
+                      alt="Facebook 個人檔案 QR Code"
+                      className="mx-auto mt-2 rounded-xl border bg-white p-2"
+                      style={{ width: '10rem', height: '10rem' }}
+                    />
+                  </section>
 
                   {/* 開發日期 */}
                 </div>
