@@ -287,7 +287,7 @@
         <div class="callout warning">PDF 可能包含寶寶與家庭的敏感資訊。分享前確認收件對象、傳送方式及密碼已安全告知。</div>
       </section>
 
-      <section class="section searchable" id="backup" data-search="備份 還原 匯出 匯入 JSON 完整資料 更換裝置">
+      <section class="section searchable" id="backup" data-search="備份 還原 匯出 匯入 完整資料 更換裝置 自動還原點 開啟 關閉">
         <h2><span>💾</span>備份與還原</h2>
         <p class="section-intro">完整備份用於保存及搬移多類紀錄與設定；這和只轉移基本資料的 QR Code 功能不同。</p>
         <div class="steps">
@@ -296,6 +296,13 @@
           <div class="step"><strong>更換裝置前：</strong>先匯出目前資料；新裝置使用相同應用程式後，再匯入備份。還原前也建議先備份新裝置目前已有的資料。</div>
         </div>
         <div class="callout warning">還原會依畫面確認流程載入備份內容，可能影響目前裝置的資料。務必選擇正確檔案並先保存現有資料。</div>
+        <h3>自動還原點</h3>
+        <div class="steps">
+          <div class="step"><strong>開啟或關閉：</strong>在「自動還原點」區塊按齒輪，使用勾選框切換。顯示「開啟」時，程式啟動、匯入備份或清除全部資料前會嘗試建立還原點。</div>
+          <div class="step"><strong>保留與還原：</strong>本機最多保留 3 個時間點，數量會依可用儲存空間調整。按時間點旁的「還原」，並確認後即可載入該時間點的資料。</div>
+          <div class="step"><strong>關閉時：</strong>會刪除全部既有自動還原點；之後匯入備份或清除全部資料仍會照常進行，但不會自動建立還原點。</div>
+        </div>
+        <div class="callout">自動還原點只保存在目前裝置，不包含在下載的完整備份檔中。若開啟時無法在匯入或清除前安全建立還原點，該操作會取消以保護目前資料；重要資料仍建議另行下載完整備份。</div>
       </section>
 
       <section class="section searchable" id="transfer" data-search="QR Code 轉移 跨裝置 加密 轉移碼 相機 掃描 圖片 匯入 基本資料">
