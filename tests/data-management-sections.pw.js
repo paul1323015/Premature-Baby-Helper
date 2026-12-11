@@ -361,6 +361,7 @@ test('shows the welcome window on first use and allows profile setup to be defer
   await expect(welcome).toContainText('不會上傳至伺服器或自動同步');
   await expect(welcome).toContainText('建議定期使用本網頁的「備份與還原」功能匯出備份，並另存於安全的位置');
   await expect(welcome).toContainText('若清除瀏覽器網站資料');
+  await expect(welcome).toContainText('重要提醒：本工具僅供紀錄與整理參考，不提供診斷或醫療建議，也不能取代醫療專業評估。若對生長曲線、發展里程碑或其他參考資訊有疑問，或擔心寶寶的健康與發展，請與寶寶的醫療團隊討論。');
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_welcome_state_v1')
   ))).toBe('pending');
