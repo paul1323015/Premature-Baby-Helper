@@ -1,7 +1,7 @@
 {
   "algorithm": "sha256",
   "files": {
-    "index.html": "d08c893b178aa87777cefc93684df5cecf85dd9c8885d1f60edea100e0001c4b",
+    "index.html": "2895967eac4bd31911ee2d43fbc96d70923506d02a5cce34b5af8eaec1703bf0",
     "css/tailwind.css": "b9369ffcced1205025dd4ed16f483d77a08fa9d93087918e79d5bafd35a32df6",
     "js/app.jsx": "ec324f341f13794d47669ee8ec327ab08c974b7384f92f8061ee30310790e188",
     "js/app.bundle.js": "c53022a5d34e573cb4205792dabc145030553e011a3a0528029be0194b36317f",
