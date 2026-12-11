@@ -680,7 +680,7 @@
                   <span className="block text-amber-700 font-bold">⚠️ 尚未設定預產期，無法以矯正月齡判讀 WHO 百分位曲線。</span>
                 )}
                 {!useChronoAxis && babyInfo.dueDate && hasNegativeAgePoints && (
-                  <span className="block text-amber-700 font-bold">⚠️ WHO 參考曲線從矯正 0 個月開始；預產期前僅顯示測量點，不提供 WHO 百分位判讀。</span>
+                  <span className="block text-amber-700 font-bold">⚠️ WHO 參考曲線以足月出生嬰兒為參考；早產兒圖表以預產期作為矯正月齡 0 個月。預產期前的測量點僅供趨勢查看，不提供 WHO 百分位判讀；請由醫療團隊使用適合早產兒的生長曲線評估。</span>
                 )}
               </div>
             </div>
@@ -5332,7 +5332,7 @@
               ...(pdfExportOptions.growthChart ? [{
                 stack: [
                       { text: '生長曲線', style: 'sectionTitle' },
-                      { text: `X 軸為矯正月齡（預產期為 0 個月），Y 軸單位見各圖標題；橘色為寶寶測量點；${showPercentiles && babyInfo.dueDate ? '曲線標示 3%、15%、50%、85%、97% 百分位' : showPercentiles ? '尚未設定預產期，百分位參考曲線未顯示' : '百分位參考曲線依目前圖表設定隱藏'}；${showZeroBaseline ? '橘色虛線為 0 個月基準線' : '0 個月基準線依目前圖表設定隱藏'}。${growthCharts.some(chart => chart.hasNegativeAgePoints) ? '預產期前的測量點僅供趨勢參考，不適用 WHO 百分位判讀。' : ''}資料沿用 WHO 官方參考曲線，僅供趨勢參考，請由醫療專業人員判讀。`, style: 'muted', margin: [0, 0, 0, 8] },
+                      { text: `X 軸為矯正月齡（預產期為 0 個月），Y 軸單位見各圖標題；橘色為寶寶測量點；${showPercentiles && babyInfo.dueDate ? '曲線標示 3%、15%、50%、85%、97% 百分位' : showPercentiles ? '尚未設定預產期，百分位參考曲線未顯示' : '百分位參考曲線依目前圖表設定隱藏'}；${showZeroBaseline ? '橘色虛線為 0 個月基準線' : '0 個月基準線依目前圖表設定隱藏'}。${growthCharts.some(chart => chart.hasNegativeAgePoints) ? 'WHO 參考曲線以足月出生嬰兒為參考；預產期前的測量點僅供趨勢查看，不提供 WHO 百分位判讀，請由醫療團隊使用適合早產兒的生長曲線評估。' : ''}資料沿用 WHO 官方參考曲線，僅供趨勢參考，請由醫療專業人員判讀。`, style: 'muted', margin: [0, 0, 0, 8] },
                       ...growthCharts.map(chart => ({
                         unbreakable: true,
                         stack: [
