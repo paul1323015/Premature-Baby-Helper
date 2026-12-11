@@ -511,11 +511,37 @@ test('creates up to three startup restore points and honors its startup setting'
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
   ))).toBe(3);
-  await startupSetting.uncheck();
+  const restorePointUsage = page.getByText(/自動還原點約占/);
+  await expect(restorePointUsage).toHaveText(/自動還原點約占 \d+\.\d+ KB/);
+  const backupModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '備份與還原' })
+  });
+  await backupModal.getByRole('button').first().click();
+  await page.getByTitle('儲存空間管理').click();
+  const storageModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '儲存空間管理' })
+  });
+  const storageUsageText = storageModal.getByText(/\d+\.\d+ KB \/ 5 MB/);
+  const usageBeforeDelete = Number((await storageUsageText.textContent()).match(/([\d.]+) KB/)[1]);
+  await storageModal.getByRole('button').first().click();
+
+  await page.getByTitle('開啟備份與還原').click();
+  const updatedStartupSetting = page.getByRole('checkbox', { name: '開啟' });
+  await updatedStartupSetting.uncheck();
   await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
+  await expect(page.getByText(/自動還原點約占 0\.00 KB/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_points_v1')
   ))).toBe(null);
+  await backupModal.getByRole('button').first().click();
+  await page.getByTitle('儲存空間管理').click();
+  const updatedStorageModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '儲存空間管理' })
+  });
+  const usageAfterDelete = Number((await updatedStorageModal.getByText(/\d+\.\d+ KB \/ 5 MB/).textContent()).match(/([\d.]+) KB/)[1]);
+  expect(usageAfterDelete).toBeLessThan(usageBeforeDelete);
+  await updatedStorageModal.getByRole('button').first().click();
+
   await page.reload();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_points_v1')

@@ -2392,6 +2392,17 @@
 
       const formatStorageUsage = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
 
+      const calculateAutoRestorePointsStorageBytes = () => {
+        if (autoRestorePointsState.loadError) return null;
+        try {
+          const value = localStorage.getItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
+          return value === null ? 0 : AUTO_RESTORE_POINTS_STORAGE_KEY.length + value.length;
+        } catch (error) {
+          console.error('Failed to estimate automatic restore point storage usage:', error);
+          return null;
+        }
+      };
+
       const refreshStorageUsage = () => {
         const usage = calculateStorageUsage();
         setStorageUsage(usage);
@@ -6564,6 +6575,8 @@
         )
         : null;
 
+      const autoRestorePointsStorageBytes = calculateAutoRestorePointsStorageBytes();
+
       return (
         <div className={`min-h-screen font-sans ${themeBg} transition-colors duration-200 relative`}>
           {toastMsg && (
@@ -9678,6 +9691,11 @@
                     )}
                     <p className="text-[10px] text-slate-500">
                       已保留 {restorePoints.length} / {MAX_AUTO_RESTORE_POINTS} 個；保留空間供 App 日常儲存。
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      自動還原點約占 {autoRestorePointsStorageBytes === null
+                        ? '無法估算'
+                        : formatStorageUsage(autoRestorePointsStorageBytes)}；此估算也計入儲存空間管理的本機總用量。
                     </p>
                     {autoRestorePointsState.loadError && (
                       <p role="alert" className="text-[11px] leading-relaxed text-red-700">
