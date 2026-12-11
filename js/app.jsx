@@ -10566,9 +10566,9 @@
                   </div>
 
                   <section className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2">
-                    <h4 className="font-bold text-blue-900 text-sm">聯絡我</h4>
+                    <h4 className="font-bold text-blue-900 text-sm">聯絡方式</h4>
                     <p className="text-slate-600 leading-relaxed">
-                      有巴掌小太陽使用相關問題或想交流，歡迎透過 LINE 聯絡我。
+                      使用巴掌小太陽應用程式時若有任何問題，歡迎透過 LINE 與我聯絡。
                     </p>
                     <img
                       src="./images/line-contact-qr.jpg"

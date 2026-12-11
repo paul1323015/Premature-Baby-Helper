@@ -1300,15 +1300,16 @@ test('formats Windows platform information without exposing the raw Client Hints
 
 test('shows the centered LINE contact QR code below the privacy notice in the about modal', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '聯絡我' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '聯絡方式' })).toHaveCount(0);
   await page.getByRole('button', { name: '說明與特色' }).click();
 
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
   });
-  const contactHeading = modal.getByRole('heading', { name: '聯絡我' });
+  const contactHeading = modal.getByRole('heading', { name: '聯絡方式' });
   await expect(contactHeading).toBeVisible();
-  await expect(page.getByRole('heading', { name: '聯絡我' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: '聯絡方式' })).toHaveCount(1);
+  await expect(modal).toContainText('使用巴掌小太陽應用程式時若有任何問題，歡迎透過 LINE 與我聯絡。');
   const lineQrCode = modal.getByRole('img', { name: 'LINE 聯絡 QR Code' });
   await expect(lineQrCode).toBeVisible();
   await expect(lineQrCode).toHaveClass(/mx-auto/);
@@ -1319,7 +1320,7 @@ test('shows the centered LINE contact QR code below the privacy notice in the ab
     const privacyHeading = Array.from(modalElement.querySelectorAll('div'))
       .find(element => element.textContent.trim() === '🔒 隱私權與資料安全保護聲明');
     const contact = Array.from(modalElement.querySelectorAll('h4'))
-      .find(element => element.textContent.trim() === '聯絡我');
+      .find(element => element.textContent.trim() === '聯絡方式');
     return Boolean(
       privacyHeading
       && contact
