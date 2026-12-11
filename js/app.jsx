@@ -10613,7 +10613,7 @@
                 <div id="welcome-modal-description" className="space-y-2 text-xs text-slate-600 leading-relaxed">
                   <p>紀錄只儲存在目前裝置的瀏覽器，不會上傳至伺服器或自動同步。</p>
                   <p>建議定期匯出備份並另存。若清除瀏覽器網站資料，本機紀錄與自動還原點會一併刪除；沒有另存備份時，將無法復原。</p>
-                  <p>你可以現在建立寶寶基本資料，也可以稍後再建立。</p>
+                  <p>您可以現在建立寶寶基本資料，也可以稍後再建立。</p>
                 </div>
                 <div className="flex flex-col gap-2 pt-2">
                   <button
