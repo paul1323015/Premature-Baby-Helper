@@ -359,7 +359,7 @@ test('shows the welcome window on first use and allows profile setup to be defer
   const welcome = page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' });
   await expect(welcome).toBeVisible();
   await expect(welcome).toContainText('不會上傳至伺服器或自動同步');
-  await expect(welcome).toContainText('建議定期匯出備份並另存');
+  await expect(welcome).toContainText('建議定期使用本網頁的「備份與還原」功能匯出備份，並另存於安全的位置');
   await expect(welcome).toContainText('若清除瀏覽器網站資料');
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_welcome_state_v1')
