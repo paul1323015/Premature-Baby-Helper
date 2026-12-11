@@ -51,13 +51,13 @@ test('resets only automatic restore point settings and preserves existing data',
   await page.getByRole('button', { name: '重設自動還原點設定' }).click();
 
   const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation).toContainText('恢復為預設開啟');
+  await expect(confirmation).toContainText('恢復為預設關閉');
   await expect(confirmation).toContainText('保留目前時間點');
   await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByText('已將自動還原點恢復為預設開啟。')).toBeVisible();
+  await expect(page.getByText('已將自動還原點恢復為預設關閉。')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
-  ))).toBe('true');
+  ))).toBe('false');
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1')).map(point => point.id)
   ))).toEqual(['keep-restore-point']);
@@ -247,6 +247,7 @@ test('clears calculator history when clearing all app data', async ({ page }) =>
 
 test('preserves automatic restore points when clearing all app data', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '清除前寶寶',
       gender: 'boy'
@@ -296,6 +297,7 @@ test('does not create an automatic restore point before clearing when disabled',
 
 test('blocks clearing all app data when a safety restore point cannot be saved', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '空間保留',
       gender: 'boy'
@@ -316,6 +318,7 @@ test('blocks clearing all app data when a safety restore point cannot be saved',
 
 test('does not overwrite unreadable automatic restore point data', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '損毀資料保留',
       gender: 'boy'

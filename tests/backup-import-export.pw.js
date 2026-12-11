@@ -487,8 +487,32 @@ test('rejects an invalid backup without replacing the saved profile', async ({ p
   ))).toBe('保留的資料');
 });
 
-test('creates up to three startup restore points and honors its startup setting', async ({ page }) => {
+test('keeps automatic restore points disabled by default for new installs', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '預設關閉測試',
+      gender: 'boy'
+    }));
+  });
+  await page.goto('/');
+
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe(null);
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]')
+  ))).toEqual([]);
+
+  await page.getByTitle('開啟備份與還原').click();
+  await page.getByRole('button', { name: '自動還原點設定' }).click();
+  await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
+});
+
+test('creates up to three startup restore points when explicitly enabled', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('sun_baby_auto_restore_on_startup_v1') === null) {
+      localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
+    }
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '時間點測試',
       gender: 'boy'
@@ -532,6 +556,9 @@ test('creates up to three startup restore points and honors its startup setting'
   });
   await settingConfirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('false');
   await expect(page.getByText(/自動還原點約佔用/)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_points_v1')
@@ -547,11 +574,11 @@ test('creates up to three startup restore points and honors its startup setting'
 
   await page.reload();
   await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_auto_restore_points_v1')
-  ))).toBe(null);
-  await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
   ))).toBe('false');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_points_v1')
+  ))).toBe(null);
 
   await page.getByTitle('開啟備份與還原').click();
   await page.locator('input[type="file"]').setInputFiles(backupFile({
@@ -639,6 +666,7 @@ test('requires confirmation before changing the automatic restore point setting'
 
 test('exports and restores the automatic restore point setting without transferring points', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '還原點設定備份',
       gender: 'boy'
@@ -693,8 +721,37 @@ test('exports and restores the automatic restore point setting without transferr
   ))).toBe('true');
 });
 
+test('defaults automatic restore points off when importing a backup without the setting', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '舊備份設定測試',
+      gender: 'boy'
+    }));
+  });
+  await openBackupModal(page);
+  await page.locator('input[type="file"]').setInputFiles(backupFile({
+    appId: 'sun-baby-helper',
+    version: '1.3',
+    exportTimestamp: '2026-12-10T00:00:00.000Z',
+    babyInfo: { name: '匯入舊版備份', gender: 'girl' },
+    growthHistory: [],
+    logs: []
+  }));
+  await confirmBackupImport(page);
+
+  await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('false');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]')
+  ))).toEqual([]);
+});
+
 test('saves before importing and restores a selected automatic restore point', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
     localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
       name: '匯入前資料',
       gender: 'boy'
@@ -710,6 +767,7 @@ test('saves before importing and restores a selected automatic restore point', a
     appId: 'sun-baby-helper',
     version: '1.3',
     exportTimestamp: '2026-12-10T00:00:00.000Z',
+    autoRestoreOnStartup: true,
     babyInfo: { name: '匯入後資料', gender: 'girl' },
     growthHistory: [],
     logs: []

@@ -1311,10 +1311,10 @@
       const restorePoints = autoRestorePointsState.points;
       const [isAutoRestoreOnStartupEnabled, setIsAutoRestoreOnStartupEnabled] = React.useState(() => {
         try {
-          return localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY) !== 'false';
+          return localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY) === 'true';
         } catch (error) {
           console.error('Failed to read automatic restore point setting:', error);
-          return true;
+          return false;
         }
       });
       const [showAutoRestorePointSettings, setShowAutoRestorePointSettings] = React.useState(false);
@@ -3079,7 +3079,7 @@
           : { ...DEFAULT_HEADER_CLOCK_SETTINGS };
         const restoredAutoRestoreOnStartup = typeof backupData.autoRestoreOnStartup === 'boolean'
           ? backupData.autoRestoreOnStartup
-          : true;
+          : false;
         const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
           ? normalizePdfExportOptions(backupData.pdfExportOptions)
           : { ...DEFAULT_PDF_EXPORT_OPTIONS };
@@ -3336,7 +3336,7 @@
         setGrowthChartOptions(restoredGrowthChartOptions);
         const restoredAutoRestoreOnStartup = typeof backupData.autoRestoreOnStartup === 'boolean'
           ? backupData.autoRestoreOnStartup
-          : true;
+          : false;
         setIsAutoRestoreOnStartupEnabled(restoredAutoRestoreOnStartup);
         if (!restoredAutoRestoreOnStartup) {
           setAutoRestorePointsState({ points: [], loadError: false });
@@ -4834,12 +4834,12 @@
 
       const handleResetAutoRestoreSettings = () => {
         requestDataManagementConfirmation(
-          '⚠️ 此操作會將自動還原點恢復為預設開啟，並保留目前時間點。確定要繼續嗎？',
+          '⚠️ 此操作會將自動還原點恢復為預設關閉，並保留目前時間點。確定要繼續嗎？',
           () => {
             try {
-              localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, 'true');
-              setIsAutoRestoreOnStartupEnabled(true);
-              showToast('🕒 已將自動還原點恢復為預設開啟。');
+              localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, 'false');
+              setIsAutoRestoreOnStartupEnabled(false);
+              showToast('🕒 已將自動還原點恢復為預設關閉。');
             } catch (error) {
               console.error('Failed to reset automatic restore point setting:', error);
               showToast('⚠️ 無法重設自動還原點設定，請稍後再試。');
