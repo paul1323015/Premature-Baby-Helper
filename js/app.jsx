@@ -2142,6 +2142,8 @@
         return [];
       });
       const NOTE_CATEGORY_MAX_LENGTH = 20;
+      const NOTE_CONTENT_MAX_LENGTH = 2000;
+      const NOTE_MAX_COUNT = 2000;
       const NOTEBOOK_FORM_DRAFT_STORAGE_KEY = 'sun_baby_notebook_form_draft_v1';
       const isValidNotebookFormDraft = draft => (
         draft !== null
@@ -2153,7 +2155,7 @@
         && typeof draft.title === 'string'
         && draft.title.length <= 30
         && typeof draft.content === 'string'
-        && draft.content.length <= 1000
+        && draft.content.length <= NOTE_CONTENT_MAX_LENGTH
       );
       const readNotebookFormDraft = () => {
         try {
@@ -3730,7 +3732,7 @@
         const selectionEnd = field === 'category' && !isCustomNoteCategory
           ? noteCategory.length
           : input?.selectionEnd ?? selectionStart;
-        const maxLength = field === 'title' ? 30 : field === 'content' ? 1000 : field === 'category' ? NOTE_CATEGORY_MAX_LENGTH : Infinity;
+        const maxLength = field === 'title' ? 30 : field === 'content' ? NOTE_CONTENT_MAX_LENGTH : field === 'category' ? NOTE_CATEGORY_MAX_LENGTH : Infinity;
         const voiceFieldLabel = field === 'title' ? '標題' : field === 'category' ? '分類' : '筆記內容';
         noteVoiceRecognitionRef.current = recognition;
         noteVoiceFieldRef.current = field;
@@ -3913,7 +3915,7 @@
                 ...n,
                 category,
                 title: noteTitle.slice(0, 30).trim(),
-                content: noteContent.slice(0, 1000).trim(),
+                content: noteContent.slice(0, NOTE_CONTENT_MAX_LENGTH).trim(),
               };
             }
             return n;
@@ -3923,8 +3925,8 @@
           showToast('✏️ 已成功更新筆記！');
         } else {
           if (!ensureStorageCapacityForNewData()) return;
-          if (notes.length >= 1000) {
-            showToast('⚠️ 筆記總數已達 1000 則上限，請先刪除舊筆記！');
+          if (notes.length >= NOTE_MAX_COUNT) {
+            showToast(`⚠️ 筆記總數已達 ${NOTE_MAX_COUNT} 則上限，請先刪除舊筆記！`);
             return;
           }
 
@@ -3935,7 +3937,7 @@
             id: Date.now(),
             category,
             title: noteTitle.slice(0, 30).trim(),
-            content: noteContent.slice(0, 1000).trim(),
+            content: noteContent.slice(0, NOTE_CONTENT_MAX_LENGTH).trim(),
             createdAt: dateStr
           };
 
@@ -9130,7 +9132,7 @@
                       <h3 className="font-bold text-base text-amber-800 flex items-center gap-2">
                         筆記本
                         <span className="text-[11px] font-normal px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">
-                          筆記 {notes.length} / 1000 則
+                          筆記 {notes.length} / {NOTE_MAX_COUNT} 則
                         </span>
                       </h3>
                     </div>
@@ -9246,16 +9248,16 @@
                         </div>
                       </div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
-                        <span>筆記內容 (純文字，最多 1000 字)</span>
-                        <span className={`text-[10px] ${noteContent.length >= 1000 ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
-                          {noteContent.length}/1000
+                        <span>筆記內容 (純文字，最多 {NOTE_CONTENT_MAX_LENGTH} 字)</span>
+                        <span className={`text-[10px] ${noteContent.length >= NOTE_CONTENT_MAX_LENGTH ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
+                          {noteContent.length}/{NOTE_CONTENT_MAX_LENGTH}
                         </span>
                       </label>
                       <div className="flex items-start gap-2">
                         <textarea
                           ref={noteContentInputRef}
                           rows={3}
-                          maxLength={1000}
+                          maxLength={NOTE_CONTENT_MAX_LENGTH}
                           placeholder="在此輸入筆記細節..."
                           value={noteContent}
                           onFocus={() => setNoteVoiceTarget('content')}

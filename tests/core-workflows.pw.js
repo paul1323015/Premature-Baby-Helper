@@ -703,6 +703,45 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
 });
 
+test('allows 2000 notebook entries and 2000 characters per note', async ({ page }) => {
+  await page.addInitScript((initialNotes) => {
+    localStorage.setItem('sun_baby_notes_v1', JSON.stringify(initialNotes));
+  }, Array.from({ length: 1999 }, (_, index) => ({
+    id: `notebook-limit-${index}`,
+    title: `現有筆記 ${index}`,
+    content: '',
+    category: '其他備忘',
+    createdAt: '2026-12-10'
+  })));
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await expect(notebookModal).toContainText('筆記 1999 / 2000 則');
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  await expect(contentInput).toHaveAttribute('maxlength', '2000');
+  await contentInput.fill('字'.repeat(2000));
+  await expect(notebookModal.getByText('2000/2000')).toBeVisible();
+  await notebookModal.getByPlaceholder('留白時會使用筆記內容第一行').fill('上限測試筆記');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const savedNotes = JSON.parse(localStorage.getItem('sun_baby_notes_v1') || '[]');
+    const newNote = savedNotes.find(note => note.title === '上限測試筆記');
+    return { count: savedNotes.length, contentLength: newNote?.content.length };
+  })).toEqual({ count: 2000, contentLength: 2000 });
+  await expect(notebookModal).toContainText('筆記 2000 / 2000 則');
+
+  await notebookModal.getByPlaceholder('留白時會使用筆記內容第一行').fill('超出上限測試');
+  await contentInput.fill('不應新增');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect(page.getByText('⚠️ 筆記總數已達 2000 則上限，請先刪除舊筆記！')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_notes_v1') || '[]').length
+  ))).toBe(2000);
+});
+
 test('autosaves unfinished notebook drafts across close and reload and clears them on request', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
