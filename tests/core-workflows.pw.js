@@ -1298,7 +1298,7 @@ test('formats Windows platform information without exposing the raw Client Hints
   await expect(systemInfo).toContainText('瀏覽器：Google Chrome 158.0.8127.108');
 });
 
-test('shows contact QR codes below the privacy notice in the about modal', async ({ page }) => {
+test('shows the centered LINE contact QR code below the privacy notice in the about modal', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '聯絡我' })).toHaveCount(0);
   await page.getByRole('button', { name: '說明與特色' }).click();
@@ -1309,8 +1309,11 @@ test('shows contact QR codes below the privacy notice in the about modal', async
   const contactHeading = modal.getByRole('heading', { name: '聯絡我' });
   await expect(contactHeading).toBeVisible();
   await expect(page.getByRole('heading', { name: '聯絡我' })).toHaveCount(1);
-  await expect(modal.getByRole('img', { name: 'LINE 聯絡 QR Code' })).toBeVisible();
-  await expect(modal.getByRole('img', { name: 'Facebook 個人檔案 QR Code' })).toBeVisible();
+  const lineQrCode = modal.getByRole('img', { name: 'LINE 聯絡 QR Code' });
+  await expect(lineQrCode).toBeVisible();
+  await expect(lineQrCode).toHaveClass(/mx-auto/);
+  await expect(modal.getByText('LINE', { exact: true })).toHaveCount(0);
+  await expect(modal.getByRole('img', { name: 'Facebook 個人檔案 QR Code' })).toHaveCount(0);
 
   const contactFollowsPrivacy = await modal.evaluate(modalElement => {
     const privacyHeading = Array.from(modalElement.querySelectorAll('div'))

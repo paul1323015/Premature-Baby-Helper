@@ -10568,19 +10568,11 @@
                   <section className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2">
                     <h4 className="font-bold text-blue-900 text-sm">聯絡我</h4>
                     <p className="text-slate-600 leading-relaxed">
-                      有巴掌小太陽使用相關問題或想交流，歡迎透過 LINE 或臉書聯絡我。
+                      有巴掌小太陽使用相關問題或想交流，歡迎透過 LINE 聯絡我。
                     </p>
-                    <p className="text-slate-600 mt-3">LINE</p>
                     <img
                       src="./images/line-contact-qr.jpg"
                       alt="LINE 聯絡 QR Code"
-                      className="mx-auto mt-2 rounded-xl border bg-white p-2"
-                      style={{ width: '10rem', height: '10rem' }}
-                    />
-                    <p className="text-slate-600 mt-3">Facebook</p>
-                    <img
-                      src="./images/facebook-profile-qr.svg"
-                      alt="Facebook 個人檔案 QR Code"
                       className="mx-auto mt-2 rounded-xl border bg-white p-2"
                       style={{ width: '10rem', height: '10rem' }}
                     />
