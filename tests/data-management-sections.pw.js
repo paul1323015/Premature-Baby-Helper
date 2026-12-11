@@ -349,3 +349,71 @@ test('does not overwrite unreadable automatic restore point data', async ({ page
     localStorage.getItem('sun_baby_auto_restore_points_v1')
   ))).toBe('{invalid');
 });
+
+test('shows the welcome window on first use and allows profile setup to be deferred', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.removeItem('sun_baby_welcome_state_v1');
+  });
+  await page.goto('/');
+
+  const welcome = page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' });
+  await expect(welcome).toBeVisible();
+  await expect(welcome).toContainText('不會上傳至伺服器或自動同步');
+  await expect(welcome).toContainText('建議定期匯出備份並另存');
+  await expect(welcome).toContainText('若清除瀏覽器網站資料');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_welcome_state_v1')
+  ))).toBe('pending');
+
+  await welcome.getByRole('button', { name: '稍後建立' }).click();
+  await expect(welcome).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_welcome_state_v1')
+  ))).toBe('completed');
+
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' })).toHaveCount(0);
+});
+
+test('opens the existing baby profile form from the welcome window', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.removeItem('sun_baby_welcome_state_v1');
+  });
+  await page.goto('/');
+
+  await page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' })
+    .getByRole('button', { name: '建立寶寶基本資料' })
+    .click();
+
+  await expect(page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '寶寶基本資料' })).toBeVisible();
+});
+
+test('shows the welcome window again after clearing all app data', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '重設前寶寶',
+      gender: 'girl'
+    }));
+  });
+  await page.goto('/');
+  await expect(page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' })).toHaveCount(0);
+  await page.getByTitle('開啟資料管理').click();
+  await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
+
+  const confirmation = page.getByRole('alertdialog');
+  await confirmation.getByRole('button', { name: '確定' }).click();
+
+  const welcome = page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' });
+  await expect(welcome).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_welcome_state_v1')
+  ))).toBe('pending');
+
+  await page.reload();
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: '稍後建立' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_welcome_state_v1')
+  ))).toBe('completed');
+});

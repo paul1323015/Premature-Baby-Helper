@@ -1168,6 +1168,24 @@
       const defaultNoteCategories = ['回診提問', '成長大事記', '其他備忘'];
       const defaultNoteCategory = defaultNoteCategories[0];
       const noteCategoryStorageKey = 'sun_baby_note_category_v1';
+      const WELCOME_STATE_STORAGE_KEY = 'sun_baby_welcome_state_v1';
+      const readInitialWelcomeVisibility = () => {
+        try {
+          const welcomeState = localStorage.getItem(WELCOME_STATE_STORAGE_KEY);
+          if (welcomeState === 'pending') return true;
+          if (welcomeState === 'completed') return false;
+          for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (key && (key.startsWith('sun_baby_') || key === 'prematureBabyHelperCalculatorHistory')) {
+              return false;
+            }
+          }
+          return true;
+        } catch (error) {
+          console.error('Failed to read welcome window state:', error);
+          return false;
+        }
+      };
       const AUTO_RESTORE_POINTS_STORAGE_KEY = 'sun_baby_auto_restore_points_v1';
       const AUTO_RESTORE_ON_STARTUP_STORAGE_KEY = 'sun_baby_auto_restore_on_startup_v1';
       const MAX_AUTO_RESTORE_POINTS = 3;
@@ -1277,6 +1295,7 @@
         notes: ''
       });
       const [hasUnsavedCalendarEventChanges, setHasUnsavedCalendarEventChanges] = React.useState(false);
+      const [showWelcomeModal, setShowWelcomeModal] = React.useState(readInitialWelcomeVisibility);
       const [showHelpModal, setShowHelpModal] = React.useState(false);
       const [systemInfo, setSystemInfo] = React.useState({
         deviceModel: '讀取中…',
@@ -2373,8 +2392,19 @@
         HEADER_CLOCK_SETTINGS_STORAGE_KEY,
         'sun_baby_pdf_export_options_v1',
         'sun_baby_growth_chart_options_v1',
+        WELCOME_STATE_STORAGE_KEY,
         ...LEGACY_BACKUP_STORAGE_KEYS
       ];
+      React.useEffect(() => {
+        if (!showWelcomeModal) return;
+        try {
+          if (localStorage.getItem(WELCOME_STATE_STORAGE_KEY) === null) {
+            localStorage.setItem(WELCOME_STATE_STORAGE_KEY, 'pending');
+          }
+        } catch (error) {
+          console.error('Failed to save pending welcome window state:', error);
+        }
+      }, [showWelcomeModal]);
       const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
       const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
 
@@ -4171,6 +4201,16 @@
         setShowEditProfileModal(true);
       };
 
+      const handleCompleteWelcome = () => {
+        try {
+          localStorage.setItem(WELCOME_STATE_STORAGE_KEY, 'completed');
+        } catch (error) {
+          console.error('Failed to save completed welcome window state:', error);
+          showToast('⚠️ 無法儲存歡迎視窗狀態，重新開啟後可能再次顯示。');
+        }
+        setShowWelcomeModal(false);
+      };
+
       const handleProfileTransferError = error => {
         console.error('寶寶資料轉移失敗：', error);
         setProfileTransferError(error && error.message
@@ -4420,6 +4460,12 @@
               return;
             }
             clearAppStorageData();
+            try {
+              localStorage.setItem(WELCOME_STATE_STORAGE_KEY, 'pending');
+            } catch (error) {
+              console.error('Failed to save welcome window state after clearing app data:', error);
+            }
+            setShowWelcomeModal(true);
             let calculatorHistoryCleared = true;
             try {
               localStorage.removeItem('prematureBabyHelperCalculatorHistory');
@@ -10546,6 +10592,46 @@
                     className="w-full sm:w-auto px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-md transition-colors"
                   >
                     了解，開始使用！
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showWelcomeModal && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="welcome-modal-title"
+                aria-describedby="welcome-modal-description"
+                className="w-full max-w-sm p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <h3 id="welcome-modal-title" className="font-bold text-sm text-amber-700">
+                  歡迎使用巴掌小太陽
+                </h3>
+                <div id="welcome-modal-description" className="space-y-2 text-xs text-slate-600 leading-relaxed">
+                  <p>紀錄只儲存在目前裝置的瀏覽器，不會上傳至伺服器或自動同步。</p>
+                  <p>建議定期匯出備份並另存。若清除瀏覽器網站資料，本機紀錄與自動還原點會一併刪除；沒有另存備份時，將無法復原。</p>
+                  <p>你可以現在建立寶寶基本資料，也可以稍後再建立。</p>
+                </div>
+                <div className="flex flex-col gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleCompleteWelcome();
+                      handleOpenEditModal();
+                    }}
+                    className="w-full py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+                  >
+                    建立寶寶基本資料
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCompleteWelcome}
+                    className="w-full py-2 text-xs border rounded-xl text-slate-500 font-bold"
+                  >
+                    稍後建立
                   </button>
                 </div>
               </div>

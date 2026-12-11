@@ -625,6 +625,9 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminders_enabled_v1'))).toBe('true');
 
   await page.reload();
+  await page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' })
+    .getByRole('button', { name: '稍後建立' })
+    .click();
   await expect(page.getByRole('button', { name: '關閉照護提醒' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '設定提醒' }).click();
   await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('');
