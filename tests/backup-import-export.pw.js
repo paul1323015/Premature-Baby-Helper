@@ -527,8 +527,11 @@ test('creates up to three startup restore points and honors its startup setting'
 
   await page.getByTitle('開啟備份與還原').click();
   const updatedStartupSetting = page.getByRole('checkbox', { name: '開啟' });
-  page.once('dialog', dialog => dialog.accept());
-  await updatedStartupSetting.uncheck();
+  await updatedStartupSetting.click();
+  const settingConfirmation = page.getByRole('alertdialog').filter({
+    has: page.getByRole('heading', { name: '自動還原點' })
+  });
+  await settingConfirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
   await expect(page.getByText(/自動還原點約佔用 0\.00 KB/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
@@ -585,21 +588,20 @@ test('requires confirmation before changing the automatic restore point setting'
   await page.getByRole('button', { name: '自動還原點設定' }).click();
 
   const disabledSetting = page.getByRole('checkbox', { name: '關閉' });
-  await page.once('dialog', async dialog => {
-    expect(dialog.message()).toContain('確定要開啟');
-    await dialog.dismiss();
-  });
   await disabledSetting.click();
+  const settingConfirmation = page.getByRole('alertdialog').filter({
+    has: page.getByRole('heading', { name: '自動還原點' })
+  });
+  await expect(settingConfirmation).toContainText('確定要開啟自動還原點功能嗎？');
+  await settingConfirmation.getByRole('button', { name: '取消' }).click();
   await expect(disabledSetting).not.toBeChecked();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
   ))).toBe('false');
 
-  await page.once('dialog', async dialog => {
-    expect(dialog.message()).toContain('確定要開啟');
-    await dialog.accept();
-  });
-  await disabledSetting.check();
+  await disabledSetting.click();
+  await expect(settingConfirmation).toBeVisible();
+  await settingConfirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByRole('checkbox', { name: '開啟' })).toBeChecked();
   await page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '備份與還原' })
@@ -613,11 +615,9 @@ test('requires confirmation before changing the automatic restore point setting'
   await page.getByRole('button', { name: '自動還原點設定' }).click();
 
   const enabledSetting = page.getByRole('checkbox', { name: '開啟' });
-  await page.once('dialog', async dialog => {
-    expect(dialog.message()).toContain('清除所有自動還原點');
-    await dialog.dismiss();
-  });
   await enabledSetting.click();
+  await expect(settingConfirmation).toContainText('關閉自動還原點將清除所有自動還原點。確定要繼續嗎？');
+  await settingConfirmation.getByRole('button', { name: '取消' }).click();
   await expect(enabledSetting).toBeChecked();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
@@ -626,11 +626,9 @@ test('requires confirmation before changing the automatic restore point setting'
     JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
   ))).toBeGreaterThan(0);
 
-  await page.once('dialog', async dialog => {
-    expect(dialog.message()).toContain('清除所有自動還原點');
-    await dialog.accept();
-  });
-  await enabledSetting.uncheck();
+  await enabledSetting.click();
+  await expect(settingConfirmation).toBeVisible();
+  await settingConfirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_on_startup_v1')

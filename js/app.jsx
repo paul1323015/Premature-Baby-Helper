@@ -2898,36 +2898,39 @@
       };
 
       const handleAutoRestoreOnStartupChange = enabled => {
-        const shouldContinue = window.confirm(enabled
-          ? '確定要開啟自動還原點功能嗎？'
-          : '關閉自動還原點將清除所有自動還原點。確定要繼續嗎？');
-        if (!shouldContinue) return;
-
-        let previousSettingValue = null;
-        try {
-          previousSettingValue = localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
-          localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, String(enabled));
-          if (!enabled) {
-            try {
-              localStorage.removeItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
-            } catch (error) {
-              if (previousSettingValue === null) {
-                localStorage.removeItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
-              } else {
-                localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, previousSettingValue);
+        requestUnsavedChangeConfirmation(() => {
+          let previousSettingValue = null;
+          try {
+            previousSettingValue = localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
+            localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, String(enabled));
+            if (!enabled) {
+              try {
+                localStorage.removeItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
+              } catch (error) {
+                if (previousSettingValue === null) {
+                  localStorage.removeItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
+                } else {
+                  localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, previousSettingValue);
+                }
+                throw error;
               }
-              throw error;
+              setAutoRestorePointsState({ points: [], loadError: false });
             }
-            setAutoRestorePointsState({ points: [], loadError: false });
+            setIsAutoRestoreOnStartupEnabled(enabled);
+            showToast(enabled
+              ? '✅ 已開啟自動還原點。'
+              : 'ℹ️ 已關閉並刪除全部自動還原點。');
+          } catch (error) {
+            console.error('Failed to save automatic restore point setting:', error);
+            showToast('❌ 無法完成自動還原點設定，請確認設定與還原點狀態。');
           }
-          setIsAutoRestoreOnStartupEnabled(enabled);
-          showToast(enabled
-            ? '✅ 已開啟自動還原點。'
-            : 'ℹ️ 已關閉並刪除全部自動還原點。');
-        } catch (error) {
-          console.error('Failed to save automatic restore point setting:', error);
-          showToast('❌ 無法完成自動還原點設定，請確認設定與還原點狀態。');
-        }
+        }, enabled
+          ? '確定要開啟自動還原點功能嗎？'
+          : '關閉自動還原點將清除所有自動還原點。確定要繼續嗎？', {
+          title: '自動還原點',
+          cancelLabel: '取消',
+          confirmLabel: '確定'
+        });
       };
 
       React.useEffect(() => {
