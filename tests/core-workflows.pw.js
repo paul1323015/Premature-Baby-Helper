@@ -703,6 +703,57 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
 });
 
+test('recommends notebook categories on demand without applying automatically', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify([
+      '回診提問',
+      '成長大事記',
+      '其他備忘',
+      '餵奶紀錄'
+    ]));
+  });
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const categorySelect = notebookModal.locator('form select').first();
+  const initialCategory = await categorySelect.inputValue();
+  const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  await expect(notebookModal.getByText('建議分類：回診提問')).toHaveCount(0);
+
+  await titleInput.fill('想詢問醫師回診追蹤檢查');
+  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await expect(notebookModal.getByText('建議分類：回診提問')).toBeVisible();
+  await expect(categorySelect).toHaveValue(initialCategory);
+  await notebookModal.getByRole('button', { name: '套用推薦分類：回診提問' }).click();
+  await expect(categorySelect).toHaveValue('回診提問');
+
+  await titleInput.fill('餵奶情況');
+  await contentInput.fill('餵奶量與喝奶情況');
+  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await expect(notebookModal.getByText('建議分類：餵奶紀錄')).toBeVisible();
+  await expect(categorySelect).toHaveValue('回診提問');
+  await notebookModal.getByRole('button', { name: '套用推薦分類：餵奶紀錄' }).click();
+  await expect(categorySelect).toHaveValue('餵奶紀錄');
+
+  await titleInput.fill('回診體重');
+  await contentInput.fill('');
+  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await expect(page.getByText('ℹ️ 內容可能符合多個分類，請自行選擇。')).toBeVisible();
+  await expect(categorySelect).toHaveValue('餵奶紀錄');
+  await expect(notebookModal.getByText('建議分類：回診提問')).toHaveCount(0);
+
+  await titleInput.fill('一般文字');
+  await contentInput.fill('沒有明確分類依據');
+  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await expect(page.getByText('ℹ️ 目前無法明確判斷分類，請自行選擇。')).toBeVisible();
+  await expect(categorySelect).toHaveValue('餵奶紀錄');
+  await expect(notebookModal.getByText('建議分類：餵奶紀錄')).toHaveCount(0);
+});
+
 test('allows 2000 notebook entries and 2000 characters per note', async ({ page }) => {
   await page.addInitScript((initialNotes) => {
     localStorage.setItem('sun_baby_notes_v1', JSON.stringify(initialNotes));

@@ -2205,6 +2205,7 @@
       const [isCustomNoteCategory, setIsCustomNoteCategory] = React.useState(() => (
         initialNotebookFormDraft?.isCustomNoteCategory || false
       ));
+      const [suggestedNoteCategory, setSuggestedNoteCategory] = React.useState(null);
       const [showNoteCategoryManager, setShowNoteCategoryManager] = React.useState(false);
       const [newNoteCategory, setNewNoteCategory] = React.useState('');
       const [editingNoteCategory, setEditingNoteCategory] = React.useState(null);
@@ -3773,11 +3774,16 @@
           }
 
           const updatedValue = `${value.slice(0, start)}${insertedText}${value.slice(end)}`;
-          if (field === 'title') setNoteTitle(updatedValue);
-          else if (field === 'content') setNoteContent(updatedValue);
-          else if (field === 'search') setNoteSearchQuery(updatedValue);
+          if (field === 'title') {
+            setSuggestedNoteCategory(null);
+            setNoteTitle(updatedValue);
+          } else if (field === 'content') {
+            setSuggestedNoteCategory(null);
+            setNoteContent(updatedValue);
+          } else if (field === 'search') setNoteSearchQuery(updatedValue);
           else if (field === 'newCategory') setNewNoteCategory(updatedValue);
           else {
+            setSuggestedNoteCategory(null);
             setIsCustomNoteCategory(true);
             setNoteCategory(updatedValue);
           }
@@ -3948,6 +3954,76 @@
         if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
       };
 
+      const handleSuggestNotebookNoteCategory = () => {
+        const source = `${noteTitle} ${noteContent}`.toLowerCase().replace(/[\s，。！？、；：,.!?;:（）()「」『』【】]/g, '');
+        if (!source) {
+          setSuggestedNoteCategory(null);
+          showToast('⚠️ 請先輸入標題或筆記內容，再推薦分類。');
+          return;
+        }
+
+        const scores = new Map();
+        const defaultCategoryRules = [
+          {
+            category: '回診提問',
+            keywords: ['回診', '門診', '醫師', '醫生', '看診', '追蹤', '詢問', '檢查', '治療', '用藥', '問題']
+          },
+          {
+            category: '成長大事記',
+            keywords: ['成長', '身高', '體重', '頭圍', '第一次', '學會', '翻身', '抬頭', '坐起', '爬行', '走路', '長牙', '里程碑', '發展']
+          },
+          {
+            category: '其他備忘',
+            keywords: ['提醒', '待辦', '備忘', '日常觀察', '隨筆', '心情', '心得']
+          }
+        ];
+
+        defaultCategoryRules.forEach(({ category, keywords }) => {
+          if (!availableNoteCategories.includes(category)) return;
+          const matches = keywords.filter(keyword => source.includes(keyword));
+          if (matches.length) {
+            scores.set(category, 100 + (matches.length * 10) + Math.max(...matches.map(keyword => keyword.length)));
+          }
+        });
+
+        availableNoteCategories
+          .filter(category => category !== '未分類' && !defaultNoteCategories.includes(category))
+          .forEach(category => {
+            const normalizedCategory = category.toLowerCase().replace(/\s/g, '');
+            const categoryCore = normalizedCategory.replace(/(分類|紀錄|記錄|備忘|事項|筆記)$/, '');
+            const matchedTerm = [normalizedCategory, categoryCore]
+              .filter(term => term.length >= 2 && source.includes(term))
+              .sort((a, b) => b.length - a.length)[0];
+            if (matchedTerm) scores.set(category, 100 + (matchedTerm.length * 10));
+          });
+
+        const rankedCategories = [...scores.entries()].sort((a, b) => b[1] - a[1]);
+        if (!rankedCategories.length) {
+          setSuggestedNoteCategory(null);
+          showToast('ℹ️ 目前無法明確判斷分類，請自行選擇。');
+          return;
+        }
+        if (rankedCategories.length > 1 && rankedCategories[0][1] === rankedCategories[1][1]) {
+          setSuggestedNoteCategory(null);
+          showToast('ℹ️ 內容可能符合多個分類，請自行選擇。');
+          return;
+        }
+
+        setSuggestedNoteCategory(rankedCategories[0][0]);
+        showToast(`💡 建議分類為「${rankedCategories[0][0]}」，請確認後自行套用。`);
+      };
+
+      const handleApplySuggestedNoteCategory = () => {
+        if (!suggestedNoteCategory || !availableNoteCategories.includes(suggestedNoteCategory)) {
+          setSuggestedNoteCategory(null);
+          return;
+        }
+        setNoteCategory(suggestedNoteCategory);
+        setIsCustomNoteCategory(false);
+        setIsNotebookFormDraftDirty(true);
+        setSuggestedNoteCategory(null);
+      };
+
       const getNoteDisplayTitle = note => (
         note.title?.trim()
         || note.content?.split(/\r?\n/).map(line => line.trim()).find(Boolean)?.slice(0, 30)
@@ -3971,6 +4047,7 @@
 
       const handleApplyNotebookNoteTemplate = template => {
         const applyTemplate = () => {
+          setSuggestedNoteCategory(null);
           setNoteTitle(template.title);
           setNoteContent(template.content);
           setIsNotebookFormDraftDirty(true);
@@ -3994,6 +4071,7 @@
       const clearNotebookFormDraft = () => {
         setIsNotebookFormDraftDirty(false);
         setIsCustomNoteCategory(false);
+        setSuggestedNoteCategory(null);
         setNoteTitle('');
         setNoteContent('');
         try {
@@ -4012,6 +4090,7 @@
       };
 
       const restoreNotebookFormDraft = () => {
+        setSuggestedNoteCategory(null);
         const draft = readNotebookFormDraft();
         if (!draft) {
           setIsNotebookFormDraftDirty(false);
@@ -4029,6 +4108,7 @@
 
       const handleStartEditNote = (note) => {
         stopNoteVoiceInput(true);
+        setSuggestedNoteCategory(null);
         setIsNotebookFormDraftDirty(false);
         setEditingNoteId(note.id);
         setNoteCategory(note.category || note.tag || '未分類');
@@ -9172,6 +9252,7 @@
                           onFocus={() => setNoteVoiceTarget('category')}
                           onChange={(e) => {
                             const value = e.target.value;
+                            setSuggestedNoteCategory(null);
                             setIsCustomNoteCategory(value === '');
                             setNoteCategory(value);
                           }}
@@ -9184,6 +9265,26 @@
                           <option value="未分類">未分類</option>
                           <option value="">＋ 自訂分類</option>
                         </select>
+                        <button
+                          type="button"
+                          onClick={handleSuggestNotebookNoteCategory}
+                          className="mt-2 px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                        >
+                          推薦分類
+                        </button>
+                        {suggestedNoteCategory && (
+                          <div role="status" aria-live="polite" className="mt-2 flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-600">建議分類：{suggestedNoteCategory}</span>
+                            <button
+                              type="button"
+                              onClick={handleApplySuggestedNoteCategory}
+                              aria-label={`套用推薦分類：${suggestedNoteCategory}`}
+                              className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                            >
+                              套用
+                            </button>
+                          </div>
+                        )}
                         {isCustomNoteCategory && (
                           <div className="flex items-center gap-2 mt-2">
                             <div className="flex-1 min-w-0">
@@ -9198,6 +9299,7 @@
                                 value={noteCategory}
                                 onFocus={() => setNoteVoiceTarget('category')}
                                 onChange={(e) => {
+                                  setSuggestedNoteCategory(null);
                                   setNoteCategory(e.target.value);
                                 }}
                                 placeholder="請輸入分類名稱"
@@ -9222,6 +9324,7 @@
                           value={noteTitle}
                           onFocus={() => setNoteVoiceTarget('title')}
                           onChange={(e) => {
+                            setSuggestedNoteCategory(null);
                             setNoteTitle(e.target.value);
                             setIsNotebookFormDraftDirty(true);
                           }}
@@ -9262,6 +9365,7 @@
                           value={noteContent}
                           onFocus={() => setNoteVoiceTarget('content')}
                           onChange={(e) => {
+                            setSuggestedNoteCategory(null);
                             setNoteContent(e.target.value);
                             setIsNotebookFormDraftDirty(true);
                           }}
