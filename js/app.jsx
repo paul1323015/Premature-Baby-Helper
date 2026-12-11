@@ -9273,13 +9273,14 @@
                           推薦分類
                         </button>
                         {suggestedNoteCategory && (
-                          <div role="status" aria-live="polite" className="mt-2 flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-slate-600">建議分類：{suggestedNoteCategory}</span>
+                          <div role="status" aria-live="polite" className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-600" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>建議分類：{suggestedNoteCategory}</span>
                             <button
                               type="button"
                               onClick={handleApplySuggestedNoteCategory}
                               aria-label={`套用推薦分類：${suggestedNoteCategory}`}
                               className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                             >
                               套用
                             </button>

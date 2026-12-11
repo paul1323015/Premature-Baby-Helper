@@ -726,9 +726,16 @@ test('recommends notebook categories on demand without applying automatically', 
 
   await titleInput.fill('想詢問醫師回診追蹤檢查');
   await notebookModal.getByRole('button', { name: '推薦分類' }).click();
-  await expect(notebookModal.getByText('建議分類：回診提問')).toBeVisible();
+  const suggestion = notebookModal.locator('[role="status"]').filter({ hasText: '建議分類：回診提問' });
+  const suggestionText = suggestion.getByText('建議分類：回診提問');
+  const applySuggestionButton = suggestion.getByRole('button', { name: '套用推薦分類：回診提問' });
+  await expect(suggestionText).toBeVisible();
+  await expect(suggestion).toHaveCSS('flex-wrap', 'wrap');
+  await expect(suggestionText).toHaveCSS('white-space', 'nowrap');
+  await expect(applySuggestionButton).toHaveCSS('white-space', 'nowrap');
+  await expect(applySuggestionButton).toHaveCSS('flex-shrink', '0');
   await expect(categorySelect).toHaveValue(initialCategory);
-  await notebookModal.getByRole('button', { name: '套用推薦分類：回診提問' }).click();
+  await applySuggestionButton.click();
   await expect(categorySelect).toHaveValue('回診提問');
 
   await titleInput.fill('餵奶情況');
