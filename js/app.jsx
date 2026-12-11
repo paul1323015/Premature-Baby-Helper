@@ -2898,6 +2898,11 @@
       };
 
       const handleAutoRestoreOnStartupChange = enabled => {
+        const shouldContinue = window.confirm(enabled
+          ? '確定要開啟自動還原點功能嗎？'
+          : '關閉自動還原點將清除所有自動還原點。確定要繼續嗎？');
+        if (!shouldContinue) return;
+
         let previousSettingValue = null;
         try {
           previousSettingValue = localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);

@@ -527,6 +527,7 @@ test('creates up to three startup restore points and honors its startup setting'
 
   await page.getByTitle('開啟備份與還原').click();
   const updatedStartupSetting = page.getByRole('checkbox', { name: '開啟' });
+  page.once('dialog', dialog => dialog.accept());
   await updatedStartupSetting.uncheck();
   await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
   await expect(page.getByText(/自動還原點約佔用 0\.00 KB/)).toBeVisible();
@@ -568,6 +569,75 @@ test('creates up to three startup restore points and honors its startup setting'
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]')
   ))).toEqual([]);
+});
+
+test('requires confirmation before changing the automatic restore point setting', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
+      name: '設定確認測試',
+      gender: 'boy'
+    }));
+    if (localStorage.getItem('sun_baby_auto_restore_on_startup_v1') === null) {
+      localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'false');
+    }
+  });
+  await openBackupModal(page);
+  await page.getByRole('button', { name: '自動還原點設定' }).click();
+
+  const disabledSetting = page.getByRole('checkbox', { name: '關閉' });
+  await page.once('dialog', async dialog => {
+    expect(dialog.message()).toContain('確定要開啟');
+    await dialog.dismiss();
+  });
+  await disabledSetting.click();
+  await expect(disabledSetting).not.toBeChecked();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('false');
+
+  await page.once('dialog', async dialog => {
+    expect(dialog.message()).toContain('確定要開啟');
+    await dialog.accept();
+  });
+  await disabledSetting.check();
+  await expect(page.getByRole('checkbox', { name: '開啟' })).toBeChecked();
+  await page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '備份與還原' })
+  }).getByRole('button').first().click();
+
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+  ))).toBeGreaterThan(0);
+  await page.getByTitle('開啟備份與還原').click();
+  await page.getByRole('button', { name: '自動還原點設定' }).click();
+
+  const enabledSetting = page.getByRole('checkbox', { name: '開啟' });
+  await page.once('dialog', async dialog => {
+    expect(dialog.message()).toContain('清除所有自動還原點');
+    await dialog.dismiss();
+  });
+  await enabledSetting.click();
+  await expect(enabledSetting).toBeChecked();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('true');
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
+  ))).toBeGreaterThan(0);
+
+  await page.once('dialog', async dialog => {
+    expect(dialog.message()).toContain('清除所有自動還原點');
+    await dialog.accept();
+  });
+  await enabledSetting.uncheck();
+  await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
+  ))).toBe('false');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_auto_restore_points_v1')
+  ))).toBe(null);
 });
 
 test('exports and restores the automatic restore point setting without transferring points', async ({ page }) => {
