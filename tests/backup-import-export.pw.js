@@ -616,7 +616,7 @@ test('requires confirmation before changing the automatic restore point setting'
 
   const enabledSetting = page.getByRole('checkbox', { name: '開啟' });
   await enabledSetting.click();
-  await expect(settingConfirmation).toContainText('關閉自動還原點將清除所有自動還原點。確定要繼續嗎？');
+  await expect(settingConfirmation).toContainText('關閉自動還原點功能將清除所有自動還原點。確定要繼續嗎？');
   await settingConfirmation.getByRole('button', { name: '取消' }).click();
   await expect(enabledSetting).toBeChecked();
   await expect.poll(() => page.evaluate(() => (
