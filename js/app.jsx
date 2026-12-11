@@ -1227,7 +1227,7 @@
           : defaultNoteCategory
       );
       const HEADER_CLOCK_SETTINGS_STORAGE_KEY = 'sun_baby_header_clock_settings_v1';
-      const DEFAULT_HEADER_CLOCK_SETTINGS = { visible: true, timeFormat: '24h', showSeconds: false };
+      const DEFAULT_HEADER_CLOCK_SETTINGS = { visible: false, timeFormat: '24h', showSeconds: false };
       const normalizeHeaderClockSettings = settings => ({
         visible: typeof settings?.visible === 'boolean'
           ? settings.visible
@@ -4785,7 +4785,7 @@
 
       const handleResetHeaderClockSettings = () => {
         requestDataManagementConfirmation(
-          '⚠️ 此操作會將首頁日期與時間恢復為顯示及 24 小時制。確定要繼續嗎？',
+          '⚠️ 此操作會將首頁日期與時間重設為不顯示，時間格式恢復為 24 小時制。確定要繼續嗎？',
           () => {
             try {
               localStorage.setItem(HEADER_CLOCK_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_HEADER_CLOCK_SETTINGS));

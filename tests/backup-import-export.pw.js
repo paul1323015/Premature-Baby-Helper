@@ -124,7 +124,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
     careCalendarNameSuggestions: ['回診追蹤'],
-    headerClockSettings: { visible: true, timeFormat: '24h', showSeconds: false },
+    headerClockSettings: { visible: false, timeFormat: '24h', showSeconds: false },
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
     careCalendarEvents: [expect.objectContaining({
@@ -425,7 +425,7 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: true, timeFormat: '24h', showSeconds: false });
+  ))).toEqual({ visible: false, timeFormat: '24h', showSeconds: false });
 
   await expect.poll(() => page.evaluate(() => ({
     vaccinationLogs: JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1') || '[]'),

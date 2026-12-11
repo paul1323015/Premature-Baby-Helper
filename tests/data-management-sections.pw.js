@@ -113,17 +113,7 @@ test('confirms clearing all data and restoring default settings', async ({ page 
     localStorage.getItem('sun_baby_header_clock_settings_v1')
   ))).toBe(null);
   const headerClock = page.locator('header time[aria-label="本機日期與時間"]');
-  await expect(headerClock).toBeVisible();
-  await expect(headerClock).toHaveAttribute('data-time-format', '24h');
-  await expect(headerClock.locator('span').nth(1)).toHaveText(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
-  const expectedLocalDate = await page.evaluate(() => {
-    const now = new Date();
-    return `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${new Intl.DateTimeFormat('zh-TW', {
-      weekday: 'long'
-    }).format(now)}`;
-  });
-  await expect(headerClock.locator('span').nth(0)).toHaveText(expectedLocalDate);
-  await expect(headerClock.locator('span').nth(1)).toHaveText(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+  await expect(headerClock).toHaveCount(0);
 });
 
 test('clears only care calendar events from data management', async ({ page }) => {
@@ -180,8 +170,10 @@ test('clears only care calendar events from data management', async ({ page }) =
 test('configures header date and time display and restores its defaults independently', async ({ page }) => {
   await page.goto('/');
   const headerClock = page.locator('header time[aria-label="本機日期與時間"]');
-  await expect(headerClock).toBeVisible();
-  await expect(headerClock).toHaveAttribute('data-time-format', '24h');
+  await expect(headerClock).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_header_clock_settings_v1')
+  ))).toBe(null);
 
   await page.getByTitle('開啟資料管理').click();
   const modal = page.locator('.fixed.inset-0').filter({
@@ -190,7 +182,10 @@ test('configures header date and time display and restores its defaults independ
   const showClock = modal.getByRole('checkbox', { name: '顯示首頁日期與時間' });
   const showSeconds = modal.getByRole('checkbox', { name: '顯示秒數' });
   const timeFormat = modal.getByLabel('時間格式');
-  await expect(showClock).toBeChecked();
+  await expect(showClock).not.toBeChecked();
+  await showClock.check();
+  await expect(headerClock).toBeVisible();
+  await expect(headerClock).toHaveAttribute('data-time-format', '24h');
   await expect(showSeconds).not.toBeChecked();
   await expect(headerClock.locator('span').nth(1)).toHaveText(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
   await timeFormat.selectOption('12h');
@@ -216,12 +211,11 @@ test('configures header date and time display and restores its defaults independ
   const confirmation = page.getByRole('alertdialog');
   await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
   await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(headerClock).toBeVisible();
-  await expect(headerClock).toHaveAttribute('data-time-format', '24h');
-  await expect(headerClock.locator('span').nth(1)).toHaveText(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+  await expect(headerClock).toHaveCount(0);
+  await expect(showClock).not.toBeChecked();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: true, timeFormat: '24h', showSeconds: false });
+  ))).toEqual({ visible: false, timeFormat: '24h', showSeconds: false });
 });
 
 test('clears calculator history when clearing all app data', async ({ page }) => {
