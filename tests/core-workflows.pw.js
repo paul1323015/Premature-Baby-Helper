@@ -725,7 +725,7 @@ test('recommends notebook categories on demand without applying automatically', 
   await expect(notebookModal.getByText('建議分類：回診提問')).toHaveCount(0);
 
   await titleInput.fill('想詢問醫師回診追蹤檢查');
-  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
   const suggestion = notebookModal.locator('[role="status"]').filter({ hasText: '建議分類：回診提問' });
   const suggestionText = suggestion.getByText('建議分類：回診提問');
   const applySuggestionButton = suggestion.getByRole('button', { name: '套用推薦分類：回診提問' });
@@ -740,8 +740,8 @@ test('recommends notebook categories on demand without applying automatically', 
   await cancelSuggestionButton.click();
   await expect(suggestion).toHaveCount(0);
   await expect(categorySelect).toHaveValue(initialCategory);
-  await expect(notebookModal.getByRole('button', { name: '推薦分類' })).toBeVisible();
-  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await expect(notebookModal.getByRole('button', { name: '智慧推薦' })).toBeVisible();
+  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
   await expect(suggestionText).toBeVisible();
   await expect(categorySelect).toHaveValue(initialCategory);
   await applySuggestionButton.click();
@@ -749,7 +749,7 @@ test('recommends notebook categories on demand without applying automatically', 
 
   await titleInput.fill('餵奶情況');
   await contentInput.fill('餵奶量與喝奶情況');
-  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
   await expect(notebookModal.getByText('建議分類：餵奶紀錄')).toBeVisible();
   await expect(categorySelect).toHaveValue('回診提問');
   await notebookModal.getByRole('button', { name: '套用推薦分類：餵奶紀錄' }).click();
@@ -757,14 +757,14 @@ test('recommends notebook categories on demand without applying automatically', 
 
   await titleInput.fill('回診體重');
   await contentInput.fill('');
-  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
   await expect(page.getByText('ℹ️ 內容可能符合多個分類，請自行選擇。')).toBeVisible();
   await expect(categorySelect).toHaveValue('餵奶紀錄');
   await expect(notebookModal.getByText('建議分類：回診提問')).toHaveCount(0);
 
   await titleInput.fill('一般文字');
   await contentInput.fill('沒有明確分類依據');
-  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
   await expect(page.getByText('ℹ️ 目前無法明確判斷分類，請自行選擇。')).toBeVisible();
   await expect(categorySelect).toHaveValue('餵奶紀錄');
   await expect(notebookModal.getByText('建議分類：餵奶紀錄')).toHaveCount(0);

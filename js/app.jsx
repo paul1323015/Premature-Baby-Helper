@@ -9273,7 +9273,7 @@
                           }}
                           className="mt-2 px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
                         >
-                          {suggestedNoteCategory ? '取消推薦' : '推薦分類'}
+                          {suggestedNoteCategory ? '取消推薦' : '智慧推薦'}
                         </button>
                         {suggestedNoteCategory && (
                           <div role="status" aria-live="polite" className="mt-2 flex flex-wrap items-center justify-between gap-2">
