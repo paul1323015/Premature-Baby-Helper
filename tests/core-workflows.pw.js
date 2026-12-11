@@ -735,6 +735,15 @@ test('recommends notebook categories on demand without applying automatically', 
   await expect(applySuggestionButton).toHaveCSS('white-space', 'nowrap');
   await expect(applySuggestionButton).toHaveCSS('flex-shrink', '0');
   await expect(categorySelect).toHaveValue(initialCategory);
+  const cancelSuggestionButton = notebookModal.getByRole('button', { name: '取消推薦' });
+  await expect(cancelSuggestionButton).toBeVisible();
+  await cancelSuggestionButton.click();
+  await expect(suggestion).toHaveCount(0);
+  await expect(categorySelect).toHaveValue(initialCategory);
+  await expect(notebookModal.getByRole('button', { name: '推薦分類' })).toBeVisible();
+  await notebookModal.getByRole('button', { name: '推薦分類' }).click();
+  await expect(suggestionText).toBeVisible();
+  await expect(categorySelect).toHaveValue(initialCategory);
   await applySuggestionButton.click();
   await expect(categorySelect).toHaveValue('回診提問');
 
