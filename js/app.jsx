@@ -9746,11 +9746,6 @@
                     <p className="text-[10px] text-slate-500">
                       已保留 {restorePoints.length} / {MAX_AUTO_RESTORE_POINTS} 個；保留空間供 App 日常儲存。
                     </p>
-                    <p className="text-[10px] text-slate-500">
-                      自動還原點約佔用 {autoRestorePointsStorageBytes === null
-                        ? '無法估算'
-                        : formatStorageUsage(autoRestorePointsStorageBytes)}；此估算也計入儲存空間管理的本機總用量。
-                    </p>
                     {autoRestorePointsState.loadError && (
                       <p role="alert" className="text-[11px] leading-relaxed text-red-700">
                         自動還原點資料無法讀取，為避免覆蓋已暫停建立與還原；請先下載完整備份。
