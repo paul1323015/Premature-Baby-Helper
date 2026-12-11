@@ -511,8 +511,8 @@ test('creates up to three startup restore points and honors its startup setting'
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
   ))).toBe(3);
-  const restorePointUsage = page.getByText(/自動還原點約占/);
-  await expect(restorePointUsage).toHaveText(/自動還原點約占 \d+\.\d+ KB/);
+  const restorePointUsage = page.getByText(/自動還原點約佔用/);
+  await expect(restorePointUsage).toHaveText(/自動還原點約佔用 \d+\.\d+ KB/);
   const backupModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '備份與還原' })
   });
@@ -529,7 +529,7 @@ test('creates up to three startup restore points and honors its startup setting'
   const updatedStartupSetting = page.getByRole('checkbox', { name: '開啟' });
   await updatedStartupSetting.uncheck();
   await expect(page.getByRole('checkbox', { name: '關閉' })).toBeVisible();
-  await expect(page.getByText(/自動還原點約占 0\.00 KB/)).toBeVisible();
+  await expect(page.getByText(/自動還原點約佔用 0\.00 KB/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_auto_restore_points_v1')
   ))).toBe(null);
