@@ -271,6 +271,45 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
 });
 
+test('shows notebook categories without brackets in both PDF outputs', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_notes_v1', JSON.stringify([{
+      id: 'category-brackets-test',
+      title: '早產兒營養',
+      content: '筆記內容',
+      category: '其他備忘',
+      createdAt: '2026-12-09'
+    }]));
+    localStorage.setItem('sun_baby_pdf_export_options_v1', JSON.stringify({ notes: true }));
+  });
+  await page.goto('/');
+
+  const printableNotebookText = await page.locator('#pdf-report-content').evaluate(report => {
+    const notebookSection = Array.from(report.querySelectorAll('.pdf-section'))
+      .find(section => section.querySelector('h3')?.textContent.includes('筆記本'));
+    return notebookSection?.textContent || '';
+  });
+  expect(printableNotebookText).toContain('其他備忘');
+  expect(printableNotebookText).toContain('早產兒營養');
+  expect(printableNotebookText).not.toContain('【其他備忘】');
+
+  await page.evaluate(() => {
+    window.__notebookPdfSection = null;
+    window.pdfMake.createPdf = definition => {
+      window.__notebookPdfSection = JSON.stringify(definition.content.find(item => (
+        Array.isArray(item.stack) && item.stack[0]?.text === '筆記本'
+      )));
+      return { download: (_filename, callback) => callback() };
+    };
+  });
+  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await expect.poll(() => page.evaluate(() => window.__notebookPdfSection)).not.toBeNull();
+  const pdfNotebookSection = await page.evaluate(() => window.__notebookPdfSection);
+  expect(pdfNotebookSection).toContain('其他備忘');
+  expect(pdfNotebookSection).toContain('早產兒營養');
+  expect(pdfNotebookSection).not.toContain('【其他備忘】');
+});
+
 test('exports care calendar events by date range and allows excluding them', async ({ page }) => {
   const events = [
     {

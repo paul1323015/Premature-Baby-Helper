@@ -5490,7 +5490,7 @@
                                 stack: [
                                   {
                                     text: [
-                                      { text: `【${note.category}】${getNoteDisplayTitle(note)} `, bold: true },
+                                      { text: `${note.category} ${getNoteDisplayTitle(note)} `, bold: true },
                                       { text: `(${note.createdAt})`, style: 'muted' }
                                     ],
                                     style: 'noteTitle'
@@ -8176,7 +8176,7 @@
                 <div className="space-y-2 text-xs">
                   {notes.map(n => (
                     <div key={n.id} className="pdf-item p-2.5 bg-slate-50 border rounded-lg space-y-1">
-                      <div className="font-bold text-amber-800">【{n.category}】{n.title} <span className="text-[10px] font-normal text-slate-400">({n.createdAt})</span></div>
+                      <div className="font-bold text-amber-800">{n.category} {n.title} <span className="text-[10px] font-normal text-slate-400">({n.createdAt})</span></div>
                       {n.content && <p className="text-slate-600 whitespace-pre-wrap">{n.content}</p>}
                     </div>
                   ))}
