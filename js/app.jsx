@@ -2226,6 +2226,8 @@
       const noteVoiceRecognitionRef = React.useRef(null);
       const noteVoiceFieldRef = React.useRef(null);
       const noteVoiceTargetFieldRef = React.useRef('content');
+      const noteVoiceShouldStopRef = React.useRef(false);
+      const noteVoiceRestartTimeoutRef = React.useRef(null);
       const noteVoiceSelectionRef = React.useRef(null);
       const noteMicTestStreamRef = React.useRef(null);
       const noteMicTestRecorderRef = React.useRef(null);
@@ -3537,6 +3539,11 @@
       const stopNoteVoiceInput = (abort = false) => {
         const recognition = noteVoiceRecognitionRef.current;
         if (!recognition) return;
+        noteVoiceShouldStopRef.current = true;
+        if (noteVoiceRestartTimeoutRef.current) {
+          window.clearTimeout(noteVoiceRestartTimeoutRef.current);
+          noteVoiceRestartTimeoutRef.current = null;
+        }
         if (abort) {
           noteVoiceRecognitionRef.current = null;
           noteVoiceFieldRef.current = null;
@@ -3727,6 +3734,7 @@
           showToast('❌ 無法啟動語音輸入，請確認瀏覽器支援及麥克風權限。');
           return;
         }
+        noteVoiceShouldStopRef.current = false;
         const selectionStart = field === 'category' && !isCustomNoteCategory
           ? 0
           : input?.selectionStart ?? (field === 'category' ? noteCategory.length : field === 'newCategory' ? newNoteCategory.length : field === 'search' ? noteSearchQuery.length : input.value.length);
@@ -3799,10 +3807,15 @@
         recognition.onerror = (event) => {
           if (noteVoiceRecognitionRef.current !== recognition || event.error === 'aborted') return;
           if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            noteVoiceShouldStopRef.current = true;
             showToast('⚠️ 麥克風未獲允許，請在瀏覽器設定中允許麥克風後再試。');
           } else if (event.error === 'no-speech') {
             showToast('⚠️ 沒有辨識到語音，請再試一次。');
+          } else if (event.error === 'network' || event.error === 'audio-capture') {
+            noteVoiceShouldStopRef.current = true;
+            showToast('❌ 語音辨識暫時無法使用，請確認網路或麥克風後再試。');
           } else {
+            noteVoiceShouldStopRef.current = true;
             console.error('Notebook speech recognition failed:', event.error);
             showToast('❌ 語音辨識發生問題，請稍後再試或改用鍵盤輸入。');
           }
@@ -3814,6 +3827,23 @@
         };
         recognition.onend = () => {
           if (noteVoiceRecognitionRef.current !== recognition) return;
+          if (!noteVoiceShouldStopRef.current) {
+            if (noteVoiceRestartTimeoutRef.current) window.clearTimeout(noteVoiceRestartTimeoutRef.current);
+            noteVoiceRestartTimeoutRef.current = window.setTimeout(() => {
+              noteVoiceRestartTimeoutRef.current = null;
+              if (noteVoiceRecognitionRef.current !== recognition || noteVoiceShouldStopRef.current) return;
+              try {
+                recognition.start();
+              } catch (error) {
+                console.error('Unable to restart notebook speech recognition:', error);
+                noteVoiceRecognitionRef.current = null;
+                noteVoiceFieldRef.current = null;
+                setNoteVoiceField(null);
+                showToast('⚠️ 語音辨識已停止，請再次按「語音輸入」繼續。');
+              }
+            }, 150);
+            return;
+          }
           noteVoiceRecognitionRef.current = null;
           noteVoiceFieldRef.current = null;
           setNoteVoiceField(null);
@@ -3833,6 +3863,11 @@
       React.useEffect(() => () => {
         const recognition = noteVoiceRecognitionRef.current;
         noteVoiceRecognitionRef.current = null;
+        noteVoiceShouldStopRef.current = true;
+        if (noteVoiceRestartTimeoutRef.current) {
+          window.clearTimeout(noteVoiceRestartTimeoutRef.current);
+          noteVoiceRestartTimeoutRef.current = null;
+        }
         if (recognition) recognition.abort();
         noteMicTestRequestIdRef.current += 1;
         if (noteMicTestTimeoutRef.current) window.clearTimeout(noteMicTestTimeoutRef.current);
