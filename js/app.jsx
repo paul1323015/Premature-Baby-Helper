@@ -9382,31 +9382,6 @@
                     </div>
 
                     <div>
-                      <div className="mb-2 space-y-1">
-                        <button
-                          type="button"
-                          aria-expanded={showNotebookTemplates}
-                          aria-controls={showNotebookTemplates ? 'notebook-note-templates' : undefined}
-                          onClick={() => setShowNotebookTemplates(value => !value)}
-                          className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
-                        >
-                          {showNotebookTemplates ? '收起範本' : '快速套用範本'}
-                        </button>
-                        {showNotebookTemplates && (
-                          <div id="notebook-note-templates" className="flex flex-wrap gap-2" role="group" aria-label="快速筆記範本">
-                            {notebookNoteTemplates.map(template => (
-                              <button
-                                key={template.title}
-                                type="button"
-                                onClick={() => handleApplyNotebookNoteTemplate(template)}
-                                className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
-                              >
-                                {template.title}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                         <span>筆記內容 (純文字，最多 {NOTE_CONTENT_MAX_LENGTH} 字)</span>
                         <span className={`text-[10px] ${noteContent.length >= NOTE_CONTENT_MAX_LENGTH ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
@@ -9429,7 +9404,35 @@
                           style={{ '--tw-ring-color': '#000000' }}
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
-                        {noteVoiceControls}
+                        <div className="flex flex-col gap-2">
+                          {noteVoiceControls}
+                          <div className="space-y-1">
+                            <button
+                              type="button"
+                              aria-expanded={showNotebookTemplates}
+                              aria-controls={showNotebookTemplates ? 'notebook-note-templates' : undefined}
+                              onClick={() => setShowNotebookTemplates(value => !value)}
+                              className="shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 bg-white border-slate-300 text-slate-900 hover:bg-slate-50"
+                            >
+                              <Icon name="book" className="w-4 h-4" />
+                              {showNotebookTemplates ? '收起範本' : '快速套用範本'}
+                            </button>
+                            {showNotebookTemplates && (
+                              <div id="notebook-note-templates" className="flex flex-wrap gap-2" role="group" aria-label="快速筆記範本">
+                                {notebookNoteTemplates.map(template => (
+                                  <button
+                                    key={template.title}
+                                    type="button"
+                                    onClick={() => handleApplyNotebookNoteTemplate(template)}
+                                    className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                                  >
+                                    {template.title}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
                       {noteVoiceField !== null && (
                         <p role="status" aria-live="polite" className="mt-1 text-[10px] font-bold text-red-600">正在聆聽，辨識結果將輸入至{noteVoiceField === 'title' ? '標題' : noteVoiceField === 'category' ? '標籤分類' : noteVoiceField === 'newCategory' ? '新增分類名稱' : noteVoiceField === 'search' ? '搜尋欄' : '筆記內容'}；再次點擊可停止。</p>

@@ -653,11 +653,18 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   });
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
   const voiceInputButton = notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' });
+  const microphoneTestButton = notebookModal.getByRole('button', { name: '測試麥克風' });
+  const templateToggle = notebookModal.getByRole('button', { name: '快速套用範本' });
   await expect(contentInput).toHaveAttribute('rows', '5');
   const mobileContentBox = await contentInput.boundingBox();
   const mobileVoiceButtonBox = await voiceInputButton.boundingBox();
+  const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
+  const mobileTemplateToggleBox = await templateToggle.boundingBox();
   expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
   expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
+  expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileMicrophoneTestBox.y + mobileMicrophoneTestBox.height);
+  await expect(templateToggle).toHaveCSS('border-radius', await voiceInputButton.evaluate(button => getComputedStyle(button).borderRadius));
+  await expect(templateToggle).toHaveCSS('border-color', await voiceInputButton.evaluate(button => getComputedStyle(button).borderColor));
 
   await page.setViewportSize({ width: 1024, height: 900 });
   const desktopContentBox = await contentInput.boundingBox();
@@ -681,6 +688,14 @@ test('saves notebook and doctor notes and persists night-mode preference', async
     .toBe('none');
   await titleInput.fill('瀏覽器測試筆記');
   await page.keyboard.press('Tab');
+  await expect(contentInput).toBeFocused();
+  await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).boxShadow))
+    .not.toBe('none');
+  await page.keyboard.press('Tab');
+  await expect(notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(notebookModal.getByRole('button', { name: '測試麥克風' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(notebookModal.getByRole('button', { name: '收起範本' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(templateButtons.nth(0)).toBeFocused();
@@ -690,10 +705,6 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect(templateButtons.nth(2)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(templateButtons.nth(3)).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(contentInput).toBeFocused();
-  await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).boxShadow))
-    .not.toBe('none');
   await contentInput.fill('記錄一項重要觀察');
   const searchInput = notebookModal.getByPlaceholder('搜尋筆記標題或內容...');
   const searchBorderColor = await searchInput.evaluate(input => getComputedStyle(input).borderColor);
