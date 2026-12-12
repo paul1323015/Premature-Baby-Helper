@@ -669,7 +669,7 @@
             <div className="flex items-start gap-2 flex-1 min-w-0">
               <div className="flex-1 min-w-0">
                 <span className="font-bold block text-amber-800">⚡️ 生長曲線設定：</span>
-                <span className="block">預設以【預產期】為 0 個月對齊矯正月齡；如需查看實際出生月齡，可點擊上方按鈕切換觀看。</span>
+                <span className="block">預設以【預產期】為 0 個月對齊矯正月齡（亦稱矯正年齡）；如需查看實際出生月齡，可點擊上方按鈕切換觀看。</span>
                 {useChronoAxis && (
                   <span className="block text-amber-700 font-bold">⚠️ 實際月齡模式僅供月齡趨勢查看，不作 WHO 百分位判讀。</span>
                 )}
@@ -10508,7 +10508,7 @@
                         ⚙️ 彈性雙月齡切換
                       </div>
                       <p className="text-slate-600 leading-relaxed">
-                        支援對齊【預產期】之矯正月齡與【實際出生日】之實際月齡，並可自由切換生長曲線圖表對照。
+                        支援對齊【預產期】之矯正月齡（亦稱矯正年齡）與【實際出生日】之實際月齡，並可自由切換生長曲線圖表對照。
                       </p>
                     </div>
 

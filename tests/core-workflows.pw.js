@@ -1412,6 +1412,7 @@ test('shows the centered LINE contact QR code below the privacy notice in the ab
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
   });
+  await expect(modal).toContainText('支援對齊【預產期】之矯正月齡（亦稱矯正年齡）');
   const contactHeading = modal.getByRole('heading', { name: '聯絡方式' });
   await expect(contactHeading).toBeVisible();
   await expect(page.getByRole('heading', { name: '聯絡方式' })).toHaveCount(1);

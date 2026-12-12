@@ -83,6 +83,10 @@ test('clarifies WHO percentile limits for measurements before the due date', asy
   await growthModal.getByRole('button', { name: '儲存數據' }).click();
 
   await expect(page.getByText(
+    '預設以【預產期】為 0 個月對齊矯正月齡（亦稱矯正年齡）；如需查看實際出生月齡，可點擊上方按鈕切換觀看。',
+    { exact: true }
+  )).toBeVisible();
+  await expect(page.getByText(
     '⚠️ WHO 參考曲線以足月出生嬰兒為參考；早產兒圖表以預產期作為矯正月齡 0 個月。預產期前的測量點僅供趨勢查看，不提供 WHO 百分位判讀；請由醫療團隊使用適合早產兒的生長曲線評估。',
     { exact: true }
   )).toBeVisible();
