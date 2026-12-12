@@ -655,16 +655,21 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   const voiceInputButton = notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' });
   const microphoneTestButton = notebookModal.getByRole('button', { name: '測試麥克風' });
   const templateToggle = notebookModal.getByRole('button', { name: '快速套用範本' });
+  const smartRecommendationButton = notebookModal.getByRole('button', { name: '智慧推薦' });
   await expect(contentInput).toHaveAttribute('rows', '5');
   const mobileContentBox = await contentInput.boundingBox();
   const mobileVoiceButtonBox = await voiceInputButton.boundingBox();
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
+  const mobileSmartRecommendationBox = await smartRecommendationButton.boundingBox();
   expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
   expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
   expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileMicrophoneTestBox.y + mobileMicrophoneTestBox.height);
+  expect(mobileSmartRecommendationBox.y).toBeGreaterThanOrEqual(mobileTemplateToggleBox.y + mobileTemplateToggleBox.height);
   await expect(templateToggle).toHaveCSS('border-radius', await voiceInputButton.evaluate(button => getComputedStyle(button).borderRadius));
   await expect(templateToggle).toHaveCSS('border-color', await voiceInputButton.evaluate(button => getComputedStyle(button).borderColor));
+  await expect(smartRecommendationButton).toHaveCSS('border-radius', await templateToggle.evaluate(button => getComputedStyle(button).borderRadius));
+  await expect(smartRecommendationButton).toHaveCSS('border-color', await templateToggle.evaluate(button => getComputedStyle(button).borderColor));
 
   await page.setViewportSize({ width: 1024, height: 900 });
   const desktopContentBox = await contentInput.boundingBox();

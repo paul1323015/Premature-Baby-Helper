@@ -9308,30 +9308,6 @@
                           <option value="未分類">未分類</option>
                           <option value="">＋ 自訂分類</option>
                         </select>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (suggestedNoteCategory) setSuggestedNoteCategory(null);
-                            else handleSuggestNotebookNoteCategory();
-                          }}
-                          className="mt-2 px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
-                        >
-                          {suggestedNoteCategory ? '取消推薦' : '智慧推薦'}
-                        </button>
-                        {suggestedNoteCategory && (
-                          <div role="status" aria-live="polite" className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[11px] text-slate-600" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>建議分類：{suggestedNoteCategory}</span>
-                            <button
-                              type="button"
-                              onClick={handleApplySuggestedNoteCategory}
-                              aria-label={`套用推薦分類：${suggestedNoteCategory}`}
-                              className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
-                              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                            >
-                              套用
-                            </button>
-                          </div>
-                        )}
                         {isCustomNoteCategory && (
                           <div className="flex items-center gap-2 mt-2">
                             <div className="flex-1 min-w-0">
@@ -9432,6 +9408,30 @@
                               </div>
                             )}
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (suggestedNoteCategory) setSuggestedNoteCategory(null);
+                              else handleSuggestNotebookNoteCategory();
+                            }}
+                            className="shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 bg-white border-slate-300 text-slate-900 hover:bg-slate-50"
+                          >
+                            {suggestedNoteCategory ? '取消推薦' : '智慧推薦'}
+                          </button>
+                          {suggestedNoteCategory && (
+                            <div role="status" aria-live="polite" className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] text-slate-600" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>建議分類：{suggestedNoteCategory}</span>
+                              <button
+                                type="button"
+                                onClick={handleApplySuggestedNoteCategory}
+                                aria-label={`套用推薦分類：${suggestedNoteCategory}`}
+                                className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                              >
+                                套用
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                       {noteVoiceField !== null && (
