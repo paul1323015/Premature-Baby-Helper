@@ -9395,10 +9395,10 @@
                           {noteContent.length}/{NOTE_CONTENT_MAX_LENGTH}
                         </span>
                       </label>
-                      <div className="flex items-start gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                         <textarea
                           ref={noteContentInputRef}
-                          rows={3}
+                          rows={5}
                           maxLength={NOTE_CONTENT_MAX_LENGTH}
                           placeholder="在此輸入筆記細節..."
                           value={noteContent}

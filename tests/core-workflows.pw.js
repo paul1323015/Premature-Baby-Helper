@@ -643,6 +643,28 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
 });
 
+test('gives the notebook content field full width on mobile and keeps voice controls beside it on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  const voiceInputButton = notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' });
+  await expect(contentInput).toHaveAttribute('rows', '5');
+  const mobileContentBox = await contentInput.boundingBox();
+  const mobileVoiceButtonBox = await voiceInputButton.boundingBox();
+  expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
+  expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const desktopContentBox = await contentInput.boundingBox();
+  const desktopVoiceButtonBox = await voiceInputButton.boundingBox();
+  expect(desktopVoiceButtonBox.y).toBeLessThan(desktopContentBox.y + desktopContentBox.height);
+});
+
 test('saves notebook and doctor notes and persists night-mode preference', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
