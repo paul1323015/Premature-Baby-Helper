@@ -8980,7 +8980,6 @@
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
                         <div className="flex flex-col gap-2" style={{ alignSelf: 'flex-start', minWidth: '110px' }}>
-                          {noteVoiceControls}
                           <div className="space-y-1">
                             <button
                               type="button"
@@ -8997,6 +8996,7 @@
                               快速套用範本
                             </button>
                           </div>
+                          {noteVoiceControls}
                         </div>
                       </div>
                       {noteVoiceField !== null && (
@@ -9282,7 +9282,7 @@
                 <p id="notebook-note-template-description" className="text-sm text-slate-500">
                   選擇要套用的筆記範本
                 </p>
-                <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="快速筆記範本">
+                <div className="flex flex-col gap-2" role="radiogroup" aria-label="快速筆記範本">
                   {notebookNoteTemplates.map(template => (
                     <label
                       key={template.title}

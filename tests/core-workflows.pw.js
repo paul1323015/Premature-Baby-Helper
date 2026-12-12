@@ -662,8 +662,9 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
   expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
-  expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
-  expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileMicrophoneTestBox.y + mobileMicrophoneTestBox.height);
+  expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
+  expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileTemplateToggleBox.y + mobileTemplateToggleBox.height);
+  expect(mobileMicrophoneTestBox.y).toBeGreaterThanOrEqual(mobileVoiceButtonBox.y + mobileVoiceButtonBox.height);
   await expect(templateToggle).toHaveCSS('border-radius', await voiceInputButton.evaluate(button => getComputedStyle(button).borderRadius));
   await expect(templateToggle).toHaveCSS('border-color', await voiceInputButton.evaluate(button => getComputedStyle(button).borderColor));
 
@@ -696,11 +697,11 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect.poll(() => contentInput.evaluate(input => getComputedStyle(input).boxShadow))
     .not.toBe('none');
   await page.keyboard.press('Tab');
+  await expect(notebookModal.getByRole('button', { name: '快速套用範本' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(notebookModal.getByRole('button', { name: '測試麥克風' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(notebookModal.getByRole('button', { name: '快速套用範本' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(notebookModal.getByRole('button', { name: '➕ 新增筆記' })).toBeFocused();
   await contentInput.fill('記錄一項重要觀察');
