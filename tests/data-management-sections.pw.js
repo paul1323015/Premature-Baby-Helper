@@ -14,6 +14,7 @@ test('separates data clearing from resetting default settings', async ({ page })
 
   await expect(dataClearingHeading).toBeVisible();
   await expect(resetHeading).toBeVisible();
+  await expect(modal.getByRole('button', { name: '\u91cd\u8a2d\u81ea\u52d5\u9084\u539f\u9ede\u8a2d\u5b9a' })).toHaveCount(0);
   expect(await dataClearingHeading.evaluate((heading, button) => (
     Boolean(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
   ), await milestoneButton.elementHandle())).toBe(true);
@@ -23,53 +24,6 @@ test('separates data clearing from resetting default settings', async ({ page })
   expect(await resetHeading.evaluate((heading, button) => (
     Boolean(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
   ), await resetButton.elementHandle())).toBe(true);
-});
-
-test('resets only automatic restore point settings and preserves existing data', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'false');
-    localStorage.setItem('sun_baby_auto_restore_points_v1', JSON.stringify([{
-      id: 'keep-restore-point',
-      createdAt: '2026-12-10T00:00:00.000Z',
-      data: { babyInfo: { name: '保留時間點' } }
-    }]));
-    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
-      name: '保留寶寶資料',
-      gender: 'girl',
-      targetDailyMilk: '600'
-    }));
-    localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{
-      id: 'keep-feeding-log',
-      type: 'feeding',
-      date: '2026-12-11',
-      amount: '120'
-    }]));
-    localStorage.setItem('sun_baby_theme_mode_v1', 'dark');
-  });
-  await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
-  await page.getByRole('button', { name: '重設自動還原點設定' }).click();
-
-  const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation).toContainText('恢復為預設關閉');
-  await expect(confirmation).toContainText('保留目前時間點');
-  await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByText('已將自動還原點恢復為預設關閉。')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_auto_restore_on_startup_v1')
-  ))).toBe('false');
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1')).map(point => point.id)
-  ))).toEqual(['keep-restore-point']);
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
-  ))).toBe('保留寶寶資料');
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_logs_v1')).map(log => log.id)
-  ))).toEqual(['keep-feeding-log']);
-  await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_theme_mode_v1')
-  ))).toBe('dark');
 });
 
 test('confirms clearing all data and restoring default settings', async ({ page }) => {
@@ -237,114 +191,6 @@ test('clears calculator history when clearing all app data', async ({ page }) =>
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('prematureBabyHelperCalculatorHistory')
   ))).toBe(null);
-});
-
-test('preserves automatic restore points when clearing all app data', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
-    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
-      name: '清除前寶寶',
-      gender: 'boy'
-    }));
-  });
-  await page.goto('/');
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]').length
-  ))).toBe(1);
-  await page.getByTitle('開啟資料管理').click();
-  await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
-
-  const confirmation = page.getByRole('alertdialog');
-  await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByText('已清除應用程式所有資料並還原預設設定')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => {
-    const points = JSON.parse(localStorage.getItem('sun_baby_auto_restore_points_v1') || '[]');
-    return points.some(point => point.data.babyInfo.name === '清除前寶寶');
-  })).toBe(true);
-});
-
-test('does not create an automatic restore point before clearing when disabled', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
-      name: '關閉時清除',
-      gender: 'boy'
-    }));
-    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'false');
-  });
-  await page.goto('/');
-  await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_auto_restore_points_v1')
-  ))).toBe(null);
-  await page.getByTitle('開啟資料管理').click();
-  await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
-
-  const confirmation = page.getByRole('alertdialog');
-  await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByText('已清除應用程式所有資料並還原預設設定')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
-  ))).toBe('');
-  await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_auto_restore_points_v1')
-  ))).toBe(null);
-});
-
-test('blocks clearing all app data when a safety restore point cannot be saved', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
-    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
-      name: '空間保留',
-      gender: 'boy'
-    }));
-  });
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('restore-point-capacity-test', 'x'.repeat(4.3 * 1024 * 1024)));
-  await page.getByTitle('開啟資料管理').click();
-  await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
-
-  const confirmation = page.getByRole('alertdialog');
-  await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByText(/無法安全建立還原點，清除已取消/)).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
-  ))).toBe('空間保留');
-});
-
-test('does not overwrite unreadable automatic restore point data', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('sun_baby_auto_restore_on_startup_v1', 'true');
-    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({
-      name: '損毀資料保留',
-      gender: 'boy'
-    }));
-    localStorage.setItem('sun_baby_auto_restore_points_v1', '{invalid');
-  });
-  await page.goto('/');
-  await page.getByTitle('開啟備份與還原').click();
-  await expect(page.getByRole('alert')).toContainText('自動還原點資料無法讀取');
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'baby-backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({
-      appId: 'sun-baby-helper',
-      version: '1.3',
-      exportTimestamp: '2026-12-10T00:00:00.000Z',
-      babyInfo: { name: '不可覆蓋資料', gender: 'girl' },
-      growthHistory: [],
-      logs: []
-    }))
-  });
-  const confirmation = page.getByRole('alertdialog').filter({
-    has: page.getByRole('heading', { name: '備份與還原' })
-  });
-  await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByRole('heading', { name: '儲存空間管理' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
-  ))).toBe('損毀資料保留');
-  await expect.poll(() => page.evaluate(() => (
-    localStorage.getItem('sun_baby_auto_restore_points_v1')
-  ))).toBe('{invalid');
 });
 
 test('shows the welcome window on first use and allows profile setup to be deferred', async ({ page }) => {

@@ -1188,30 +1188,6 @@
       };
       const AUTO_RESTORE_POINTS_STORAGE_KEY = 'sun_baby_auto_restore_points_v1';
       const AUTO_RESTORE_ON_STARTUP_STORAGE_KEY = 'sun_baby_auto_restore_on_startup_v1';
-      const MAX_AUTO_RESTORE_POINTS = 3;
-      const readAutoRestorePoints = () => {
-        try {
-          const saved = localStorage.getItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
-          if (!saved) return [];
-          const parsed = JSON.parse(saved);
-          if (!Array.isArray(parsed) || parsed.some(point => (
-            !point
-            || typeof point !== 'object'
-            || typeof point.id !== 'string'
-            || typeof point.createdAt !== 'string'
-            || !point.data
-            || typeof point.data !== 'object'
-            || Array.isArray(point.data)
-          ))) {
-            throw new Error('Stored automatic restore points have an invalid format.');
-          }
-          return parsed.sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
-            .slice(0, MAX_AUTO_RESTORE_POINTS);
-        } catch (error) {
-          console.error('Failed to read automatic restore points:', error);
-          return null;
-        }
-      };
       const defaultDoctorNoteCategory = '門診提問';
       const doctorNoteCategoryStorageKey = 'sun_baby_doctor_note_category_v1';
       const normalizeDoctorNoteCategorySelection = category => (
@@ -1304,20 +1280,6 @@
         browserName: '未知瀏覽器'
       });
       const [showBackupModal, setShowBackupModal] = React.useState(false);
-      const [autoRestorePointsState, setAutoRestorePointsState] = React.useState(() => {
-        const points = readAutoRestorePoints();
-        return { points: points || [], loadError: points === null };
-      });
-      const restorePoints = autoRestorePointsState.points;
-      const [isAutoRestoreOnStartupEnabled, setIsAutoRestoreOnStartupEnabled] = React.useState(() => {
-        try {
-          return localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY) === 'true';
-        } catch (error) {
-          console.error('Failed to read automatic restore point setting:', error);
-          return false;
-        }
-      });
-      const [showAutoRestorePointSettings, setShowAutoRestorePointSettings] = React.useState(false);
       const [showDataMgmtModal, setShowDataMgmtModal] = React.useState(false);
       const [showStorageManagerModal, setShowStorageManagerModal] = React.useState(false);
       const [storageUsage, setStorageUsage] = React.useState({ bytes: 0, percent: 0 });
@@ -2370,7 +2332,9 @@
       const LEGACY_BACKUP_STORAGE_KEYS = [
         'sun_baby_recent_auto_backups_v1',
         'sun_baby_advanced_restore_enabled_v1',
-        'sun_baby_emergency_snapshot_v1'
+        'sun_baby_emergency_snapshot_v1',
+        AUTO_RESTORE_POINTS_STORAGE_KEY,
+        AUTO_RESTORE_ON_STARTUP_STORAGE_KEY
       ];
       const APP_STORAGE_KEYS = [
         'sun_baby_profile_v5',
@@ -2428,17 +2392,6 @@
 
       const formatStorageUsage = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
 
-      const calculateAutoRestorePointsStorageBytes = () => {
-        if (autoRestorePointsState.loadError) return null;
-        try {
-          const value = localStorage.getItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
-          return value === null ? 0 : AUTO_RESTORE_POINTS_STORAGE_KEY.length + value.length;
-        } catch (error) {
-          console.error('Failed to estimate automatic restore point storage usage:', error);
-          return null;
-        }
-      };
-
       const refreshStorageUsage = () => {
         const usage = calculateStorageUsage();
         setStorageUsage(usage);
@@ -2461,13 +2414,6 @@
         showToast('⚠️ 儲存空間已滿，新增資料已暫停');
         return false;
       };
-
-      const [showStorageRecoveryModal, setShowStorageRecoveryModal] = React.useState(false);
-      const [storageRecoveryMeta, setStorageRecoveryMeta] = React.useState({
-        title: '儲存空間不足',
-        message: '本地儲存空間不足，資料還原已暫停，請先清理或另行備份。',
-        backupData: null
-      });
 
       React.useEffect(() => {
         LEGACY_BACKUP_STORAGE_KEYS.forEach((key) => {
@@ -2564,29 +2510,9 @@
           return true;
         } catch (error) {
           console.error('Storage quota exceeded while saving', key, error);
-          setStorageRecoveryMeta({
-            title: '本機儲存空間不足',
-            message: '目前空間不足，資料已暫停儲存以避免頁面當機。請先清理本機資料，或先下載備份檔案再繼續。',
-            backupData: createBackupPayload()
-          });
-          setShowStorageRecoveryModal(true);
+          showToast('❌ 本機儲存空間不足，資料未儲存。請釋出空間後再試。');
           return false;
         }
-      };
-
-      const handleStorageRecoveryChoice = (choice) => {
-        setShowStorageRecoveryModal(false);
-
-        if (choice === 'clear') {
-          clearAppStorageData();
-          showToast('🧹 已清理本機儲存空間，請重新嘗試。');
-          return;
-        }
-
-        const backupData = createBackupPayload();
-        const fileName = `巴掌小太陽_緊急備份_${(babyInfo.name || '寶寶').replace(/[\\/:*?\"<>|]/g, '').trim() || '寶寶'}_${formatLocalDateTimeForFileName()}.json`;
-        downloadBackupPayload('緊急備份', fileName);
-        showToast('💾 已下載緊急備份，請先保留備份後再重新操作。');
       };
 
       React.useEffect(() => {
@@ -2854,96 +2780,8 @@
         pdfExportOptions,
         growthChartOptions,
         themeMode,
-        autoRestoreOnStartup: isAutoRestoreOnStartupEnabled
+        autoRestoreOnStartup: false
       });
-
-      const saveAutoRestorePoint = (preserveRestorePointId = null) => {
-        try {
-          const currentPoints = readAutoRestorePoints();
-          if (!currentPoints) {
-            setAutoRestorePointsState(current => ({ ...current, loadError: true }));
-            return false;
-          }
-          const key = AUTO_RESTORE_POINTS_STORAGE_KEY;
-          const currentValue = localStorage.getItem(key) || '';
-          const baseBytes = calculateStorageUsage().bytes - key.length - currentValue.length;
-          const createdAt = new Date().toISOString();
-          const newPoint = {
-            id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-            createdAt,
-            data: { ...createBackupPayload(), exportTimestamp: createdAt }
-          };
-          const candidatePoints = [newPoint, ...currentPoints];
-
-          while (candidatePoints.length > 0) {
-            if (candidatePoints.length <= MAX_AUTO_RESTORE_POINTS) {
-              const serializedPoints = JSON.stringify(candidatePoints);
-              if (baseBytes + key.length + serializedPoints.length <= STORAGE_WARNING_BYTES) {
-                localStorage.setItem(key, serializedPoints);
-                setAutoRestorePointsState({ points: candidatePoints, loadError: false });
-                return true;
-              }
-            }
-
-            let oldestRemovableIndex = -1;
-            for (let index = candidatePoints.length - 1; index >= 0; index -= 1) {
-              if (candidatePoints[index].id !== newPoint.id
-                && candidatePoints[index].id !== preserveRestorePointId) {
-                oldestRemovableIndex = index;
-                break;
-              }
-            }
-            if (oldestRemovableIndex === -1) return false;
-            candidatePoints.splice(oldestRemovableIndex, 1);
-          }
-          return false;
-        } catch (error) {
-          console.error('Failed to create automatic restore point:', error);
-          return false;
-        }
-      };
-
-      const handleAutoRestoreOnStartupChange = enabled => {
-        requestUnsavedChangeConfirmation(() => {
-          let previousSettingValue = null;
-          try {
-            previousSettingValue = localStorage.getItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
-            localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, String(enabled));
-            if (!enabled) {
-              try {
-                localStorage.removeItem(AUTO_RESTORE_POINTS_STORAGE_KEY);
-              } catch (error) {
-                if (previousSettingValue === null) {
-                  localStorage.removeItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY);
-                } else {
-                  localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, previousSettingValue);
-                }
-                throw error;
-              }
-              setAutoRestorePointsState({ points: [], loadError: false });
-            }
-            setIsAutoRestoreOnStartupEnabled(enabled);
-            showToast(enabled
-              ? '✅ 已開啟自動還原點。'
-              : 'ℹ️ 已關閉並刪除全部自動還原點。');
-          } catch (error) {
-            console.error('Failed to save automatic restore point setting:', error);
-            showToast('❌ 無法完成自動還原點設定，請確認設定與還原點狀態。');
-          }
-        }, enabled
-          ? '確定要開啟自動還原點功能嗎？'
-          : '關閉自動還原點功能將清除所有自動還原點。確定要繼續嗎？', {
-          title: '自動還原點',
-          cancelLabel: '取消',
-          confirmLabel: '確定'
-        });
-      };
-
-      React.useEffect(() => {
-        if (isAutoRestoreOnStartupEnabled && !saveAutoRestorePoint()) {
-          showToast('⚠️ 本次未能建立啟動還原點；現有資料未變更。');
-        }
-      }, []);
 
       const isBackupRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
       const isBackupRecordArray = value => Array.isArray(value) && value.every(isBackupRecord);
@@ -3080,9 +2918,6 @@
         const restoredHeaderClockSettings = hasOwn('headerClockSettings')
           ? normalizeHeaderClockSettings(backupData.headerClockSettings)
           : { ...DEFAULT_HEADER_CLOCK_SETTINGS };
-        const restoredAutoRestoreOnStartup = typeof backupData.autoRestoreOnStartup === 'boolean'
-          ? backupData.autoRestoreOnStartup
-          : false;
         const restoredPdfExportOptions = isBackupRecord(backupData.pdfExportOptions)
           ? normalizePdfExportOptions(backupData.pdfExportOptions)
           : { ...DEFAULT_PDF_EXPORT_OPTIONS };
@@ -3119,8 +2954,6 @@
         addEntry('sun_baby_night_mode_v1', String(restoredNightMode));
         addEntry('sun_baby_theme_mode_v1', restoredThemeMode);
         addEntry(HEADER_CLOCK_SETTINGS_STORAGE_KEY, restoredHeaderClockSettings);
-        addEntry(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, String(restoredAutoRestoreOnStartup));
-        if (!restoredAutoRestoreOnStartup) addEntry(AUTO_RESTORE_POINTS_STORAGE_KEY, []);
         addEntry('sun_baby_vaccination_logs_v1', Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []);
         addEntry('sun_baby_solid_food_logs_v1', Array.isArray(backupData.solidFoodLogs) ? backupData.solidFoodLogs : []);
         addEntry(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, normalizeInputSuggestions(
@@ -3283,7 +3116,7 @@
         showToast('📋 備份文字已複製至剪貼簿！');
       };
 
-      const handleImportBackupObj = (backupData, options = {}) => {
+      const handleImportBackupObj = (backupData) => {
         if (!isSupportedBackup(backupData)) {
           showToast('❌ 這不是巴掌小太陽的有效備份，或備份內容不完整。請確認備份檔案後再試一次。');
           return;
@@ -3298,13 +3131,6 @@
 
         const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，請確認是否繼續？`;
         requestUnsavedChangeConfirmation(() => {
-        if (isAutoRestoreOnStartupEnabled
-          && !saveAutoRestorePoint(options.preserveRestorePointId || null)) {
-          setPastedJson('');
-          setShowStorageManagerModal(true);
-          showToast('⚠️ 無法安全建立還原點，匯入已取消，目前資料未變更。');
-          return;
-        }
         if (!ensureStorageCapacityForBackupImport(storageEntries)
           || !persistBackupStorageEntries(storageEntries)) {
           setPastedJson('');
@@ -3337,14 +3163,6 @@
             : {})
         };
         setGrowthChartOptions(restoredGrowthChartOptions);
-        const restoredAutoRestoreOnStartup = typeof backupData.autoRestoreOnStartup === 'boolean'
-          ? backupData.autoRestoreOnStartup
-          : false;
-        setIsAutoRestoreOnStartupEnabled(restoredAutoRestoreOnStartup);
-        if (!restoredAutoRestoreOnStartup) {
-          setAutoRestorePointsState({ points: [], loadError: false });
-        }
-
         if (backupData.babyInfo) {
           const cleanedProfile = { ...backupData.babyInfo };
           cleanedProfile.birthWeight = normalizeBirthWeightToGrams(cleanedProfile.birthWeight);
@@ -4587,11 +4405,6 @@
         requestDataManagementConfirmation(
           "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？",
           () => {
-            if (isAutoRestoreOnStartupEnabled && !saveAutoRestorePoint()) {
-              setShowStorageManagerModal(true);
-              showToast('⚠️ 無法安全建立還原點，清除已取消，目前資料未變更。');
-              return;
-            }
             clearAppStorageData();
             try {
               localStorage.setItem(WELCOME_STATE_STORAGE_KEY, 'pending');
@@ -4870,22 +4683,6 @@
             } catch (error) {
               console.error('Failed to reset growth chart settings:', error);
               showToast('⚠️ 無法儲存生長曲線與月齡模式預設設定，請稍後再試。');
-            }
-          }
-        );
-      };
-
-      const handleResetAutoRestoreSettings = () => {
-        requestDataManagementConfirmation(
-          '⚠️ 此操作會將自動還原點恢復為預設關閉，並保留目前時間點。確定要繼續嗎？',
-          () => {
-            try {
-              localStorage.setItem(AUTO_RESTORE_ON_STARTUP_STORAGE_KEY, 'false');
-              setIsAutoRestoreOnStartupEnabled(false);
-              showToast('🕒 已將自動還原點恢復為預設關閉。');
-            } catch (error) {
-              console.error('Failed to reset automatic restore point setting:', error);
-              showToast('⚠️ 無法重設自動還原點設定，請稍後再試。');
             }
           }
         );
@@ -6753,8 +6550,6 @@
           document.body
         )
         : null;
-
-      const autoRestorePointsStorageBytes = calculateAutoRestorePointsStorageBytes();
 
       return (
         <div className={`min-h-screen font-sans ${themeBg} transition-colors duration-200 relative`}>
@@ -9784,7 +9579,7 @@
                   </p>
                 )}
                 <p className="text-[10px] leading-relaxed text-slate-500">
-                  匯入備份前會檢查本機儲存空間。自動還原點僅保存在此裝置；重要資料仍建議下載完整備份。
+                  匯入備份前會檢查本機儲存空間；重要資料仍建議下載完整備份。
                 </p>
                 <div className="grid gap-2">
                   <button
@@ -9798,35 +9593,6 @@
                     className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold"
                   >
                     先下載完整備份
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showStorageRecoveryModal && (
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
-              <div className="w-full max-w-md p-5 rounded-2xl border shadow-xl bg-white space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">⚠️</div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-red-700">{storageRecoveryMeta.title}</h3>
-                    <p className="text-[11px] leading-relaxed text-slate-600 mt-1">{storageRecoveryMeta.message}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <button
-                    onClick={() => handleStorageRecoveryChoice('clear')}
-                    className="w-full py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold text-xs shadow-sm transition-colors"
-                  >
-                    清理
-                  </button>
-                  <button
-                    onClick={() => handleStorageRecoveryChoice('backup')}
-                    className="w-full py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition-colors"
-                  >
-                    其他方案
                   </button>
                 </div>
               </div>
@@ -9878,81 +9644,6 @@
                     </div>
                   </div>
 
-                  <div className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-slate-700">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-bold text-xs flex items-center gap-1.5">
-                        <Icon name="clock" className="w-4 h-4" />
-                        自動還原點
-                      </h4>
-                      <button
-                        type="button"
-                        onClick={() => setShowAutoRestorePointSettings(value => !value)}
-                        aria-label="自動還原點設定"
-                        aria-expanded={showAutoRestorePointSettings}
-                        className="p-1 rounded-lg text-slate-500 hover:bg-slate-200"
-                        title="自動還原點設定"
-                      >
-                        <Icon name="settings" className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <p className="text-[11px] leading-relaxed">
-                      開啟時，App 啟動、匯入備份或清除全部資料前會建立還原點；本機最多保留 3 個，依儲存空間自動調整。
-                    </p>
-                    {showAutoRestorePointSettings && (
-                      <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isAutoRestoreOnStartupEnabled}
-                          onChange={event => handleAutoRestoreOnStartupChange(event.target.checked)}
-                          className="accent-blue-600"
-                        />
-                        <span className="font-bold">
-                          {isAutoRestoreOnStartupEnabled ? '開啟' : '關閉'}
-                        </span>
-                      </label>
-                    )}
-                    <p className="text-[10px] text-slate-500">
-                      已保留 {restorePoints.length} / {MAX_AUTO_RESTORE_POINTS} 個；保留空間供 App 日常儲存。
-                    </p>
-                    {autoRestorePointsState.loadError && (
-                      <p role="alert" className="text-[11px] leading-relaxed text-red-700">
-                        自動還原點資料無法讀取，為避免覆蓋已暫停建立與還原；請先下載完整備份。
-                      </p>
-                    )}
-                    {restorePoints.length === 0 && !autoRestorePointsState.loadError ? (
-                      <p className="text-[11px] text-slate-500">目前尚無自動還原點。</p>
-                    ) : restorePoints.length > 0 && (
-                      <div className="space-y-2" style={{ maxHeight: '12rem', overflowY: 'auto' }}>
-                        {restorePoints.map(point => {
-                          const pointDate = new Date(point.createdAt);
-                          const pointDateText = Number.isNaN(pointDate.getTime())
-                            ? point.createdAt
-                            : pointDate.toLocaleString('zh-TW', {
-                              year: 'numeric',
-                              month: '2-digit',
-                              day: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              second: '2-digit',
-                              hourCycle: 'h23'
-                            });
-                          return (
-                            <div key={point.id} className="p-2 border rounded-xl bg-white flex items-center justify-between gap-2">
-                              <span className="text-[11px]">{pointDateText}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleImportBackupObj(point.data, { preserveRestorePointId: point.id })}
-                                className="shrink-0 rounded-lg bg-blue-500 px-2 py-1 text-[11px] font-bold text-white hover:bg-blue-600"
-                                aria-label={`還原至時間點 ${pointDateText}`}
-                              >
-                                還原
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
                 </div>
 
               </div>
@@ -10116,19 +9807,12 @@
                       <Icon name="settings" className="w-4 h-4" />
                       重設生長曲線/月齡模式顯示設定
                     </button>
-                    <button
-                      onClick={handleResetAutoRestoreSettings}
-                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <Icon name="clock" className="w-4 h-4" />
-                      重設自動還原點設定
-                    </button>
                   </div>
 
                   <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2.5 text-amber-900">
                     <p className="font-bold text-[11px] mb-1">⚠️ 還原與清除前請注意</p>
                     <p className="text-[10.5px] leading-relaxed">
-                      如果要把資料還原到另一台手機或裝置，先做好備份最安心。至於任何清除操作，這些都是不可逆的動作，請務必先確認是否已備份再執行。若清除瀏覽器的網站資料，本機紀錄與自動還原點也會一併刪除；若沒有另存的備份檔案，將無法復原。
+                      如果要把資料還原到另一台手機或裝置，先做好備份最安心。至於任何清除操作，這些都是不可逆的動作，請務必先確認是否已備份再執行。若清除瀏覽器的網站資料，本機紀錄也會一併刪除；若沒有另存的備份檔案，將無法復原。
                     </p>
                   </div>
 
@@ -10775,7 +10459,7 @@
                 </h3>
                 <div id="welcome-modal-description" className="space-y-2 text-xs text-slate-600 leading-relaxed">
                   <p>紀錄只儲存在目前裝置的瀏覽器，不會上傳至伺服器或自動同步。</p>
-                  <p>建議定期使用本網頁的「備份與還原」功能匯出備份，並另存於安全的位置。若清除瀏覽器網站資料，本機紀錄與自動還原點會一併刪除；沒有另存備份時，將無法復原。</p>
+                  <p>建議定期使用本網頁的「備份與還原」功能匯出備份，並另存於安全的位置。若清除瀏覽器網站資料，本機紀錄會一併刪除；沒有另存備份時，將無法復原。</p>
                   <p>重要提醒：本工具僅供紀錄與整理參考，不提供診斷或醫療建議，也不能取代醫療專業評估。若對生長曲線、發展里程碑或其他參考資訊有疑問，或擔心寶寶的健康與發展，請與寶寶的醫療團隊討論。</p>
                   <p>您可以現在建立寶寶基本資料，也可以稍後再建立。</p>
                 </div>

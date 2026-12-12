@@ -1161,7 +1161,7 @@ test('exports a readable PDF report from the browser', async ({ page }) => {
   await expect(page.getByText('PDF 報告已順利匯出下載！')).toBeVisible();
 });
 
-test('offers an emergency backup when saving encounters a storage quota error', async ({ page }) => {
+test('shows only a failure message when saving encounters a storage quota error', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;
     window.__blockAppLogSave = false;
@@ -1172,6 +1172,8 @@ test('offers an emergency backup when saving encounters a storage quota error', 
       return originalSetItem.call(this, key, value);
     };
   });
+  const downloads = [];
+  page.on('download', download => downloads.push(download));
   await page.goto('/');
   await page.evaluate(() => {
     window.__blockAppLogSave = true;
@@ -1184,19 +1186,11 @@ test('offers an emergency backup when saving encounters a storage quota error', 
   await logModal.getByPlaceholder('例如：60').fill('90');
   await logModal.getByRole('button', { name: '儲存紀錄' }).click();
 
-  await expect(page.getByRole('heading', { name: '本機儲存空間不足' })).toBeVisible();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: '其他方案' }).click()
-  ]);
-  const emergencyBackup = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
-
-  expect(download.suggestedFilename()).toMatch(/緊急備份.*\.json$/);
-  expect(emergencyBackup).toMatchObject({
-    appId: 'sun-baby-helper',
-    babyInfo: expect.any(Object),
-    logs: expect.any(Array)
-  });
+  await expect(page.getByText('❌ 本機儲存空間不足，資料未儲存。請釋出空間後再試。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '\u5176\u4ed6\u65b9\u6848' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '\u6e05\u7406', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(downloads).toHaveLength(0);
 });
 
 test('keeps the main page and profile form within a mobile viewport', async ({ page }) => {
