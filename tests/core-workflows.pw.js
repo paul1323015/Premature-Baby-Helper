@@ -643,7 +643,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
 });
 
-test('gives the notebook content field full width on mobile and keeps voice controls beside it on desktop', async ({ page }) => {
+test('keeps notebook voice controls to the right of the content field on mobile and desktop', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
@@ -661,8 +661,11 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   const mobileVoiceButtonBox = await voiceInputButton.boundingBox();
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
-  expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
-  expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
+  expect(mobileContentBox.width).toBeGreaterThan(mobileTemplateToggleBox.width);
+  expect(mobileTemplateToggleBox.x).toBeGreaterThanOrEqual(mobileContentBox.x + mobileContentBox.width);
+  expect(mobileTemplateToggleBox.y).toBe(mobileContentBox.y);
+  expect(mobileVoiceButtonBox.x).toBe(mobileTemplateToggleBox.x);
+  expect(mobileMicrophoneTestBox.x).toBe(mobileTemplateToggleBox.x);
   expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileTemplateToggleBox.y + mobileTemplateToggleBox.height);
   expect(mobileMicrophoneTestBox.y).toBeGreaterThanOrEqual(mobileVoiceButtonBox.y + mobileVoiceButtonBox.height);
   await expect(templateToggle).toHaveCSS('border-radius', await voiceInputButton.evaluate(button => getComputedStyle(button).borderRadius));
@@ -671,7 +674,9 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   await page.setViewportSize({ width: 1024, height: 900 });
   const desktopContentBox = await contentInput.boundingBox();
   const desktopVoiceButtonBox = await voiceInputButton.boundingBox();
+  const desktopTemplateToggleBox = await templateToggle.boundingBox();
   expect(desktopVoiceButtonBox.y).toBeLessThan(desktopContentBox.y + desktopContentBox.height);
+  expect(desktopTemplateToggleBox.x).toBeGreaterThanOrEqual(desktopContentBox.x + desktopContentBox.width);
 });
 
 test('keeps the notebook form layout stable while voice input is active', async ({ page }) => {
