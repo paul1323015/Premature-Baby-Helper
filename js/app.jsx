@@ -1835,7 +1835,6 @@
           : null
       ));
       const [repeatReminder, setRepeatReminder] = React.useState(() => initialCareReminderFormDraft?.repeatReminder || false);
-      const [showRemainingTime, setShowRemainingTime] = React.useState(() => initialCareReminderFormDraft?.showRemainingTime === true);
       const [repeatIntervalValue, setRepeatIntervalValue] = React.useState(() => (
         initialCareReminderFormDraft ? initialCareReminderFormDraft.repeatIntervalValue : '1'
       ));
@@ -1863,7 +1862,6 @@
         setReminderTitle('');
         setEditingReminderId(null);
         resetReminderRepeatSettings();
-        setShowRemainingTime(false);
         setReminderDateTime(getReminderDefaultDateTime());
         setIsReminderFormDraftDirty(false);
         setHasUnsavedReminderFormChanges(false);
@@ -1885,7 +1883,6 @@
         resetCareReminderFormDraft();
       };
       const [reminderNow, setReminderNow] = React.useState(Date.now());
-      const [reminderCountdownNow, setReminderCountdownNow] = React.useState(Date.now());
       const notifiedReminderIdsRef = React.useRef(new Set());
       const repeatedReminderToastTimesRef = React.useRef(new Map());
 
@@ -2514,7 +2511,6 @@
           dateTime: reminderDateTime,
           editingReminderId,
           repeatReminder,
-          ...(showRemainingTime ? { showRemainingTime: true } : {}),
           repeatIntervalValue,
           repeatIntervalUnit,
           showReminderForm
@@ -2525,7 +2521,6 @@
         reminderDateTime,
         editingReminderId,
         repeatReminder,
-        showRemainingTime,
         repeatIntervalValue,
         repeatIntervalUnit,
         showReminderForm
@@ -2542,21 +2537,6 @@
         return () => {
           clearInterval(timer);
           window.removeEventListener('focus', refreshReminderNow);
-          document.removeEventListener('visibilitychange', handleVisibilityChange);
-        };
-      }, []);
-
-      React.useEffect(() => {
-        const refreshReminderCountdownNow = () => setReminderCountdownNow(Date.now());
-        const handleVisibilityChange = () => {
-          if (document.visibilityState === 'visible') refreshReminderCountdownNow();
-        };
-        const timer = setInterval(refreshReminderCountdownNow, 1000);
-        window.addEventListener('focus', refreshReminderCountdownNow);
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-        return () => {
-          clearInterval(timer);
-          window.removeEventListener('focus', refreshReminderCountdownNow);
           document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
       }, []);
@@ -2676,7 +2656,6 @@
           dateTime: reminderDateTime,
           editingReminderId,
           repeatReminder,
-          ...(showRemainingTime ? { showRemainingTime: true } : {}),
           repeatIntervalValue,
           repeatIntervalUnit,
           showReminderForm
@@ -3130,7 +3109,6 @@
           : getReminderDefaultDateTime());
         setEditingReminderId(restoredEditingReminderId);
         setRepeatReminder(restoredCareReminderFormDraft ? restoredCareReminderFormDraft.repeatReminder : false);
-        setShowRemainingTime(restoredCareReminderFormDraft?.showRemainingTime === true);
         setRepeatIntervalValue(restoredCareReminderFormDraft
           ? restoredCareReminderFormDraft.repeatIntervalValue
           : '1');
@@ -4278,7 +4256,6 @@
             setGrowthHistory([]);
             setLogs([]);
             setCareReminders([]);
-            setShowRemainingTime(false);
             setIsReminderFormDraftDirty(false);
             setHasUnsavedReminderFormChanges(false);
             setCareCalendarEvents([]);
@@ -5729,7 +5706,7 @@
         if (editingReminderId !== null) {
           setCareReminders(prevReminders => prevReminders.map(reminder => (
             reminder.id === editingReminderId
-              ? { ...reminder, title, dueAt: dueAt.toISOString(), repeatIntervalMinutes, nextRepeatToastAt: null, showRemainingTime }
+              ? { ...reminder, title, dueAt: dueAt.toISOString(), repeatIntervalMinutes, nextRepeatToastAt: null }
               : reminder
           )));
           notifiedReminderIdsRef.current.delete(editingReminderId);
@@ -5747,8 +5724,7 @@
           title,
           dueAt: dueAt.toISOString(),
           repeatIntervalMinutes,
-          nextRepeatToastAt: null,
-          showRemainingTime
+          nextRepeatToastAt: null
         }, ...prevReminders]);
         setReminderNow(Date.now());
         resetCareReminderFormDraft();
@@ -5769,7 +5745,6 @@
           setEditingReminderId(reminder.id);
           setReminderTitle(reminder.title);
           setReminderDateTime(formatReminderDateTimeInput(dueAt));
-          setShowRemainingTime(reminder.showRemainingTime === true);
           const interval = reminder.repeatIntervalMinutes;
           const isRepeating = Number.isInteger(interval) && interval >= 1 && interval <= 1440;
           setRepeatReminder(isRepeating);
@@ -6664,7 +6639,6 @@
                             setReminderTitle('');
                             setReminderDateTime(getReminderDefaultDateTime());
                             resetReminderRepeatSettings();
-                            setShowRemainingTime(false);
                             setHasUnsavedReminderFormChanges(false);
                           }
                           setIsReminderFormDraftDirty(true);
@@ -6709,19 +6683,6 @@
                                 className="h-4 w-4 accent-amber-500"
                               />
                               重複提醒
-                            </label>
-                            <label className="flex items-center gap-2 font-medium">
-                              <input
-                                type="checkbox"
-                                checked={showRemainingTime}
-                                onChange={event => {
-                                  setShowRemainingTime(event.target.checked);
-                                  setIsReminderFormDraftDirty(true);
-                                  setHasUnsavedReminderFormChanges(true);
-                                }}
-                                className="h-4 w-4 accent-amber-500"
-                              />
-                              顯示提醒剩餘時間
                             </label>
                           </div>
                           {repeatReminder && (
@@ -6825,18 +6786,12 @@
                         .map(reminder => {
                           const isDue = new Date(reminder.dueAt).getTime() <= reminderNow;
                           const isRepeating = getCareReminderRepeatInterval(reminder) !== null;
-                          const notificationTime = getCareReminderNotificationTime(reminder);
-                          const remainingSeconds = Math.max(0, Math.ceil((notificationTime - reminderCountdownNow) / 1000));
-                          const countdownText = notificationTime > reminderCountdownNow
-                            ? `${String(Math.floor(remainingSeconds / 3600)).padStart(2, '0')}:${String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')} 後提醒`
-                            : null;
                           return (
                             <div key={reminder.id} className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 ${isDue ? 'bg-amber-100 text-amber-900' : 'bg-slate-50 text-slate-700'}`}>
                               <div className="min-w-0">
                                 <div className="truncate text-sm font-semibold">{reminder.title || '照護提醒'}</div>
                                 <div className="text-xs opacity-75">
                                   {isDue ? '已到期' : '預定'} · {new Date(reminder.dueAt).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-                                  {reminder.showRemainingTime && countdownText && <span>{` ${countdownText}`}</span>}
                                   {isRepeating && (
                                     <span>
                                       {' · 每隔 '}

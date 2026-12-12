@@ -416,6 +416,9 @@ test('creates and completes a repeating care reminder', async ({ page }) => {
       repeatIntervalMinutes: 15
     })])
   );
+  const createdReminder = (await readStoredValue(page, 'sun_baby_care_reminders_v1'))
+    .find(reminder => reminder.title === '瀏覽器測試提醒');
+  expect(createdReminder).not.toHaveProperty('showRemainingTime');
 
   await page.getByRole('button', { name: '完成本次提醒：瀏覽器測試提醒' }).click();
   await expect.poll(async () => {
@@ -423,6 +426,30 @@ test('creates and completes a repeating care reminder', async ({ page }) => {
     return Date.parse(reminders[0].dueAt) > Date.now();
   }).toBe(true);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_care_reminder_form_draft_v1'))).toBe(null);
+});
+
+test('removes remaining-time countdown while retaining legacy reminder data', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_care_reminders_v1', JSON.stringify([{
+      id: 'legacy-countdown-reminder',
+      title: '既有倒數提醒',
+      dueAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      repeatIntervalMinutes: null,
+      showRemainingTime: true
+    }]));
+  });
+  await page.goto('/');
+
+  await expect(page.getByText('既有倒數提醒', { exact: true })).toBeVisible();
+  await expect(page.getByText(/後提醒/)).toHaveCount(0);
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await expect(page.getByRole('checkbox', { name: '顯示提醒剩餘時間' })).toHaveCount(0);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminders_v1')).toEqual([
+    expect.objectContaining({
+      id: 'legacy-countdown-reminder',
+      showRemainingTime: true
+    })
+  ]);
 });
 
 test('pausing care reminders retains reminders and pauses due alerts', async ({ page }) => {
