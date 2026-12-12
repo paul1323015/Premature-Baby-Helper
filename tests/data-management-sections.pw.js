@@ -121,7 +121,21 @@ test('clears only care calendar events from data management', async ({ page }) =
   ))).toEqual([expect.objectContaining({ id: 'log-to-keep' })]);
 });
 
-test('configures header date and time display and restores its defaults independently', async ({ page }) => {
+test('removes legacy header date and time settings without clearing other data', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_header_clock_settings_v1', JSON.stringify({
+      visible: true,
+      timeFormat: '12h',
+      showSeconds: true
+    }));
+    localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{
+      id: 'log-to-keep',
+      type: 'feeding',
+      date: '2026-12-04',
+      amount: '60'
+    }]));
+  });
   await page.goto('/');
   const headerClock = page.locator('header time[aria-label="本機日期與時間"]');
   await expect(headerClock).toHaveCount(0);
@@ -133,43 +147,15 @@ test('configures header date and time display and restores its defaults independ
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
-  const showClock = modal.getByRole('checkbox', { name: '顯示首頁日期與時間' });
-  const showSeconds = modal.getByRole('checkbox', { name: '顯示秒數' });
-  const timeFormat = modal.getByLabel('時間格式');
-  await expect(showClock).not.toBeChecked();
-  await showClock.check();
-  await expect(headerClock).toBeVisible();
-  await expect(headerClock).toHaveAttribute('data-time-format', '24h');
-  await expect(showSeconds).not.toBeChecked();
-  await expect(headerClock.locator('span').nth(1)).toHaveText(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
-  await timeFormat.selectOption('12h');
-  await expect(headerClock).toHaveAttribute('data-time-format', '12h');
-  await expect(headerClock.locator('span').nth(1)).toContainText(/上午|下午/);
+  await expect(modal.getByText('首頁日期與時間', { exact: true })).toHaveCount(0);
+  await expect(modal.getByRole('checkbox', { name: '顯示首頁日期與時間' })).toHaveCount(0);
+  await expect(modal.getByRole('button', { name: '重設首頁日期與時間設定' })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_note_category_v1')
+  ))).toBe('成長大事記');
   await expect.poll(() => page.evaluate(() => JSON.parse(
-    localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: true, timeFormat: '12h', showSeconds: false });
-
-  await showSeconds.check();
-  await expect(headerClock.locator('span').nth(1)).toHaveText(/(?:上午|下午).*[0-9]:[0-5]\d:[0-5]\d/);
-  await expect.poll(() => page.evaluate(() => JSON.parse(
-    localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: true, timeFormat: '12h', showSeconds: true });
-  await showSeconds.uncheck();
-  await showClock.uncheck();
-  await expect(headerClock).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => JSON.parse(
-    localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: false, timeFormat: '12h', showSeconds: false });
-
-  await modal.getByRole('button', { name: '重設首頁日期與時間設定' }).click();
-  const confirmation = page.getByRole('alertdialog');
-  await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
-  await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(headerClock).toHaveCount(0);
-  await expect(showClock).not.toBeChecked();
-  await expect.poll(() => page.evaluate(() => JSON.parse(
-    localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: false, timeFormat: '24h', showSeconds: false });
+    localStorage.getItem('sun_baby_logs_v1') || '[]'
+  ))).toEqual([expect.objectContaining({ id: 'log-to-keep' })]);
 });
 
 test('clears calculator history when clearing all app data', async ({ page }) => {

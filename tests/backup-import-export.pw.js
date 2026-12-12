@@ -124,7 +124,6 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
     careCalendarNameSuggestions: ['回診追蹤'],
-    headerClockSettings: { visible: false, timeFormat: '24h', showSeconds: false },
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
     careCalendarEvents: [expect.objectContaining({
@@ -150,6 +149,7 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       content: '尚未完成的筆記內容'
     }
   });
+  expect(backup).not.toHaveProperty('headerClockSettings');
   expect(backup).not.toHaveProperty('autoRestorePoints');
   expect(backup).not.toHaveProperty('calculatorHistory');
   expect(Number.isNaN(Date.parse(backup.exportTimestamp))).toBe(false);
@@ -252,9 +252,9 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_care_reminders_enabled_v1')
   ))).toBe('false');
-  await expect.poll(() => page.evaluate(() => JSON.parse(
+  await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual(backup.headerClockSettings);
+  ))).toBe(null);
   await expect(page.locator('header time[aria-label="本機日期與時間"]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_care_reminder_form_draft_v1') || 'null'
@@ -423,9 +423,9 @@ test('clears records omitted from a legacy backup', async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles(backupFile(legacyBackup));
   await confirmBackupImport(page);
   await expect(page.getByText('備份檔案已還原成功！')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => JSON.parse(
+  await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_header_clock_settings_v1')
-  ))).toEqual({ visible: false, timeFormat: '24h', showSeconds: false });
+  ))).toBe(null);
 
   await expect.poll(() => page.evaluate(() => ({
     vaccinationLogs: JSON.parse(localStorage.getItem('sun_baby_vaccination_logs_v1') || '[]'),
