@@ -681,7 +681,7 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  const templatePicker = page.getByRole('dialog', { name: '選擇筆記範本' });
+  const templatePicker = page.getByRole('dialog', { name: '快速套用範本' });
   const templateOptions = templatePicker.getByRole('radio');
   await notebookModal.getByRole('button', { name: '快速套用範本' }).click();
   await expect(templatePicker).toBeVisible();
@@ -873,7 +873,7 @@ test('applies notebook templates and confirms before replacing existing draft co
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  const templatePicker = page.getByRole('dialog', { name: '選擇筆記範本' });
+  const templatePicker = page.getByRole('dialog', { name: '快速套用範本' });
   const templates = templatePicker.getByRole('radiogroup', { name: '快速筆記範本' });
   const toggleTemplates = notebookModal.getByRole('button', { name: '快速套用範本' });
   await expect(templates).toBeHidden();

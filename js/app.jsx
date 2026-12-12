@@ -9264,7 +9264,7 @@
               >
                 <div className="flex items-center justify-between pb-3 border-b">
                   <h3 id="notebook-note-template-title" className="font-bold text-base text-amber-800">
-                    選擇筆記範本
+                    快速套用範本
                   </h3>
                   <button
                     type="button"
@@ -9284,7 +9284,13 @@
                 </p>
                 <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="快速筆記範本">
                   {notebookNoteTemplates.map(template => (
-                    <label key={template.title} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
+                    <label
+                      key={template.title}
+                      style={['醫師交代與待追蹤事項', '日常觀察', '成長里程碑'].includes(template.title)
+                        ? { gridColumn: '1 / -1' }
+                        : undefined}
+                      className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
+                    >
                       <input
                         type="radio"
                         name="notebook-note-template"
@@ -9294,7 +9300,7 @@
                         onChange={() => setSelectedNotebookTemplateTitle(template.title)}
                         className="accent-blue-600"
                       />
-                      <span className="font-bold text-slate-700">{template.title}</span>
+                      <span className={`font-bold text-slate-700 ${template.title === '醫師交代與待追蹤事項' ? 'whitespace-nowrap' : ''}`}>{template.title}</span>
                     </label>
                   ))}
                 </div>
