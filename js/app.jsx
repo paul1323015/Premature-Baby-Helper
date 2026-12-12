@@ -9282,13 +9282,10 @@
                 <p id="notebook-note-template-description" className="text-sm text-slate-500">
                   選擇要套用的筆記範本
                 </p>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="快速筆記範本">
+                <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="快速筆記範本">
                   {notebookNoteTemplates.map(template => (
                     <label
                       key={template.title}
-                      style={['醫師交代與待追蹤事項', '日常觀察', '成長里程碑'].includes(template.title)
-                        ? { gridColumn: '1 / -1' }
-                        : undefined}
                       className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60"
                     >
                       <input

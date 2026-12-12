@@ -1,10 +1,10 @@
 {
   "algorithm": "sha256",
   "files": {
-    "index.html": "7b353db6cca0a274d4624c6513cbf86b6f8f23d548e0d273eafcf4eebc03cc3a",
+    "index.html": "216693171928760d130a141a6c43f04f6d120696f7d32b634eccaa722a6b278d",
     "css/tailwind.css": "b9369ffcced1205025dd4ed16f483d77a08fa9d93087918e79d5bafd35a32df6",
-    "js/app.jsx": "e1ee11c896c94f5346d21cbe335953477baec5cd01058c20e2da439babcf5131",
-    "js/app.bundle.js": "971558a634969b82cd611ea4efc390bddb1f74d12cbc5a862b92126117cfcd06",
+    "js/app.jsx": "7691607f7343093d8edbfcc8cdb1f23b90a1b7eceb6b126a04002e42125c9710",
+    "js/app.bundle.js": "8ed6dbdc1ede19459654122f866316ad777414da5e303d94b9ca6d9da43aad8d",
     "js/babel.min.js": "94b7115c8541575cf17a018cc18586e5dfda0d7784a4bcdefcd1a3781554bea2",
     "js/chart.min.js": "7f2d5f233552eb606ba775ca7e6e6997b3b276c061a025283cdeceda1e9cda63",
     "js/chart-scale.js": "7fab4165d7b763a6c42055c8e41adb249aee5b36df13c7243aed6429b56ea59a",
