@@ -9380,7 +9380,7 @@
                           style={{ '--tw-ring-color': '#000000' }}
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-2" style={{ alignSelf: 'flex-start' }}>
                           {noteVoiceControls}
                           <div className="space-y-1">
                             <button
@@ -9388,6 +9388,7 @@
                               aria-expanded={showNotebookTemplates}
                               aria-controls={showNotebookTemplates ? 'notebook-note-templates' : undefined}
                               onClick={() => setShowNotebookTemplates(value => !value)}
+                              style={{ width: '100%' }}
                               className="shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 bg-white border-slate-300 text-slate-900 hover:bg-slate-50"
                             >
                               <Icon name="book" className="w-4 h-4" />
