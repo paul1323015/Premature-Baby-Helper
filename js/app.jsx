@@ -2096,6 +2096,7 @@
       ));
       const [suggestedNoteCategory, setSuggestedNoteCategory] = React.useState(null);
       const [showNotebookTemplates, setShowNotebookTemplates] = React.useState(false);
+      const [selectedNotebookTemplateTitle, setSelectedNotebookTemplateTitle] = React.useState(null);
       const [showNoteCategoryManager, setShowNoteCategoryManager] = React.useState(false);
       const [newNoteCategory, setNewNoteCategory] = React.useState('');
       const [editingNoteCategory, setEditingNoteCategory] = React.useState(null);
@@ -3824,13 +3825,14 @@
 
       const handleApplyNotebookNoteTemplate = template => {
         const applyTemplate = () => {
-          setShowNotebookTemplates(false);
           setSuggestedNoteCategory(null);
           setNoteTitle(template.title);
           setNoteContent(template.content);
           setIsNotebookFormDraftDirty(true);
           noteContentInputRef.current?.focus();
         };
+        setShowNotebookTemplates(false);
+        setSelectedNotebookTemplateTitle(null);
         if (noteTitle.trim() || noteContent.trim()) {
           requestUnsavedChangeConfirmation(
             applyTemplate,
@@ -9065,28 +9067,17 @@
                             <button
                               type="button"
                               aria-expanded={showNotebookTemplates}
-                              aria-controls={showNotebookTemplates ? 'notebook-note-templates' : undefined}
-                              onClick={() => setShowNotebookTemplates(value => !value)}
+                              aria-controls={showNotebookTemplates ? 'notebook-note-template-dialog' : undefined}
+                              onClick={() => {
+                                setSelectedNotebookTemplateTitle(null);
+                                setShowNotebookTemplates(true);
+                              }}
                               style={{ width: '100%' }}
                               className="shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 bg-white border-slate-300 text-slate-900 hover:bg-slate-50"
                             >
                               <Icon name="book" className="w-4 h-4" />
-                              {showNotebookTemplates ? '收起範本' : '快速套用範本'}
+                              快速套用範本
                             </button>
-                            {showNotebookTemplates && (
-                              <div id="notebook-note-templates" className="flex flex-col gap-2" style={{ width: '100%', contain: 'inline-size' }} role="group" aria-label="快速筆記範本">
-                                {notebookNoteTemplates.map(template => (
-                                  <button
-                                    key={template.title}
-                                    type="button"
-                                    onClick={() => handleApplyNotebookNoteTemplate(template)}
-                                    className="w-full flex items-center gap-2 px-3 py-2.5 text-left rounded-xl border border-slate-200 font-bold transition-colors bg-white text-slate-700 hover:bg-amber-50/60"
-                                  >
-                                    {template.title}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
                           </div>
                           <button
                             type="button"
@@ -9364,6 +9355,69 @@
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {showNotebookTemplates && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+              <div
+                id="notebook-note-template-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="notebook-note-template-title"
+                aria-describedby="notebook-note-template-description"
+                className="w-full max-w-md p-5 rounded-2xl border shadow-xl bg-white space-y-4 max-h-[calc(100vh-2rem)] overflow-y-auto"
+              >
+                <div className="flex items-center justify-between pb-3 border-b">
+                  <h3 id="notebook-note-template-title" className="font-bold text-base text-amber-800">
+                    選擇筆記範本
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label="關閉範本選擇"
+                    onClick={() => {
+                      setShowNotebookTemplates(false);
+                      setSelectedNotebookTemplateTitle(null);
+                      noteContentInputRef.current?.focus();
+                    }}
+                    className="p-1 rounded-lg text-slate-500 hover:bg-slate-100"
+                  >
+                    <Icon name="x" className="w-5 h-5" />
+                  </button>
+                </div>
+                <p id="notebook-note-template-description" className="text-sm text-slate-500">
+                  選擇要套用的筆記範本
+                </p>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="快速筆記範本">
+                  {notebookNoteTemplates.map(template => (
+                    <label key={template.title} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer hover:bg-amber-50/60">
+                      <input
+                        type="radio"
+                        name="notebook-note-template"
+                        value={template.title}
+                        autoFocus={template.title === notebookNoteTemplates[0].title}
+                        checked={selectedNotebookTemplateTitle === template.title}
+                        onChange={() => setSelectedNotebookTemplateTitle(template.title)}
+                        className="accent-blue-600"
+                      />
+                      <span className="font-bold text-slate-700">{template.title}</span>
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={!selectedNotebookTemplateTitle}
+                  onClick={() => {
+                    const selectedTemplate = notebookNoteTemplates.find(template => (
+                      template.title === selectedNotebookTemplateTitle
+                    ));
+                    if (selectedTemplate) handleApplyNotebookNoteTemplate(selectedTemplate);
+                  }}
+                  className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                >
+                  套用範本
+                </button>
               </div>
             </div>
           )}

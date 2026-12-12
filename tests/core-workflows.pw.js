@@ -686,9 +686,12 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  const templateButtons = notebookModal.getByRole('group', { name: '快速筆記範本' }).getByRole('button');
+  const templatePicker = page.getByRole('dialog', { name: '選擇筆記範本' });
+  const templateOptions = templatePicker.getByRole('radio');
   await notebookModal.getByRole('button', { name: '快速套用範本' }).click();
-  await expect(templateButtons).toHaveCount(4);
+  await expect(templatePicker).toBeVisible();
+  await expect(templateOptions).toHaveCount(4);
+  await templatePicker.getByRole('button', { name: '關閉範本選擇' }).click();
   await titleInput.click();
   await expect.poll(() => titleInput.evaluate(input => getComputedStyle(input).boxShadow))
     .toBe('none');
@@ -702,15 +705,9 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await page.keyboard.press('Tab');
   await expect(notebookModal.getByRole('button', { name: '測試麥克風' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(notebookModal.getByRole('button', { name: '收起範本' })).toBeFocused();
+  await expect(notebookModal.getByRole('button', { name: '快速套用範本' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(templateButtons.nth(0)).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(templateButtons.nth(1)).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(templateButtons.nth(2)).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(templateButtons.nth(3)).toBeFocused();
+  await expect(notebookModal.getByRole('button', { name: '智慧推薦' })).toBeFocused();
   await contentInput.fill('記錄一項重要觀察');
   const searchInput = notebookModal.getByPlaceholder('搜尋筆記標題或內容...');
   const searchBorderColor = await searchInput.evaluate(input => getComputedStyle(input).borderColor);
@@ -925,40 +922,46 @@ test('applies notebook templates and confirms before replacing existing draft co
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  const templates = notebookModal.getByRole('group', { name: '快速筆記範本' });
+  const templatePicker = page.getByRole('dialog', { name: '選擇筆記範本' });
+  const templates = templatePicker.getByRole('radiogroup', { name: '快速筆記範本' });
   const toggleTemplates = notebookModal.getByRole('button', { name: '快速套用範本' });
   await expect(templates).toBeHidden();
-  await toggleTemplates.click();
-  await expect(templates.getByRole('button')).toHaveCount(4);
+  const selectAndApplyTemplate = async title => {
+    await toggleTemplates.click();
+    await expect(templatePicker).toBeVisible();
+    await templatePicker.getByRole('radio', { name: title }).check();
+    await templatePicker.getByRole('button', { name: '套用範本' }).click();
+  };
 
-  await templates.getByRole('button', { name: '回診想問的問題' }).click();
+  await toggleTemplates.click();
+  await expect(templatePicker).toBeVisible();
+  await expect(templates.getByRole('radio')).toHaveCount(4);
+  await expect(templatePicker.getByRole('button', { name: '套用範本' })).toBeDisabled();
+  await templatePicker.getByRole('radio', { name: '回診想問的問題' }).check();
+  await templatePicker.getByRole('button', { name: '套用範本' }).click();
   await expect(titleInput).toHaveValue('回診想問的問題');
   await expect(contentInput).toHaveValue('想詢問的問題：\n\n目前觀察到的情況：\n\n補充資訊：');
   await expect(notebookModal.locator('form select').first()).toHaveValue('回診提問');
-  await expect(templates).toBeHidden();
 
-  await notebookModal.getByRole('button', { name: '快速套用範本' }).click();
-  await templates.getByRole('button', { name: '醫師交代與待追蹤事項' }).click();
+  await selectAndApplyTemplate('醫師交代與待追蹤事項');
   let templateDialog = page.getByRole('alertdialog');
   await expect(templateDialog.getByRole('heading', { name: '要套用筆記範本嗎？' })).toBeVisible();
   await templateDialog.getByRole('button', { name: '保留草稿' }).click();
   await expect(titleInput).toHaveValue('回診想問的問題');
 
-  await templates.getByRole('button', { name: '日常觀察' }).click();
+  await selectAndApplyTemplate('日常觀察');
   templateDialog = page.getByRole('alertdialog');
   await templateDialog.getByRole('button', { name: '套用範本' }).click();
   await expect(titleInput).toHaveValue('日常觀察');
   await expect(contentInput).toHaveValue('日期／時間：\n\n觀察內容：\n\n後續想記錄：');
 
-  await notebookModal.getByRole('button', { name: '快速套用範本' }).click();
-  await templates.getByRole('button', { name: '成長里程碑' }).click();
+  await selectAndApplyTemplate('成長里程碑');
   templateDialog = page.getByRole('alertdialog');
   await templateDialog.getByRole('button', { name: '套用範本' }).click();
   await expect(titleInput).toHaveValue('成長里程碑');
   await expect(contentInput).toHaveValue('日期：\n矯正月齡／實際月齡：\n新發現的能力或變化：\n補充觀察：');
 
-  await notebookModal.getByRole('button', { name: '快速套用範本' }).click();
-  await templates.getByRole('button', { name: '日常觀察' }).click();
+  await selectAndApplyTemplate('日常觀察');
   templateDialog = page.getByRole('alertdialog');
   await templateDialog.getByRole('button', { name: '套用範本' }).click();
   await expect(titleInput).toHaveValue('日常觀察');
