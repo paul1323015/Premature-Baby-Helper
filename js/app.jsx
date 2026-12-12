@@ -9416,6 +9416,7 @@
                             }}
                             className="shrink-0 flex items-center gap-1 px-2 py-2 text-xs font-bold rounded-xl border transition-colors disabled:opacity-50 bg-white border-slate-300 text-slate-900 hover:bg-slate-50"
                           >
+                            <Icon name="sparkles" className="w-4 h-4" />
                             {suggestedNoteCategory ? '取消推薦' : '智慧推薦'}
                           </button>
                           {suggestedNoteCategory && (

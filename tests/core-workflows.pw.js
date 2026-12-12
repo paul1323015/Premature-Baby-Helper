@@ -662,6 +662,7 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
   const mobileSmartRecommendationBox = await smartRecommendationButton.boundingBox();
+  await expect(smartRecommendationButton.locator('svg')).toHaveCount(1);
   expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
   expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
   expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileMicrophoneTestBox.y + mobileMicrophoneTestBox.height);
