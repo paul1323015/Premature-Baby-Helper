@@ -1437,7 +1437,11 @@ test('shows local system information and copies it only when requested', async (
   await expect(systemInfo).toContainText('瀏覽器：Google Chrome 131.0.6778.0');
   await expect.poll(() => page.evaluate(() => window.__copiedSystemInfo)).toBeUndefined();
 
-  await systemInfo.getByRole('button', { name: '複製裝置資訊' }).click();
+  const copySystemInfoButton = systemInfo.getByRole('button', { name: '複製裝置資訊' });
+  const copyButtonBox = await copySystemInfoButton.boundingBox();
+  const copyButtonRowBox = await copySystemInfoButton.locator('..').boundingBox();
+  expect(copyButtonBox.x + copyButtonBox.width).toBeCloseTo(copyButtonRowBox.x + copyButtonRowBox.width, 1);
+  await copySystemInfoButton.click();
   await expect(page.getByText('📋 裝置資訊已複製到剪貼簿！')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__copiedSystemInfo)).toBe(
     '巴掌小太陽裝置資訊\n裝置型號：Pixel 8\n作業系統：Android 14\n瀏覽器：Google Chrome 131.0.6778.0'

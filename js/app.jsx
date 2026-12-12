@@ -10109,13 +10109,15 @@
                     <p className="text-[11px] text-slate-500 leading-relaxed">
                       資訊由瀏覽器在本機提供，部分裝置可能無法取得精確型號或版本。只有按下複製時才會寫入剪貼簿，不會上傳。
                     </p>
-                    <button
-                      type="button"
-                      onClick={handleCopySystemInfo}
-                      className="px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 shadow-sm"
-                    >
-                      複製裝置資訊
-                    </button>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleCopySystemInfo}
+                        className="px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 shadow-sm"
+                      >
+                        複製裝置資訊
+                      </button>
+                    </div>
                   </div>
 
                   {/* 🌸 溫馨陪伴理念卡片 */}
