@@ -8964,7 +8964,7 @@
                           {noteContent.length}/{NOTE_CONTENT_MAX_LENGTH}
                         </span>
                       </label>
-                      <div className="flex flex-row items-start gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                         <textarea
                           ref={noteContentInputRef}
                           rows={5}
@@ -8979,7 +8979,7 @@
                           style={{ '--tw-ring-color': '#000000' }}
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
-                        <div className="flex flex-col gap-2" style={{ alignSelf: 'flex-start', width: '110px', minWidth: '110px' }}>
+                        <div className="flex flex-col gap-2 ml-auto" style={{ minWidth: '110px' }}>
                           <div className="space-y-1">
                             <button
                               type="button"

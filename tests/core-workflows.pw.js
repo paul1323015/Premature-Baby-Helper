@@ -643,7 +643,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...')).toHaveValue('');
 });
 
-test('keeps notebook voice controls to the right of the content field on mobile and desktop', async ({ page }) => {
+test('keeps notebook content full-width on mobile and right-aligns voice controls', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
@@ -661,9 +661,9 @@ test('keeps notebook voice controls to the right of the content field on mobile 
   const mobileVoiceButtonBox = await voiceInputButton.boundingBox();
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
-  expect(mobileContentBox.width).toBeGreaterThan(mobileTemplateToggleBox.width);
-  expect(mobileTemplateToggleBox.x).toBeGreaterThanOrEqual(mobileContentBox.x + mobileContentBox.width);
-  expect(mobileTemplateToggleBox.y).toBe(mobileContentBox.y);
+  expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
+  expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
+  expect(mobileTemplateToggleBox.x + mobileTemplateToggleBox.width).toBe(mobileContentBox.x + mobileContentBox.width);
   expect(mobileVoiceButtonBox.x).toBe(mobileTemplateToggleBox.x);
   expect(mobileMicrophoneTestBox.x).toBe(mobileTemplateToggleBox.x);
   expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileTemplateToggleBox.y + mobileTemplateToggleBox.height);
