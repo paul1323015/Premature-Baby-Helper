@@ -8999,10 +8999,11 @@
                           {noteVoiceControls}
                         </div>
                       </div>
-                      {noteVoiceField !== null && (
+                      {noteVoiceField !== null ? (
                         <p role="status" aria-live="polite" className="mt-1 text-[10px] font-bold text-red-600">正在聆聽，辨識結果將輸入至{noteVoiceField === 'title' ? '標題' : noteVoiceField === 'category' ? '標籤分類' : noteVoiceField === 'newCategory' ? '新增分類名稱' : noteVoiceField === 'search' ? '搜尋欄' : '筆記內容'}；再次點擊可停止。</p>
+                      ) : (
+                        <p className="mt-1 text-[10px] text-slate-400">語音辨識需允許麥克風，處理方式依瀏覽器與裝置而異。</p>
                       )}
-                      <p className="mt-1 text-[10px] text-slate-400">語音辨識需允許麥克風，處理方式依瀏覽器與裝置而異。</p>
                       <p className="mt-1 text-[10px] text-slate-400">麥克風測試錄音最長 5 秒，只暫存在此裝置供播放確認，不會上傳。</p>
                       {noteMicTestStatus === 'requesting' && (
                         <p role="status" aria-live="polite" className="mt-1 text-[10px] font-bold text-slate-800">正在等待麥克風權限，請依瀏覽器提示選擇允許。</p>

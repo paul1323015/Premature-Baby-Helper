@@ -674,6 +674,33 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   expect(desktopVoiceButtonBox.y).toBeLessThan(desktopContentBox.y + desktopContentBox.height);
 });
 
+test('keeps the notebook form layout stable while voice input is active', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.SpeechRecognition = class {
+      start() {}
+      stop() {}
+      abort() {}
+    };
+  });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  const microphoneHelp = notebookModal.getByText('麥克風測試錄音最長 5 秒，只暫存在此裝置供播放確認，不會上傳。');
+  const addNoteButton = notebookModal.getByRole('button', { name: '➕ 新增筆記' });
+  const initialMicrophoneHelpY = (await microphoneHelp.boundingBox()).y;
+  const initialAddNoteButtonY = (await addNoteButton.boundingBox()).y;
+
+  await notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' }).click();
+  await expect(notebookModal.getByRole('status')).toContainText('正在聆聽');
+  await expect(notebookModal.getByRole('button', { name: '停止筆記內容語音輸入' })).toBeVisible();
+  expect((await microphoneHelp.boundingBox()).y).toBe(initialMicrophoneHelpY);
+  expect((await addNoteButton.boundingBox()).y).toBe(initialAddNoteButtonY);
+});
+
 test('saves notebook and doctor notes and persists night-mode preference', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟筆記本').click();
