@@ -9380,7 +9380,7 @@
                           style={{ '--tw-ring-color': '#000000' }}
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
-                        <div className="flex flex-col gap-2" style={{ alignSelf: 'flex-start' }}>
+                        <div className="flex flex-col gap-2" style={{ alignSelf: 'flex-start', minWidth: '110px' }}>
                           {noteVoiceControls}
                           <div className="space-y-1">
                             <button
@@ -9395,7 +9395,7 @@
                               {showNotebookTemplates ? '收起範本' : '快速套用範本'}
                             </button>
                             {showNotebookTemplates && (
-                              <div id="notebook-note-templates" className="flex flex-wrap gap-2" role="group" aria-label="快速筆記範本">
+                              <div id="notebook-note-templates" className="flex flex-wrap gap-2" style={{ width: '100%', contain: 'inline-size' }} role="group" aria-label="快速筆記範本">
                                 {notebookNoteTemplates.map(template => (
                                   <button
                                     key={template.title}
