@@ -662,6 +662,7 @@ test('keeps notebook content full-width on mobile and right-aligns voice control
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
   expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
+  expect(mobileTemplateToggleBox.width).toBeLessThan(mobileContentBox.width * 0.6);
   expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
   expect(mobileTemplateToggleBox.x + mobileTemplateToggleBox.width).toBe(mobileContentBox.x + mobileContentBox.width);
   expect(mobileVoiceButtonBox.x).toBe(mobileTemplateToggleBox.x);

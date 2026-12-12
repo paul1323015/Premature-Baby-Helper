@@ -8979,7 +8979,7 @@
                           style={{ '--tw-ring-color': '#000000' }}
                           className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white resize-y focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
-                        <div className="flex flex-col gap-2 ml-auto" style={{ minWidth: '110px' }}>
+                        <div className="flex flex-col gap-2" style={{ width: 'fit-content', minWidth: '110px', marginLeft: 'auto' }}>
                           <div className="space-y-1">
                             <button
                               type="button"
