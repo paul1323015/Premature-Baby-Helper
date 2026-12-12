@@ -655,22 +655,17 @@ test('gives the notebook content field full width on mobile and keeps voice cont
   const voiceInputButton = notebookModal.getByRole('button', { name: '開始語音輸入至目前選取欄位' });
   const microphoneTestButton = notebookModal.getByRole('button', { name: '測試麥克風' });
   const templateToggle = notebookModal.getByRole('button', { name: '快速套用範本' });
-  const smartRecommendationButton = notebookModal.getByRole('button', { name: '智慧推薦' });
+  await expect(notebookModal.getByRole('button', { name: '智慧推薦' })).toHaveCount(0);
   await expect(contentInput).toHaveAttribute('rows', '5');
   const mobileContentBox = await contentInput.boundingBox();
   const mobileVoiceButtonBox = await voiceInputButton.boundingBox();
   const mobileMicrophoneTestBox = await microphoneTestButton.boundingBox();
   const mobileTemplateToggleBox = await templateToggle.boundingBox();
-  const mobileSmartRecommendationBox = await smartRecommendationButton.boundingBox();
-  await expect(smartRecommendationButton.locator('svg')).toHaveCount(1);
   expect(mobileContentBox.width).toBeGreaterThan(375 * 0.65);
   expect(mobileVoiceButtonBox.y).toBeGreaterThanOrEqual(mobileContentBox.y + mobileContentBox.height);
   expect(mobileTemplateToggleBox.y).toBeGreaterThanOrEqual(mobileMicrophoneTestBox.y + mobileMicrophoneTestBox.height);
-  expect(mobileSmartRecommendationBox.y).toBeGreaterThanOrEqual(mobileTemplateToggleBox.y + mobileTemplateToggleBox.height);
   await expect(templateToggle).toHaveCSS('border-radius', await voiceInputButton.evaluate(button => getComputedStyle(button).borderRadius));
   await expect(templateToggle).toHaveCSS('border-color', await voiceInputButton.evaluate(button => getComputedStyle(button).borderColor));
-  await expect(smartRecommendationButton).toHaveCSS('border-radius', await templateToggle.evaluate(button => getComputedStyle(button).borderRadius));
-  await expect(smartRecommendationButton).toHaveCSS('border-color', await templateToggle.evaluate(button => getComputedStyle(button).borderColor));
 
   await page.setViewportSize({ width: 1024, height: 900 });
   const desktopContentBox = await contentInput.boundingBox();
@@ -707,7 +702,7 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await page.keyboard.press('Tab');
   await expect(notebookModal.getByRole('button', { name: '快速套用範本' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(notebookModal.getByRole('button', { name: '智慧推薦' })).toBeFocused();
+  await expect(notebookModal.getByRole('button', { name: '➕ 新增筆記' })).toBeFocused();
   await contentInput.fill('記錄一項重要觀察');
   const searchInput = notebookModal.getByPlaceholder('搜尋筆記標題或內容...');
   const searchBorderColor = await searchInput.evaluate(input => getComputedStyle(input).borderColor);
@@ -745,7 +740,7 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
 });
 
-test('recommends notebook categories on demand without applying automatically', async ({ page }) => {
+test('removes notebook category recommendations while keeping manual category selection', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify([
       '回診提問',
@@ -761,55 +756,11 @@ test('recommends notebook categories on demand without applying automatically', 
     has: page.getByRole('heading', { name: '筆記本' })
   });
   const categorySelect = notebookModal.locator('form select').first();
-  const initialCategory = await categorySelect.inputValue();
-  const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
-  const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
-  await expect(notebookModal.getByText('建議分類：回診提問')).toHaveCount(0);
-
-  await titleInput.fill('想詢問醫師回診追蹤檢查');
-  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
-  const suggestion = notebookModal.locator('[role="status"]').filter({ hasText: '建議分類：回診提問' });
-  const suggestionText = suggestion.getByText('建議分類：回診提問');
-  const applySuggestionButton = suggestion.getByRole('button', { name: '套用推薦分類：回診提問' });
-  await expect(suggestionText).toBeVisible();
-  await expect(suggestion).toHaveCSS('flex-wrap', 'wrap');
-  await expect(suggestionText).toHaveCSS('white-space', 'nowrap');
-  await expect(applySuggestionButton).toHaveCSS('white-space', 'nowrap');
-  await expect(applySuggestionButton).toHaveCSS('flex-shrink', '0');
-  await expect(categorySelect).toHaveValue(initialCategory);
-  const cancelSuggestionButton = notebookModal.getByRole('button', { name: '取消推薦' });
-  await expect(cancelSuggestionButton).toBeVisible();
-  await cancelSuggestionButton.click();
-  await expect(suggestion).toHaveCount(0);
-  await expect(categorySelect).toHaveValue(initialCategory);
-  await expect(notebookModal.getByRole('button', { name: '智慧推薦' })).toBeVisible();
-  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
-  await expect(suggestionText).toBeVisible();
-  await expect(categorySelect).toHaveValue(initialCategory);
-  await applySuggestionButton.click();
-  await expect(categorySelect).toHaveValue('回診提問');
-
-  await titleInput.fill('餵奶情況');
-  await contentInput.fill('餵奶量與喝奶情況');
-  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
-  await expect(notebookModal.getByText('建議分類：餵奶紀錄')).toBeVisible();
-  await expect(categorySelect).toHaveValue('回診提問');
-  await notebookModal.getByRole('button', { name: '套用推薦分類：餵奶紀錄' }).click();
+  await expect(categorySelect).toBeVisible();
+  await expect(notebookModal.getByRole('button', { name: '智慧推薦' })).toHaveCount(0);
+  await expect(notebookModal.getByText('建議分類：', { exact: false })).toHaveCount(0);
+  await categorySelect.selectOption('餵奶紀錄');
   await expect(categorySelect).toHaveValue('餵奶紀錄');
-
-  await titleInput.fill('回診體重');
-  await contentInput.fill('');
-  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
-  await expect(page.getByText('ℹ️ 內容可能符合多個分類，請自行選擇。')).toBeVisible();
-  await expect(categorySelect).toHaveValue('餵奶紀錄');
-  await expect(notebookModal.getByText('建議分類：回診提問')).toHaveCount(0);
-
-  await titleInput.fill('一般文字');
-  await contentInput.fill('沒有明確分類依據');
-  await notebookModal.getByRole('button', { name: '智慧推薦' }).click();
-  await expect(page.getByText('ℹ️ 目前無法明確判斷分類，請自行選擇。')).toBeVisible();
-  await expect(categorySelect).toHaveValue('餵奶紀錄');
-  await expect(notebookModal.getByText('建議分類：餵奶紀錄')).toHaveCount(0);
 });
 
 test('allows 2000 notebook entries and 2000 characters per note', async ({ page }) => {
