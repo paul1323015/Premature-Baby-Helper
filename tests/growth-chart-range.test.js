@@ -55,7 +55,7 @@ describe('growth chart month range', () => {
     expect(appSource).toMatch(/const canShowPercentiles = !useChronoAxis && Boolean\(babyInfo\.dueDate\)/);
     expect(appSource).toMatch(/showPercentiles && canShowPercentiles && percentileIndices\.map/);
     expect(appSource).toMatch(/if \(showPercentiles && babyInfo\.dueDate\)/);
-    expect(appSource).toContain('預產期前僅顯示測量點，不提供 WHO 百分位判讀。');
+    expect(appSource).toContain('預產期前的測量點僅供趨勢查看，不提供 WHO 百分位判讀；請由醫療團隊使用適合早產兒的生長曲線評估。');
   });
 
   test('measurement positions use day-based age while labels use calendar age', () => {
