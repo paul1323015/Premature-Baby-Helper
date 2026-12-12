@@ -2206,6 +2206,7 @@
         initialNotebookFormDraft?.isCustomNoteCategory || false
       ));
       const [suggestedNoteCategory, setSuggestedNoteCategory] = React.useState(null);
+      const [showNotebookTemplates, setShowNotebookTemplates] = React.useState(false);
       const [showNoteCategoryManager, setShowNoteCategoryManager] = React.useState(false);
       const [newNoteCategory, setNewNoteCategory] = React.useState('');
       const [editingNoteCategory, setEditingNoteCategory] = React.useState(null);
@@ -4077,11 +4078,16 @@
         {
           title: '日常觀察',
           content: '日期／時間：\n\n觀察內容：\n\n後續想記錄：'
+        },
+        {
+          title: '成長里程碑',
+          content: '日期：\n矯正月齡／實際月齡：\n新發現的能力或變化：\n補充觀察：'
         }
       ];
 
       const handleApplyNotebookNoteTemplate = template => {
         const applyTemplate = () => {
+          setShowNotebookTemplates(false);
           setSuggestedNoteCategory(null);
           setNoteTitle(template.title);
           setNoteContent(template.content);
@@ -4197,6 +4203,7 @@
 
         if (editingNoteId !== null) handleCancelEditNote(false);
         cancelNoteMicTest();
+        setShowNotebookTemplates(false);
         setShowNotesModal(false);
       };
 
@@ -4204,6 +4211,7 @@
         setShowNoteDiscardDialog(false);
         handleCancelEditNote(false);
         cancelNoteMicTest();
+        setShowNotebookTemplates(false);
         setShowNotesModal(false);
       };
 
@@ -9375,19 +9383,29 @@
 
                     <div>
                       <div className="mb-2 space-y-1">
-                        <p className="text-[11px] font-bold text-slate-600">快速套用範本</p>
-                        <div className="flex flex-wrap gap-2" role="group" aria-label="快速筆記範本">
-                          {notebookNoteTemplates.map(template => (
-                            <button
-                              key={template.title}
-                              type="button"
-                              onClick={() => handleApplyNotebookNoteTemplate(template)}
-                              className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
-                            >
-                              {template.title}
-                            </button>
-                          ))}
-                        </div>
+                        <button
+                          type="button"
+                          aria-expanded={showNotebookTemplates}
+                          aria-controls={showNotebookTemplates ? 'notebook-note-templates' : undefined}
+                          onClick={() => setShowNotebookTemplates(value => !value)}
+                          className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                        >
+                          {showNotebookTemplates ? '收起範本' : '快速套用範本'}
+                        </button>
+                        {showNotebookTemplates && (
+                          <div id="notebook-note-templates" className="flex flex-wrap gap-2" role="group" aria-label="快速筆記範本">
+                            {notebookNoteTemplates.map(template => (
+                              <button
+                                key={template.title}
+                                type="button"
+                                onClick={() => handleApplyNotebookNoteTemplate(template)}
+                                className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                              >
+                                {template.title}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                         <span>筆記內容 (純文字，最多 {NOTE_CONTENT_MAX_LENGTH} 字)</span>
