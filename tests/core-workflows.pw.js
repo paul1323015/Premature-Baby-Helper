@@ -888,7 +888,8 @@ test('applies notebook templates and confirms before replacing existing draft co
   await toggleTemplates.click();
   await expect(templatePicker).toBeVisible();
   await expect(templates.getByRole('radio')).toHaveCount(4);
-  await expect(templatePicker.getByRole('button', { name: '套用範本' })).toBeDisabled();
+  await expect(templatePicker.getByRole('radio', { name: '回診想問的問題' })).toBeChecked();
+  await expect(templatePicker.getByRole('button', { name: '套用範本' })).toBeEnabled();
   await templatePicker.getByRole('radio', { name: '回診想問的問題' }).check();
   await templatePicker.getByRole('button', { name: '套用範本' }).click();
   await expect(titleInput).toHaveValue('回診想問的問題');

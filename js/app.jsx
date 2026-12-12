@@ -8986,7 +8986,7 @@
                               aria-expanded={showNotebookTemplates}
                               aria-controls={showNotebookTemplates ? 'notebook-note-template-dialog' : undefined}
                               onClick={() => {
-                                setSelectedNotebookTemplateTitle(null);
+                                setSelectedNotebookTemplateTitle(notebookNoteTemplates[0].title);
                                 setShowNotebookTemplates(true);
                               }}
                               style={{ width: '100%' }}
