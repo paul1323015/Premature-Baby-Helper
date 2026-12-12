@@ -9074,13 +9074,13 @@
                               {showNotebookTemplates ? '收起範本' : '快速套用範本'}
                             </button>
                             {showNotebookTemplates && (
-                              <div id="notebook-note-templates" className="flex flex-wrap gap-2" style={{ width: '100%', contain: 'inline-size' }} role="group" aria-label="快速筆記範本">
+                              <div id="notebook-note-templates" className="flex flex-col gap-2" style={{ width: '100%', contain: 'inline-size' }} role="group" aria-label="快速筆記範本">
                                 {notebookNoteTemplates.map(template => (
                                   <button
                                     key={template.title}
                                     type="button"
                                     onClick={() => handleApplyNotebookNoteTemplate(template)}
-                                    className="px-3 py-1.5 rounded-full border font-medium transition-colors bg-white text-slate-600 border-slate-300 hover:bg-amber-50/50"
+                                    className="w-full flex items-center gap-2 px-3 py-2.5 text-left rounded-xl border border-slate-200 font-bold transition-colors bg-white text-slate-700 hover:bg-amber-50/60"
                                   >
                                     {template.title}
                                   </button>
