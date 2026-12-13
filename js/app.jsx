@@ -8847,8 +8847,9 @@
 
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <div className="w-full sm:w-1/3">
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">標籤分類</label>
+                        <label htmlFor="notebook-category-select" className="block text-[11px] font-bold text-slate-600 mb-1">標籤分類</label>
                         <select
+                          id="notebook-category-select"
                           value={isCustomNoteCategory ? '' : noteCategory}
                           onFocus={() => setNoteVoiceTarget('category')}
                           onChange={(e) => {
@@ -8891,11 +8892,12 @@
                         )}
                       </div>
                       <div className="w-full sm:w-2/3">
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
+                        <label htmlFor="notebook-note-title" className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                           <span>標題（選填，最多 30 字）</span>
                           <span className="text-[10px] text-slate-400">{noteTitle.length}/30</span>
                         </label>
                         <input
+                          id="notebook-note-title"
                           ref={noteTitleInputRef}
                           type="text"
                           maxLength={30}
@@ -8913,7 +8915,7 @@
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
+                      <label htmlFor="notebook-note-content" className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                         <span>筆記內容 (純文字，最多 {NOTE_CONTENT_MAX_LENGTH} 字)</span>
                         <span className={`text-[10px] ${noteContent.length >= NOTE_CONTENT_MAX_LENGTH ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
                           {noteContent.length}/{NOTE_CONTENT_MAX_LENGTH}
@@ -8921,6 +8923,7 @@
                       </label>
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                         <textarea
+                          id="notebook-note-content"
                           ref={noteContentInputRef}
                           rows={5}
                           maxLength={NOTE_CONTENT_MAX_LENGTH}
@@ -9029,6 +9032,7 @@
                   <div className="space-y-2 pt-1">
                     <div className="flex items-center gap-2">
                       <input
+                        id="notebook-search-input"
                         ref={noteSearchInputRef}
                         type="search"
                         value={noteSearchQuery}
@@ -9698,8 +9702,9 @@
                 </div>
 
                 <div className="space-y-2">
-                  <label className="font-bold text-slate-700 block">時間範圍</label>
+                  <label htmlFor="pdf-export-date-range" className="font-bold text-slate-700 block">時間範圍</label>
                   <select
+                    id="pdf-export-date-range"
                     value={pdfExportDraft.range}
                     onChange={(event) => setPdfExportDraft((current) => ({ ...current, range: event.target.value }))}
                     className="w-full border border-slate-300 rounded-xl px-3 py-2.5 bg-white"
