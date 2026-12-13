@@ -1012,6 +1012,17 @@ test('allows an empty notebook title and uses the first content line as its disp
   ]);
   await expect(notebookModal.getByRole('heading', { name: '寶寶今天狀況穩定，吃奶量也有進步' })).toBeVisible();
   await expect(titleInput).toHaveValue('');
+  await notebookModal.getByTitle('編輯筆記').click();
+  await expect(titleInput).toHaveValue('寶寶今天狀況穩定，吃奶量也有進步');
+  await expect(notebookModal.getByText('16/30')).toBeVisible();
+  await notebookModal.getByRole('button', { name: '💾 儲存修改' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual([
+    expect.objectContaining({
+      title: '',
+      content: '寶寶今天狀況穩定，吃奶量也有進步\n持續觀察'
+    })
+  ]);
+  await expect(titleInput).toHaveValue('');
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 });
 

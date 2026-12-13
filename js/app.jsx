@@ -3707,6 +3707,12 @@
         || note.content?.split(/\r?\n/).map(line => line.trim()).find(Boolean)?.slice(0, 30)
         || '未命名筆記'
       );
+      const editingNote = editingNoteId === null
+        ? null
+        : notes.find(note => note.id === editingNoteId);
+      const noteTitleInputValue = editingNote && !noteTitle.trim()
+        ? getNoteDisplayTitle(editingNote)
+        : noteTitle;
 
       const notebookNoteTemplates = [
         {
@@ -8894,7 +8900,7 @@
                       <div className="w-full sm:w-2/3">
                         <label htmlFor="notebook-note-title" className="block text-[11px] font-bold text-slate-600 mb-1 flex flex-wrap justify-between">
                           <span>標題（選填，最多 30 字）</span>
-                          <span className="text-[10px] text-slate-400">{noteTitle.length}/30</span>
+                          <span className="text-[10px] text-slate-400">{noteTitleInputValue.length}/30</span>
                         </label>
                         <input
                           id="notebook-note-title"
@@ -8902,7 +8908,7 @@
                           type="text"
                           maxLength={30}
                           placeholder="留白時會使用筆記內容第一行"
-                          value={noteTitle}
+                          value={noteTitleInputValue}
                           onFocus={() => setNoteVoiceTarget('title')}
                           onChange={(e) => {
                             setNoteTitle(e.target.value);
