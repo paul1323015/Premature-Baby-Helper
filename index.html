@@ -23,6 +23,10 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .header-tools { -ms-overflow-style: none; scrollbar-width: none; max-width: 100%; }
     .header-tools::-webkit-scrollbar { display: none; }
+    @media (hover: none) {
+      .header-tools button:hover,
+      .header-tools a:hover { background-color: #d97706; }
+    }
     .ai-chat-panel {
       height: min(42rem, calc(100dvh - 11rem));
       min-height: 30rem;
