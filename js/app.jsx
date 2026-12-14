@@ -1685,6 +1685,8 @@
       const CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY = 'sun_baby_custom_temperature_method_suggestions_v1';
       const VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccination_location_suggestions_v1';
       const CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY = 'sun_baby_custom_dose_unit_suggestions_v1';
+      const NOTE_TITLE_SUGGESTIONS_STORAGE_KEY = 'sun_baby_note_title_suggestions_v1';
+      const NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY = 'sun_baby_note_category_suggestions_v1';
       const INPUT_SUGGESTION_BACKUP_FIELDS = [
         'vaccineNameSuggestions',
         'foodNameSuggestions',
@@ -1694,7 +1696,9 @@
         'customFeedingMethodSuggestions',
         'customTemperatureMethodSuggestions',
         'vaccinationLocationSuggestions',
-        'customDoseUnitSuggestions'
+        'customDoseUnitSuggestions',
+        'notebookTitleSuggestions',
+        'noteCategorySuggestions'
       ];
       const normalizeInputSuggestions = suggestions => {
         const seen = new Set();
@@ -2085,6 +2089,13 @@
         }
         return [];
       });
+      const [noteTitleSuggestions, setNoteTitleSuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          NOTE_TITLE_SUGGESTIONS_STORAGE_KEY,
+          notes.filter(note => typeof note?.title === 'string'),
+          'title'
+        )
+      ));
       const NOTE_CATEGORY_MAX_LENGTH = 20;
       const NOTE_CONTENT_MAX_LENGTH = 2000;
       const NOTE_MAX_COUNT = 2000;
@@ -2136,6 +2147,15 @@
           ...notes.map(note => note.category || note.tag)
         ].filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類'))];
       });
+      const [noteCategorySuggestions, setNoteCategorySuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY,
+          noteCategories
+            .filter(category => !defaultNoteCategories.includes(category))
+            .map(title => ({ title })),
+          'title'
+        )
+      ));
 
       // Notebook Form & Editing States
       const [noteCategory, setNoteCategory] = React.useState(() => {
@@ -2333,6 +2353,8 @@
         FOOD_NAME_SUGGESTIONS_STORAGE_KEY,
         CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY,
         CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY,
+        NOTE_TITLE_SUGGESTIONS_STORAGE_KEY,
+        NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY,
         CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY,
         CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY,
         CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY,
@@ -2736,6 +2758,8 @@
         foodNameSuggestions,
         careCalendarNameSuggestions,
         careReminderTitleSuggestions,
+        notebookTitleSuggestions: noteTitleSuggestions,
+        noteCategorySuggestions,
         customMilkTypeSuggestions,
         customFeedingMethodSuggestions,
         customTemperatureMethodSuggestions,
@@ -2994,6 +3018,13 @@
             : Array.isArray(backupData.notebookNotes)
               ? backupData.notebookNotes
               : [];
+        addEntry(NOTE_TITLE_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'notebookTitleSuggestions',
+          importedNotebookNotes
+            .filter(note => typeof note?.title === 'string')
+            .map(note => note.title)
+        ));
         addEntry('sun_baby_notes_v1', importedNotebookNotes);
         addEntry(NOTEBOOK_FORM_DRAFT_STORAGE_KEY, isValidNotebookFormDraft(backupData.notebookFormDraft)
           ? backupData.notebookFormDraft
@@ -3005,6 +3036,11 @@
               ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')
             ])];
         addEntry(noteCategoryStorageKey, normalizeNoteCategorySelection(backupData.noteCategory, restoredNoteCategories));
+        addEntry(NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'noteCategorySuggestions',
+          restoredNoteCategories.filter(category => !defaultNoteCategories.includes(category))
+        ));
         addEntry('sun_baby_note_categories_v1', restoredNoteCategories);
 
         return entries;
@@ -3318,6 +3354,13 @@
               : [];
 
         setNotes(importedNotebookNotes);
+        setNoteTitleSuggestions(getBackupInputSuggestions(
+          backupData,
+          'notebookTitleSuggestions',
+          importedNotebookNotes
+            .filter(note => typeof note?.title === 'string')
+            .map(note => note.title)
+        ));
         const restoredNoteCategories = Array.isArray(backupData.noteCategories)
           ? backupData.noteCategories.filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')
           : [...new Set([
@@ -3325,6 +3368,11 @@
               ...importedNotebookNotes.map(note => note.category || note.tag).filter(category => typeof category === 'string' && category.trim() && category !== '全部' && category !== '未分類')
             ])];
         setNoteCategories(restoredNoteCategories);
+        setNoteCategorySuggestions(getBackupInputSuggestions(
+          backupData,
+          'noteCategorySuggestions',
+          restoredNoteCategories.filter(category => !defaultNoteCategories.includes(category))
+        ));
         const restoredNotebookFormDraft = isValidNotebookFormDraft(backupData.notebookFormDraft)
           ? backupData.notebookFormDraft
           : null;
@@ -3851,6 +3899,10 @@
           clearNotebookFormDraft();
           showToast('📝 已新增筆記！');
         }
+        rememberInputSuggestion(noteTitle, noteTitleSuggestions, setNoteTitleSuggestions, NOTE_TITLE_SUGGESTIONS_STORAGE_KEY);
+        if (isCustomNoteCategory) {
+          rememberInputSuggestion(category, noteCategorySuggestions, setNoteCategorySuggestions, NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY);
+        }
         if (category !== '未分類' && !noteCategories.includes(category)) setNoteCategories([...noteCategories, category]);
       };
 
@@ -4023,6 +4075,7 @@
           return;
         }
         setNoteCategories([...noteCategories, category]);
+        rememberInputSuggestion(category, noteCategorySuggestions, setNoteCategorySuggestions, NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY);
         setNewNoteCategory('');
         showToast('✅ 已新增分類！');
       };
@@ -4038,6 +4091,7 @@
           return;
         }
         setNoteCategories(noteCategories.map(item => item === oldCategory ? category : item));
+        rememberInputSuggestion(category, noteCategorySuggestions, setNoteCategorySuggestions, NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY);
         setNotes(notes.map(note => (note.category || note.tag || '未分類') === oldCategory ? { ...note, category } : note));
         if (noteCategory === oldCategory) setNoteCategory(category);
         if (filterNoteCategory === oldCategory) setFilterNoteCategory(category);
@@ -4418,6 +4472,7 @@
             setHasUnsavedReminderFormChanges(false);
             setCareCalendarEvents([]);
             setCareCalendarNameSuggestions([]);
+            setNoteTitleSuggestions([]);
             notifiedReminderIdsRef.current.clear();
             repeatedReminderToastTimesRef.current.clear();
             setVaccinationLogs([]);
@@ -4437,6 +4492,7 @@
             setIsEditingDoctorVisitSummary(false);
             setNotes([]);
             setNoteCategories(defaultNoteCategories);
+            setNoteCategorySuggestions([]);
             setNoteCategory(defaultNoteCategory);
             setIsCustomNoteCategory(false);
             setFilterNoteCategory('全部');
@@ -4533,6 +4589,7 @@
           () => {
             setNotes([]);
             setNoteCategories(defaultNoteCategories);
+            setNoteCategorySuggestions([]);
             setNoteCategory(defaultNoteCategory);
             setIsCustomNoteCategory(false);
             setFilterNoteCategory('全部');
@@ -5878,7 +5935,9 @@
               || !safeSetStorageItem(CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY, '[]')
               || !safeSetStorageItem(CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY, '[]')
               || !safeSetStorageItem(VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY, '[]')
-              || !safeSetStorageItem(CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+              || !safeSetStorageItem(CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(NOTE_TITLE_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(NOTE_CATEGORY_SUGGESTIONS_STORAGE_KEY, '[]')) return;
             setVaccineNameSuggestions([]);
             setFoodNameSuggestions([]);
             setCareCalendarNameSuggestions([]);
@@ -5888,6 +5947,8 @@
             setCustomTemperatureMethodSuggestions([]);
             setVaccinationLocationSuggestions([]);
             setCustomDoseUnitSuggestions([]);
+            setNoteTitleSuggestions([]);
+            setNoteCategorySuggestions([]);
             showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
           }
         );
@@ -9124,6 +9185,8 @@
                                 ref={noteCategoryInputRef}
                                 type="text"
                                 maxLength={NOTE_CATEGORY_MAX_LENGTH}
+                                list="notebook-note-category-suggestions"
+                                autoComplete="off"
                                 value={noteCategory}
                                 onFocus={() => setNoteVoiceTarget('category')}
                                 onChange={(e) => {
@@ -9134,6 +9197,9 @@
                                 style={{ '--tw-ring-color': '#000000' }}
                                 className="min-w-0 flex-1 p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                               />
+                              <datalist id="notebook-note-category-suggestions">
+                                {noteCategorySuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                              </datalist>
                             </div>
                           </div>
                         )}
@@ -9148,6 +9214,8 @@
                           ref={noteTitleInputRef}
                           type="text"
                           maxLength={30}
+                          list="notebook-note-title-suggestions"
+                          autoComplete="off"
                           placeholder="留白時會使用筆記內容第一行"
                           value={noteTitleInputValue}
                           onFocus={() => setNoteVoiceTarget('title')}
@@ -9158,6 +9226,9 @@
                           style={{ '--tw-ring-color': '#000000' }}
                           className="w-full p-2 text-xs border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                         />
+                        <datalist id="notebook-note-title-suggestions">
+                          {noteTitleSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                        </datalist>
                       </div>
                     </div>
 

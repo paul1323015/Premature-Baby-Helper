@@ -75,6 +75,8 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     localStorage.setItem('sun_baby_custom_temperature_method_suggestions_v1', JSON.stringify(['特殊測量']));
     localStorage.setItem('sun_baby_vaccination_location_suggestions_v1', JSON.stringify(['兒科診所']));
     localStorage.setItem('sun_baby_custom_dose_unit_suggestions_v1', JSON.stringify(['支']));
+    localStorage.setItem('sun_baby_note_title_suggestions_v1', JSON.stringify(['備份筆記標題']));
+    localStorage.setItem('sun_baby_note_category_suggestions_v1', JSON.stringify(['備份分類建議']));
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
@@ -136,6 +138,8 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     customTemperatureMethodSuggestions: ['特殊測量'],
     vaccinationLocationSuggestions: ['兒科診所'],
     customDoseUnitSuggestions: ['支'],
+    notebookTitleSuggestions: ['備份筆記標題'],
+    noteCategorySuggestions: ['備份分類建議'],
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
     careCalendarEvents: [expect.objectContaining({
@@ -226,6 +230,8 @@ test('imports a backup, persists its records, and retains them after reload', as
     customTemperatureMethodSuggestions: ['特殊測量'],
     vaccinationLocationSuggestions: ['兒科診所'],
     customDoseUnitSuggestions: ['支'],
+    notebookTitleSuggestions: ['還原筆記標題'],
+    noteCategorySuggestions: ['還原分類建議'],
     doctorNotes: [],
     doctorVisitSummary: '',
     milestones: [],
@@ -307,6 +313,10 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toEqual(['兒科診所']);
   await expect.poll(() => readStoredSuggestions(page, 'sun_baby_custom_dose_unit_suggestions_v1'))
     .toEqual(['支']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_note_title_suggestions_v1'))
+    .toEqual(['還原筆記標題']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_note_category_suggestions_v1'))
+    .toEqual(['還原分類建議']);
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
   ))).toEqual({
@@ -356,6 +366,11 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toHaveValue('跨裝置還原的筆記草稿');
   await expect(notebookModal.getByPlaceholder('在此輸入筆記細節...'))
     .toHaveValue('這段內容還沒有新增成正式筆記');
+  await notebookModal.locator('#notebook-category-select').selectOption('');
+  await expect(notebookModal.locator('#notebook-note-category-suggestions option'))
+    .toHaveAttribute('value', '還原分類建議');
+  await expect(notebookModal.locator('#notebook-note-title-suggestions option'))
+    .toHaveAttribute('value', '還原筆記標題');
   await page.goto('/age-calculator.html');
   await expect(page.getByRole('heading', { name: '計算紀錄' })).toHaveCount(0);
   await expect(page.getByText(/^算法說明：/)).toBeVisible();

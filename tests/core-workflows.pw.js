@@ -402,11 +402,18 @@ test('clears only saved name suggestions without deleting records', async ({ pag
     { id: 'vaccination-log-kept', type: 'vaccination', detail: '保留疫苗' },
     { id: 'food-log-kept', type: 'solidFood', detail: '保留食材' }
   ];
-  await page.addInitScript(({ vaccinationRecords, solidFoodRecords, calendarRecords, careLogs }) => {
+  const notebookNotes = [{
+    id: 'note-kept',
+    category: '保留的分類',
+    title: '保留的筆記標題',
+    content: '筆記內容'
+  }];
+  await page.addInitScript(({ vaccinationRecords, solidFoodRecords, calendarRecords, careLogs, notes }) => {
     localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify(vaccinationRecords));
     localStorage.setItem('sun_baby_solid_food_logs_v1', JSON.stringify(solidFoodRecords));
     localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify(calendarRecords));
     localStorage.setItem('sun_baby_logs_v1', JSON.stringify(careLogs));
+    localStorage.setItem('sun_baby_notes_v1', JSON.stringify(notes));
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['疫苗建議']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['食材建議']));
     localStorage.setItem('sun_baby_care_calendar_name_suggestions_v1', JSON.stringify(['行事曆建議']));
@@ -416,7 +423,9 @@ test('clears only saved name suggestions without deleting records', async ({ pag
     localStorage.setItem('sun_baby_custom_temperature_method_suggestions_v1', JSON.stringify(['特殊測量']));
     localStorage.setItem('sun_baby_vaccination_location_suggestions_v1', JSON.stringify(['兒科診所']));
     localStorage.setItem('sun_baby_custom_dose_unit_suggestions_v1', JSON.stringify(['支']));
-  }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, calendarRecords: calendarEvents, careLogs: logs });
+    localStorage.setItem('sun_baby_note_title_suggestions_v1', JSON.stringify(['筆記標題建議']));
+    localStorage.setItem('sun_baby_note_category_suggestions_v1', JSON.stringify(['分類建議']));
+  }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, calendarRecords: calendarEvents, careLogs: logs, notes: notebookNotes });
 
   await page.goto('/');
   await page.getByTitle('開啟資料管理').click();
@@ -439,10 +448,24 @@ test('clears only saved name suggestions without deleting records', async ({ pag
   await expect.poll(() => readStoredValue(page, 'sun_baby_custom_temperature_method_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_location_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_custom_dose_unit_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_note_title_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_note_category_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(vaccination);
   await expect.poll(() => readStoredValue(page, 'sun_baby_solid_food_logs_v1')).toEqual(solidFood);
   await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual(calendarEvents);
   await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(logs);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(notebookNotes);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_note_categories_v1')).toContain('保留的分類');
+  await dataModal.locator('button').first().click();
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await notebookModal.locator('#notebook-category-select').selectOption('');
+  await expect(notebookModal.getByRole('combobox', { name: '自訂標籤分類' })).toBeVisible();
+  await expect(notebookModal.locator('#notebook-note-category-suggestions option')).toHaveCount(0);
+  await expect(notebookModal.locator('#notebook-note-title-suggestions option')).toHaveCount(0);
+  await expect(notebookModal).toContainText('保留的筆記標題');
 });
 
 test('creates and completes a repeating care reminder', async ({ page }) => {
@@ -803,6 +826,8 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   });
   const titleInput = notebookModal.getByPlaceholder('留白時會使用筆記內容第一行');
   const contentInput = notebookModal.getByPlaceholder('在此輸入筆記細節...');
+  await expect(titleInput).toHaveAttribute('list', 'notebook-note-title-suggestions');
+  await expect(titleInput).toHaveAttribute('autocomplete', 'off');
   const templatePicker = page.getByRole('dialog', { name: '快速套用範本' });
   const templateOptions = templatePicker.getByRole('radio');
   await notebookModal.getByRole('button', { name: '快速套用範本' }).click();
@@ -843,6 +868,10 @@ test('saves notebook and doctor notes and persists night-mode preference', async
       content: '記錄一項重要觀察'
     })])
   );
+  await expect.poll(() => readStoredValue(page, 'sun_baby_note_title_suggestions_v1'))
+    .toEqual(['瀏覽器測試筆記']);
+  await expect(notebookModal.locator('#notebook-note-title-suggestions option'))
+    .toHaveAttribute('value', '瀏覽器測試筆記');
   await notebookModal.getByRole('button').first().click();
 
   await page.getByRole('button', { name: /看診備忘/ }).click();
@@ -860,6 +889,43 @@ test('saves notebook and doctor notes and persists night-mode preference', async
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_theme_mode_v1'))).toBe('dark');
   await page.reload();
   await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
+});
+
+test('suggests notebook categories saved through category management', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('開啟筆記本').click();
+  const notebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await notebookModal.getByRole('button', { name: '管理分類' }).click();
+  await notebookModal.getByLabel('新增分類名稱').fill('早療紀錄');
+  await notebookModal.getByRole('button', { name: '新增', exact: true }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_note_category_suggestions_v1'))
+    .toEqual(['早療紀錄']);
+
+  await notebookModal.getByRole('button', { name: '收起分類管理' }).click();
+  await notebookModal.locator('#notebook-category-select').selectOption('');
+  const categoryInput = notebookModal.getByRole('combobox', { name: '自訂標籤分類' });
+  await expect(categoryInput).toHaveAttribute('list', 'notebook-note-category-suggestions');
+  await expect(categoryInput).toHaveAttribute('autocomplete', 'off');
+  await expect(notebookModal.locator('#notebook-note-category-suggestions option'))
+    .toHaveAttribute('value', '早療紀錄');
+  await categoryInput.fill('早療紀錄');
+  await notebookModal.getByPlaceholder('留白時會使用筆記內容第一行').fill('分類建議測試');
+  await notebookModal.getByPlaceholder('在此輸入筆記細節...').fill('筆記內容');
+  await notebookModal.getByRole('button', { name: '➕ 新增筆記' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ category: '早療紀錄' })])
+  );
+
+  await page.reload();
+  await page.getByTitle('開啟筆記本').click();
+  const reloadedNotebookModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '筆記本' })
+  });
+  await reloadedNotebookModal.locator('#notebook-category-select').selectOption('');
+  await expect(reloadedNotebookModal.locator('#notebook-note-category-suggestions option'))
+    .toHaveAttribute('value', '早療紀錄');
 });
 
 test('removes notebook category recommendations while keeping manual category selection', async ({ page }) => {
