@@ -9408,6 +9408,8 @@
                             ref={newNoteCategoryInputRef}
                             type="text"
                             value={newNoteCategory}
+                            list="notebook-note-category-management-suggestions"
+                            autoComplete="off"
                             onFocus={() => setNoteVoiceTarget('newCategory')}
                             onChange={(e) => setNewNoteCategory(e.target.value)}
                             onKeyDown={(e) => {
@@ -9421,6 +9423,9 @@
                             style={{ '--tw-ring-color': '#000000' }}
                             className="flex-1 min-w-0 p-2 text-xs border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                           />
+                          <datalist id="notebook-note-category-management-suggestions">
+                            {noteCategorySuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                           <button
                             type="button"
                             onClick={handleAddNoteCategory}

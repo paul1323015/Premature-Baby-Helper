@@ -902,6 +902,11 @@ test('suggests notebook categories saved through category management', async ({ 
   await notebookModal.getByRole('button', { name: '新增', exact: true }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_note_category_suggestions_v1'))
     .toEqual(['早療紀錄']);
+  const newCategoryInput = notebookModal.getByLabel('新增分類名稱');
+  await expect(newCategoryInput).toHaveAttribute('list', 'notebook-note-category-management-suggestions');
+  await expect(newCategoryInput).toHaveAttribute('autocomplete', 'off');
+  await expect(notebookModal.locator('#notebook-note-category-management-suggestions option'))
+    .toHaveAttribute('value', '早療紀錄');
 
   await notebookModal.getByRole('button', { name: '收起分類管理' }).click();
   await notebookModal.locator('#notebook-category-select').selectOption('');
