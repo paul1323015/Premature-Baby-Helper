@@ -1679,6 +1679,23 @@
       const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
       const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
       const CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_care_calendar_name_suggestions_v1';
+      const CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY = 'sun_baby_care_reminder_title_suggestions_v1';
+      const CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY = 'sun_baby_custom_milk_type_suggestions_v1';
+      const CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY = 'sun_baby_custom_feeding_method_suggestions_v1';
+      const CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY = 'sun_baby_custom_temperature_method_suggestions_v1';
+      const VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccination_location_suggestions_v1';
+      const CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY = 'sun_baby_custom_dose_unit_suggestions_v1';
+      const INPUT_SUGGESTION_BACKUP_FIELDS = [
+        'vaccineNameSuggestions',
+        'foodNameSuggestions',
+        'careCalendarNameSuggestions',
+        'careReminderTitleSuggestions',
+        'customMilkTypeSuggestions',
+        'customFeedingMethodSuggestions',
+        'customTemperatureMethodSuggestions',
+        'vaccinationLocationSuggestions',
+        'customDoseUnitSuggestions'
+      ];
       const normalizeInputSuggestions = suggestions => {
         const seen = new Set();
         return suggestions
@@ -1704,6 +1721,9 @@
         }
         return normalizeInputSuggestions(records.map(record => record[field]));
       };
+      const getBackupInputSuggestions = (backupData, field, fallbackValues) => (
+        normalizeInputSuggestions(Array.isArray(backupData[field]) ? backupData[field] : fallbackValues)
+      );
       const formatCareLogTemperatureMethod = log => {
         if (log.temperatureMethod === 'custom') return String(log.temperatureMethodCustom || '').trim() || '其他';
         return careLogTemperatureMethodLabels[log.temperatureMethod] || '';
@@ -1915,6 +1935,37 @@
       const [careCalendarNameSuggestions, setCareCalendarNameSuggestions] = React.useState(() => (
         loadInputSuggestions(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, careCalendarEvents, 'title')
       ));
+      const [careReminderTitleSuggestions, setCareReminderTitleSuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY,
+          careReminders.filter(reminder => reminder.title && reminder.title !== '照護提醒'),
+          'title'
+        )
+      ));
+      const [customMilkTypeSuggestions, setCustomMilkTypeSuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY,
+          logs.filter(log => log.type === 'feeding' && log.milkType && !['母乳', '配方奶', '混合'].includes(log.milkType)),
+          'milkType'
+        )
+      ));
+      const [customFeedingMethodSuggestions, setCustomFeedingMethodSuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY,
+          logs.filter(log => log.type === 'feeding' && log.feedingMethod && !['瓶餵', '親餵'].includes(log.feedingMethod)),
+          'feedingMethod'
+        )
+      ));
+      const [customTemperatureMethodSuggestions, setCustomTemperatureMethodSuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY,
+          logs.filter(log => log.type === 'temperature' && log.temperatureMethod === 'custom'),
+          'temperatureMethodCustom'
+        )
+      ));
+      const [vaccinationLocationSuggestions, setVaccinationLocationSuggestions] = React.useState(() => (
+        loadInputSuggestions(VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY, vaccinationLogs, 'location')
+      ));
       const getSolidFoodRecordForLog = log => log.type === 'solidFood' ? solidFoodLogs.find(record => (
         record.id === log.sourceId
         || (record.date === log.date && log.detail?.includes(record.foodName))
@@ -1972,6 +2023,13 @@
           customDoseUnit: matchedDoseUnit ? '' : doseUnit
         };
       };
+      const [customDoseUnitSuggestions, setCustomDoseUnitSuggestions] = React.useState(() => (
+        loadInputSuggestions(
+          CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY,
+          vaccinationLogs.map(record => parseVaccinationDose(record.dose)).filter(record => record.doseUnit === 'custom'),
+          'customDoseUnit'
+        )
+      ));
       const vaccinationDoseUnitOptions = [
         { value: 'ml', label: 'ml（毫升）' },
         { value: 'mg', label: 'mg（毫克）' },
@@ -2274,6 +2332,12 @@
         VACCINE_NAME_SUGGESTIONS_STORAGE_KEY,
         FOOD_NAME_SUGGESTIONS_STORAGE_KEY,
         CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY,
+        CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY,
+        CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY,
+        CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY,
+        CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY,
+        VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY,
+        CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY,
         'sun_baby_doctor_notes_v1',
         doctorNoteCategoryStorageKey,
         'sun_baby_doctor_visit_summary_v1',
@@ -2671,6 +2735,12 @@
         vaccineNameSuggestions,
         foodNameSuggestions,
         careCalendarNameSuggestions,
+        careReminderTitleSuggestions,
+        customMilkTypeSuggestions,
+        customFeedingMethodSuggestions,
+        customTemperatureMethodSuggestions,
+        vaccinationLocationSuggestions,
+        customDoseUnitSuggestions,
         nightMode: isNightMode,
         doctorNotes,
         doctorNoteCategory,
@@ -2744,7 +2814,7 @@
         if (hasOwn('notebookFormDraft')
           && backupData.notebookFormDraft !== null
           && !isValidNotebookFormDraft(backupData.notebookFormDraft)) return false;
-        if (['vaccineNameSuggestions', 'foodNameSuggestions', 'careCalendarNameSuggestions'].some(key => (
+        if (INPUT_SUGGESTION_BACKUP_FIELDS.some(key => (
           hasOwn(key)
           && (!Array.isArray(backupData[key]) || !backupData[key].every(value => typeof value === 'string'))
         ))) return false;
@@ -2871,6 +2941,47 @@
           Array.isArray(backupData.careCalendarNameSuggestions)
             ? backupData.careCalendarNameSuggestions
             : (Array.isArray(backupData.careCalendarEvents) ? backupData.careCalendarEvents : []).map(calendarEvent => calendarEvent.title)
+        ));
+        addEntry(CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'careReminderTitleSuggestions',
+          (Array.isArray(backupData.careReminders) ? backupData.careReminders : [])
+            .filter(reminder => reminder.title && reminder.title !== '照護提醒')
+            .map(reminder => reminder.title)
+        ));
+        addEntry(CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'customMilkTypeSuggestions',
+          (Array.isArray(backupData.logs) ? backupData.logs : [])
+            .filter(log => log.type === 'feeding' && log.milkType && !['母乳', '配方奶', '混合'].includes(log.milkType))
+            .map(log => log.milkType)
+        ));
+        addEntry(CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'customFeedingMethodSuggestions',
+          (Array.isArray(backupData.logs) ? backupData.logs : [])
+            .filter(log => log.type === 'feeding' && log.feedingMethod && !['瓶餵', '親餵'].includes(log.feedingMethod))
+            .map(log => log.feedingMethod)
+        ));
+        addEntry(CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'customTemperatureMethodSuggestions',
+          (Array.isArray(backupData.logs) ? backupData.logs : [])
+            .filter(log => log.type === 'temperature' && log.temperatureMethod === 'custom')
+            .map(log => log.temperatureMethodCustom)
+        ));
+        addEntry(VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'vaccinationLocationSuggestions',
+          (Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : []).map(record => record.location)
+        ));
+        addEntry(CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY, getBackupInputSuggestions(
+          backupData,
+          'customDoseUnitSuggestions',
+          (Array.isArray(backupData.vaccinationLogs) ? backupData.vaccinationLogs : [])
+            .map(record => parseVaccinationDose(record.dose))
+            .filter(record => record.doseUnit === 'custom')
+            .map(record => record.customDoseUnit)
         ));
         addEntry('sun_baby_doctor_notes_v1', restoredDoctorNotes);
         addEntry(doctorNoteCategoryStorageKey, normalizeDoctorNoteCategorySelection(backupData.doctorNoteCategory));
@@ -3138,6 +3249,47 @@
           Array.isArray(backupData.careCalendarNameSuggestions)
             ? backupData.careCalendarNameSuggestions
             : restoredCareCalendarEvents.map(calendarEvent => calendarEvent.title)
+        ));
+        setCareReminderTitleSuggestions(getBackupInputSuggestions(
+          backupData,
+          'careReminderTitleSuggestions',
+          restoredCareReminders
+            .filter(reminder => reminder.title && reminder.title !== '照護提醒')
+            .map(reminder => reminder.title)
+        ));
+        setCustomMilkTypeSuggestions(getBackupInputSuggestions(
+          backupData,
+          'customMilkTypeSuggestions',
+          (Array.isArray(backupData.logs) ? backupData.logs : [])
+            .filter(log => log.type === 'feeding' && log.milkType && !['母乳', '配方奶', '混合'].includes(log.milkType))
+            .map(log => log.milkType)
+        ));
+        setCustomFeedingMethodSuggestions(getBackupInputSuggestions(
+          backupData,
+          'customFeedingMethodSuggestions',
+          (Array.isArray(backupData.logs) ? backupData.logs : [])
+            .filter(log => log.type === 'feeding' && log.feedingMethod && !['瓶餵', '親餵'].includes(log.feedingMethod))
+            .map(log => log.feedingMethod)
+        ));
+        setCustomTemperatureMethodSuggestions(getBackupInputSuggestions(
+          backupData,
+          'customTemperatureMethodSuggestions',
+          (Array.isArray(backupData.logs) ? backupData.logs : [])
+            .filter(log => log.type === 'temperature' && log.temperatureMethod === 'custom')
+            .map(log => log.temperatureMethodCustom)
+        ));
+        setVaccinationLocationSuggestions(getBackupInputSuggestions(
+          backupData,
+          'vaccinationLocationSuggestions',
+          restoredVaccinationLogs.map(record => record.location)
+        ));
+        setCustomDoseUnitSuggestions(getBackupInputSuggestions(
+          backupData,
+          'customDoseUnitSuggestions',
+          restoredVaccinationLogs
+            .map(record => parseVaccinationDose(record.dose))
+            .filter(record => record.doseUnit === 'custom')
+            .map(record => record.customDoseUnit)
         ));
 
         const restoredDoctorNotes = Array.isArray(backupData.doctorNotes)
@@ -4265,12 +4417,19 @@
             setIsReminderFormDraftDirty(false);
             setHasUnsavedReminderFormChanges(false);
             setCareCalendarEvents([]);
+            setCareCalendarNameSuggestions([]);
             notifiedReminderIdsRef.current.clear();
             repeatedReminderToastTimesRef.current.clear();
             setVaccinationLogs([]);
             setSolidFoodLogs([]);
             setVaccineNameSuggestions([]);
             setFoodNameSuggestions([]);
+            setCareReminderTitleSuggestions([]);
+            setCustomMilkTypeSuggestions([]);
+            setCustomFeedingMethodSuggestions([]);
+            setCustomTemperatureMethodSuggestions([]);
+            setVaccinationLocationSuggestions([]);
+            setCustomDoseUnitSuggestions([]);
             setDoctorNotes([]);
             setDoctorNoteCategory(defaultDoctorNoteCategory);
             setDoctorVisitSummary('');
@@ -5463,6 +5622,10 @@
             setVaccinationLogs(updatedVaccinationLogs);
             safeSetStorageItem('sun_baby_vaccination_logs_v1', JSON.stringify(updatedVaccinationLogs));
             rememberInputSuggestion(vaccinationForm.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
+            rememberInputSuggestion(vaccinationForm.location, vaccinationLocationSuggestions, setVaccinationLocationSuggestions, VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY);
+            if (vaccinationForm.doseUnit === 'custom' && String(vaccinationForm.dose || '').trim()) {
+              rememberInputSuggestion(vaccinationForm.customDoseUnit, customDoseUnitSuggestions, setCustomDoseUnitSuggestions, CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY);
+            }
             setLogs(prevLogs => prevLogs.map(log => (
               log.id === editingLogId
                 ? {
@@ -5494,6 +5657,10 @@
           setVaccinationLogs(prevLogs => [vaccinationRecord, ...prevLogs]);
           safeSetStorageItem('sun_baby_vaccination_logs_v1', JSON.stringify([vaccinationRecord, ...vaccinationLogs]));
           rememberInputSuggestion(vaccinationRecord.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
+          rememberInputSuggestion(vaccinationRecord.location, vaccinationLocationSuggestions, setVaccinationLocationSuggestions, VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY);
+          if (vaccinationForm.doseUnit === 'custom' && String(vaccinationForm.dose || '').trim()) {
+            rememberInputSuggestion(vaccinationForm.customDoseUnit, customDoseUnitSuggestions, setCustomDoseUnitSuggestions, CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY);
+          }
           setLogs(prevLogs => [{
             id: `${Date.now()}-vaccination`,
             date: vaccinationForm.date,
@@ -5646,6 +5813,17 @@
           });
           if (!safeSetStorageItem('sun_baby_logs_v1', JSON.stringify(updatedLogs))) return;
           setLogs(updatedLogs);
+          if (newLogType === 'feeding') {
+            if (newLogMilkType === '自訂') {
+              rememberInputSuggestion(newLogCustomMilkType, customMilkTypeSuggestions, setCustomMilkTypeSuggestions, CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY);
+            }
+            if (newLogFeedingMethod === '自訂') {
+              rememberInputSuggestion(newLogCustomFeedingMethod, customFeedingMethodSuggestions, setCustomFeedingMethodSuggestions, CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY);
+            }
+          }
+          if (newLogType === 'temperature' && newLogTemperatureMethod === 'custom') {
+            rememberInputSuggestion(newLogTemperatureMethodCustom, customTemperatureMethodSuggestions, setCustomTemperatureMethodSuggestions, CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY);
+          }
           showToast('💾 已儲存照護紀錄修改！');
         } else {
           if (!ensureStorageCapacityForNewData()) return;
@@ -5660,6 +5838,17 @@
             ...feedingMetadata,
             ...temperatureMetadata
           }, ...prevLogs]);
+          if (newLogType === 'feeding') {
+            if (newLogMilkType === '自訂') {
+              rememberInputSuggestion(newLogCustomMilkType, customMilkTypeSuggestions, setCustomMilkTypeSuggestions, CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY);
+            }
+            if (newLogFeedingMethod === '自訂') {
+              rememberInputSuggestion(newLogCustomFeedingMethod, customFeedingMethodSuggestions, setCustomFeedingMethodSuggestions, CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY);
+            }
+          }
+          if (newLogType === 'temperature' && newLogTemperatureMethod === 'custom') {
+            rememberInputSuggestion(newLogTemperatureMethodCustom, customTemperatureMethodSuggestions, setCustomTemperatureMethodSuggestions, CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY);
+          }
           showToast('🍼 已新增照護紀錄！');
         }
 
@@ -5679,14 +5868,26 @@
 
       const handleClearInputSuggestions = () => {
         requestDataManagementConfirmation(
-          '⚠️ 此操作只會清除已記住的疫苗名稱、食材名稱與行事曆安排名稱建議，不會刪除任何既有紀錄。確定要繼續嗎？',
+          '⚠️ 此操作會清除所有已記住的輸入建議，但不會刪除任何既有紀錄。確定要繼續嗎？',
           () => {
             if (!safeSetStorageItem(VACCINE_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
               || !safeSetStorageItem(FOOD_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
-              || !safeSetStorageItem(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, '[]')) return;
+              || !safeSetStorageItem(CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(CUSTOM_MILK_TYPE_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(CUSTOM_FEEDING_METHOD_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY, '[]')
+              || !safeSetStorageItem(CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY, '[]')) return;
             setVaccineNameSuggestions([]);
             setFoodNameSuggestions([]);
             setCareCalendarNameSuggestions([]);
+            setCareReminderTitleSuggestions([]);
+            setCustomMilkTypeSuggestions([]);
+            setCustomFeedingMethodSuggestions([]);
+            setCustomTemperatureMethodSuggestions([]);
+            setVaccinationLocationSuggestions([]);
+            setCustomDoseUnitSuggestions([]);
             showToast('🗑️ 已清除所有輸入建議，既有紀錄未受影響。');
           }
         );
@@ -5710,6 +5911,7 @@
           ? intervalValue * (repeatIntervalUnit === 'hours' ? 60 : 1)
           : null;
         if (editingReminderId !== null) {
+          rememberInputSuggestion(reminderTitle, careReminderTitleSuggestions, setCareReminderTitleSuggestions, CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY);
           setCareReminders(prevReminders => prevReminders.map(reminder => (
             reminder.id === editingReminderId
               ? { ...reminder, title, dueAt: dueAt.toISOString(), repeatIntervalMinutes, nextRepeatToastAt: null }
@@ -5725,6 +5927,7 @@
           return;
         }
         if (!ensureStorageCapacityForNewData()) return;
+        rememberInputSuggestion(reminderTitle, careReminderTitleSuggestions, setCareReminderTitleSuggestions, CARE_REMINDER_TITLE_SUGGESTIONS_STORAGE_KEY);
         setCareReminders(prevReminders => [{
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           title,
@@ -6105,6 +6308,10 @@
         setVaccinationLogs(prevLogs => [record, ...prevLogs]);
         localStorage.setItem('sun_baby_vaccination_logs_v1', JSON.stringify([record, ...vaccinationLogs]));
         rememberInputSuggestion(record.vaccineName, vaccineNameSuggestions, setVaccineNameSuggestions, VACCINE_NAME_SUGGESTIONS_STORAGE_KEY);
+        rememberInputSuggestion(record.location, vaccinationLocationSuggestions, setVaccinationLocationSuggestions, VACCINATION_LOCATION_SUGGESTIONS_STORAGE_KEY);
+        if (vaccinationForm.doseUnit === 'custom' && String(vaccinationForm.dose || '').trim()) {
+          rememberInputSuggestion(vaccinationForm.customDoseUnit, customDoseUnitSuggestions, setCustomDoseUnitSuggestions, CUSTOM_DOSE_UNIT_SUGGESTIONS_STORAGE_KEY);
+        }
         setShowVaccinationModal(false);
         setVaccinationForm({ vaccineName: '', doseNumber: 1, dose: '', doseUnit: 'ml', customDoseUnit: '', date: getLocalDateInputValue(), location: '', sideEffects: '', notes: '' });
         showToast('💉 已新增疫苗接種紀錄！');
@@ -6670,10 +6877,14 @@
                               setIsReminderFormDraftDirty(true);
                               setHasUnsavedReminderFormChanges(true);
                             }}
+                            list="care-reminder-title-suggestions"
                             maxLength={80}
                             placeholder="例如：餵奶、尿布（可留空）"
                             className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
                           />
+                          <datalist id="care-reminder-title-suggestions">
+                            {careReminderTitleSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                         </label>
                         <div className="mt-3 text-xs font-semibold text-slate-600">
                           <div className="flex flex-wrap items-center gap-2">
@@ -8354,9 +8565,15 @@
                             required
                             value={newLogTemperatureMethodCustom}
                             onChange={(event) => setNewLogTemperatureMethodCustom(event.target.value)}
+                            list="custom-temperature-method-suggestions"
                             placeholder="輸入測量方式"
                             className="w-full mt-2 p-2 border rounded-xl"
                           />
+                        )}
+                        {newLogTemperatureMethod === 'custom' && (
+                          <datalist id="custom-temperature-method-suggestions">
+                            {customTemperatureMethodSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                         )}
                       </div>
                       <div>
@@ -8461,7 +8678,10 @@
                         </div>
                         <div>
                           <label className="font-bold block mb-1">接種地點</label>
-                          <input value={vaccinationForm.location} onChange={(e) => setVaccinationForm({ ...vaccinationForm, location: e.target.value })} placeholder="例如：兒科診所" className="w-full p-2 border rounded-xl" />
+                          <input list="care-log-vaccination-location-suggestions" value={vaccinationForm.location} onChange={(e) => setVaccinationForm({ ...vaccinationForm, location: e.target.value })} placeholder="例如：兒科診所" className="w-full p-2 border rounded-xl" />
+                          <datalist id="care-log-vaccination-location-suggestions">
+                            {vaccinationLocationSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                         </div>
                       </div>
                       <div className="grid grid-cols-1 gap-2">
@@ -8489,7 +8709,10 @@
                       {vaccinationForm.doseUnit === 'custom' && (
                         <div>
                           <label className="font-bold block mb-1">自訂單位</label>
-                          <input value={vaccinationForm.customDoseUnit} onChange={(e) => setVaccinationForm({ ...vaccinationForm, customDoseUnit: e.target.value })} placeholder="例如：支、粒" className="w-full p-2 border rounded-xl" />
+                          <input list="care-log-custom-dose-unit-suggestions" value={vaccinationForm.customDoseUnit} onChange={(e) => setVaccinationForm({ ...vaccinationForm, customDoseUnit: e.target.value })} placeholder="例如：支、粒" className="w-full p-2 border rounded-xl" />
+                          <datalist id="care-log-custom-dose-unit-suggestions">
+                            {customDoseUnitSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                         </div>
                       )}
                       <div>
@@ -8545,9 +8768,15 @@
                             required
                             value={newLogCustomMilkType}
                             onChange={(e) => setNewLogCustomMilkType(e.target.value)}
+                            list="custom-milk-type-suggestions"
                             placeholder="輸入自訂奶水種類"
                             className="w-full p-2 border rounded-xl mt-2"
                           />
+                        )}
+                        {newLogMilkType === '自訂' && (
+                          <datalist id="custom-milk-type-suggestions">
+                            {customMilkTypeSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                         )}
                       </div>
                       <div>
@@ -8570,9 +8799,15 @@
                             required
                             value={newLogCustomFeedingMethod}
                             onChange={(e) => setNewLogCustomFeedingMethod(e.target.value)}
+                            list="custom-feeding-method-suggestions"
                             placeholder="輸入自訂餵養方式"
                             className="w-full p-2 border rounded-xl mt-2"
                           />
+                        )}
+                        {newLogFeedingMethod === '自訂' && (
+                          <datalist id="custom-feeding-method-suggestions">
+                            {customFeedingMethodSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                          </datalist>
                         )}
                       </div>
                       <div>
@@ -8762,12 +8997,18 @@
                   {vaccinationForm.doseUnit === 'custom' && (
                     <div>
                       <label className="font-bold block mb-1">自訂單位</label>
-                      <input value={vaccinationForm.customDoseUnit} onChange={(e) => setVaccinationForm({ ...vaccinationForm, customDoseUnit: e.target.value })} placeholder="例如：支、粒" className="w-full p-2 border rounded-xl" />
+                      <input list="modal-custom-dose-unit-suggestions" value={vaccinationForm.customDoseUnit} onChange={(e) => setVaccinationForm({ ...vaccinationForm, customDoseUnit: e.target.value })} placeholder="例如：支、粒" className="w-full p-2 border rounded-xl" />
+                      <datalist id="modal-custom-dose-unit-suggestions">
+                        {customDoseUnitSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                      </datalist>
                     </div>
                   )}
                   <div>
                     <label className="font-bold block mb-1">接種地點</label>
-                    <input value={vaccinationForm.location} onChange={(e) => setVaccinationForm({ ...vaccinationForm, location: e.target.value })} placeholder="例如：兒科診所" className="w-full p-2 border rounded-xl" />
+                    <input list="modal-vaccination-location-suggestions" value={vaccinationForm.location} onChange={(e) => setVaccinationForm({ ...vaccinationForm, location: e.target.value })} placeholder="例如：兒科診所" className="w-full p-2 border rounded-xl" />
+                    <datalist id="modal-vaccination-location-suggestions">
+                      {vaccinationLocationSuggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}
+                    </datalist>
                   </div>
                   <div>
                     <label className="font-bold block mb-1">副作用（以逗號分隔）</label>

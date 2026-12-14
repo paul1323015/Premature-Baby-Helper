@@ -69,6 +69,12 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['五合一']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['南瓜泥']));
     localStorage.setItem('sun_baby_care_calendar_name_suggestions_v1', JSON.stringify(['回診追蹤']));
+    localStorage.setItem('sun_baby_care_reminder_title_suggestions_v1', JSON.stringify(['餵奶提醒']));
+    localStorage.setItem('sun_baby_custom_milk_type_suggestions_v1', JSON.stringify(['特殊奶水']));
+    localStorage.setItem('sun_baby_custom_feeding_method_suggestions_v1', JSON.stringify(['特殊餵法']));
+    localStorage.setItem('sun_baby_custom_temperature_method_suggestions_v1', JSON.stringify(['特殊測量']));
+    localStorage.setItem('sun_baby_vaccination_location_suggestions_v1', JSON.stringify(['兒科診所']));
+    localStorage.setItem('sun_baby_custom_dose_unit_suggestions_v1', JSON.stringify(['支']));
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
@@ -124,6 +130,12 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     vaccineNameSuggestions: ['五合一'],
     foodNameSuggestions: ['南瓜泥'],
     careCalendarNameSuggestions: ['回診追蹤'],
+    careReminderTitleSuggestions: ['餵奶提醒'],
+    customMilkTypeSuggestions: ['特殊奶水'],
+    customFeedingMethodSuggestions: ['特殊餵法'],
+    customTemperatureMethodSuggestions: ['特殊測量'],
+    vaccinationLocationSuggestions: ['兒科診所'],
+    customDoseUnitSuggestions: ['支'],
     noteCategory: '成長大事記',
     doctorNoteCategory: '看診備忘',
     careCalendarEvents: [expect.objectContaining({
@@ -208,6 +220,12 @@ test('imports a backup, persists its records, and retains them after reload', as
     vaccineNameSuggestions: ['測試疫苗', '五合一'],
     foodNameSuggestions: ['南瓜泥'],
     careCalendarNameSuggestions: ['早療追蹤', '回診追蹤'],
+    careReminderTitleSuggestions: ['接種提醒'],
+    customMilkTypeSuggestions: ['特殊奶水'],
+    customFeedingMethodSuggestions: ['特殊餵法'],
+    customTemperatureMethodSuggestions: ['特殊測量'],
+    vaccinationLocationSuggestions: ['兒科診所'],
+    customDoseUnitSuggestions: ['支'],
     doctorNotes: [],
     doctorVisitSummary: '',
     milestones: [],
@@ -277,6 +295,18 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toEqual(['南瓜泥']);
   await expect.poll(() => readStoredSuggestions(page, 'sun_baby_care_calendar_name_suggestions_v1'))
     .toEqual(['早療追蹤', '回診追蹤']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_care_reminder_title_suggestions_v1'))
+    .toEqual(['接種提醒']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_custom_milk_type_suggestions_v1'))
+    .toEqual(['特殊奶水']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_custom_feeding_method_suggestions_v1'))
+    .toEqual(['特殊餵法']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_custom_temperature_method_suggestions_v1'))
+    .toEqual(['特殊測量']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_vaccination_location_suggestions_v1'))
+    .toEqual(['兒科診所']);
+  await expect.poll(() => readStoredSuggestions(page, 'sun_baby_custom_dose_unit_suggestions_v1'))
+    .toEqual(['支']);
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
   ))).toEqual({

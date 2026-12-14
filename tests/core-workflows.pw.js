@@ -218,11 +218,28 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   });
   const feedingAmount = logModal.getByPlaceholder('例如：60');
   await feedingAmount.fill('55');
+  await logModal.getByRole('group', { name: '奶水種類' }).getByRole('button', { name: '自訂' }).click();
+  await logModal.getByPlaceholder('輸入自訂奶水種類').fill('特殊奶水');
+  await logModal.getByRole('group', { name: '餵養方式' }).getByRole('button', { name: '自訂' }).click();
+  await logModal.getByPlaceholder('輸入自訂餵養方式').fill('特殊餵法');
   await logModal.getByRole('button', { name: '儲存紀錄' }).click();
   await expect(page.getByText('🍼 已新增照護紀錄！', { exact: true })).toBeVisible();
   await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
     expect.arrayContaining([expect.objectContaining({ type: 'feeding', amount: '55ml' })])
   );
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_milk_type_suggestions_v1')).toEqual(['特殊奶水']);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_feeding_method_suggestions_v1')).toEqual(['特殊餵法']);
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('group', { name: '奶水種類' }).getByRole('button', { name: '自訂' }).click();
+  await expect(logModal.locator('#custom-milk-type-suggestions option')).toHaveAttribute('value', '特殊奶水');
+  await logModal.getByRole('group', { name: '餵養方式' }).getByRole('button', { name: '自訂' }).click();
+  await expect(logModal.locator('#custom-feeding-method-suggestions option')).toHaveAttribute('value', '特殊餵法');
+  await logModal.getByRole('button', { name: '取消' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '放棄並清除' }).click();
+
   await page.getByTitle('編輯這筆照護紀錄').click();
   logModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '編輯照護紀錄' })
@@ -244,12 +261,20 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   });
   await logModal.getByRole('button', { name: /疫苗/ }).click();
   await logModal.getByPlaceholder('例如：五合一、水痘').fill('瀏覽器測試疫苗');
+  await logModal.locator('input[list="care-log-vaccination-location-suggestions"]').fill('兒科診所');
+  await logModal.getByPlaceholder('例如：0.5').fill('0.5');
+  await logModal.getByRole('button', { name: '自訂', exact: true }).click();
+  await logModal.getByPlaceholder('例如：支、粒').fill('支');
   await logModal.getByRole('button', { name: '儲存紀錄' }).click();
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(
     expect.arrayContaining([expect.objectContaining({ vaccineName: '瀏覽器測試疫苗' })])
   );
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccine_name_suggestions_v1'))
     .toContain('瀏覽器測試疫苗');
+  await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_location_suggestions_v1'))
+    .toContain('兒科診所');
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_dose_unit_suggestions_v1'))
+    .toContain('支');
 
   await page.getByRole('button', { name: '新增紀錄' }).click();
   logModal = page.locator('.fixed.inset-0').filter({
@@ -258,6 +283,11 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   await logModal.getByRole('button', { name: /疫苗/ }).click();
   await expect(logModal.locator('#care-log-vaccine-name-suggestions option'))
     .toHaveAttribute('value', '瀏覽器測試疫苗');
+  await expect(logModal.locator('#care-log-vaccination-location-suggestions option'))
+    .toHaveAttribute('value', '兒科診所');
+  await logModal.getByRole('button', { name: '自訂', exact: true }).click();
+  await expect(logModal.locator('#care-log-custom-dose-unit-suggestions option'))
+    .toHaveAttribute('value', '支');
   await logModal.getByRole('button', { name: '取消' }).click();
 
   await page.getByRole('button', { name: '新增紀錄' }).click();
@@ -328,6 +358,17 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
       notes: '瀏覽器測試體溫備註'
     })])
   );
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_temperature_method_suggestions_v1'))
+    .toEqual(['額耳兩用']);
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /體溫/ }).click();
+  await logModal.getByRole('button', { name: '其他（自訂）' }).click();
+  await expect(logModal.locator('#custom-temperature-method-suggestions option'))
+    .toHaveAttribute('value', '額耳兩用');
+  await logModal.getByRole('button', { name: '取消' }).click();
   await expect(page.getByRole('main').getByText('37.2°C', { exact: true })).toBeVisible();
   const temperatureMethod = page.getByRole('main').getByText('額耳兩用', { exact: true });
   await expect(temperatureMethod).toBeVisible();
@@ -369,6 +410,12 @@ test('clears only saved name suggestions without deleting records', async ({ pag
     localStorage.setItem('sun_baby_vaccine_name_suggestions_v1', JSON.stringify(['疫苗建議']));
     localStorage.setItem('sun_baby_food_name_suggestions_v1', JSON.stringify(['食材建議']));
     localStorage.setItem('sun_baby_care_calendar_name_suggestions_v1', JSON.stringify(['行事曆建議']));
+    localStorage.setItem('sun_baby_care_reminder_title_suggestions_v1', JSON.stringify(['提醒建議']));
+    localStorage.setItem('sun_baby_custom_milk_type_suggestions_v1', JSON.stringify(['特殊奶水']));
+    localStorage.setItem('sun_baby_custom_feeding_method_suggestions_v1', JSON.stringify(['特殊餵法']));
+    localStorage.setItem('sun_baby_custom_temperature_method_suggestions_v1', JSON.stringify(['特殊測量']));
+    localStorage.setItem('sun_baby_vaccination_location_suggestions_v1', JSON.stringify(['兒科診所']));
+    localStorage.setItem('sun_baby_custom_dose_unit_suggestions_v1', JSON.stringify(['支']));
   }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, calendarRecords: calendarEvents, careLogs: logs });
 
   await page.goto('/');
@@ -380,12 +427,18 @@ test('clears only saved name suggestions without deleting records', async ({ pag
 
   let confirmation = page.getByRole('alertdialog');
   await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
-  await expect(confirmation).toContainText('行事曆安排名稱建議');
+  await expect(confirmation).toContainText('所有已記住的輸入建議');
   await confirmation.getByRole('button', { name: '確定' }).click();
   await expect(page.getByText('已清除所有輸入建議，既有紀錄未受影響。')).toBeVisible();
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccine_name_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_food_name_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_name_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminder_title_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_milk_type_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_feeding_method_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_temperature_method_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_location_suggestions_v1')).toEqual([]);
+  await expect.poll(() => readStoredValue(page, 'sun_baby_custom_dose_unit_suggestions_v1')).toEqual([]);
   await expect.poll(() => readStoredValue(page, 'sun_baby_vaccination_logs_v1')).toEqual(vaccination);
   await expect.poll(() => readStoredValue(page, 'sun_baby_solid_food_logs_v1')).toEqual(solidFood);
   await expect.poll(() => readStoredValue(page, 'sun_baby_care_calendar_events_v1')).toEqual(calendarEvents);
@@ -397,7 +450,9 @@ test('creates and completes a repeating care reminder', async ({ page }) => {
   await page.getByRole('button', { name: '設定提醒' }).click();
   await expect(page.getByText('提醒日期', { exact: true })).toBeVisible();
   await expect(page.getByText('提醒時間', { exact: true })).toBeVisible();
-  await page.getByPlaceholder('例如：餵奶、尿布（可留空）').fill('瀏覽器測試提醒');
+  const reminderTitleInput = page.getByPlaceholder('例如：餵奶、尿布（可留空）');
+  await expect(reminderTitleInput).toHaveAttribute('list', 'care-reminder-title-suggestions');
+  await reminderTitleInput.fill('瀏覽器測試提醒');
   const dueDate = await page.evaluate(() => {
     const date = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -416,9 +471,15 @@ test('creates and completes a repeating care reminder', async ({ page }) => {
       repeatIntervalMinutes: 15
     })])
   );
+  await expect.poll(() => readStoredValue(page, 'sun_baby_care_reminder_title_suggestions_v1'))
+    .toEqual(['瀏覽器測試提醒']);
   const createdReminder = (await readStoredValue(page, 'sun_baby_care_reminders_v1'))
     .find(reminder => reminder.title === '瀏覽器測試提醒');
   expect(createdReminder).not.toHaveProperty('showRemainingTime');
+  await page.getByRole('button', { name: '設定提醒' }).click();
+  await expect(page.locator('#care-reminder-title-suggestions option'))
+    .toHaveAttribute('value', '瀏覽器測試提醒');
+  await page.getByRole('button', { name: '收起' }).click();
 
   await page.getByRole('button', { name: '完成本次提醒：瀏覽器測試提醒' }).click();
   await expect.poll(async () => {
