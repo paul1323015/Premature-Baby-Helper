@@ -3396,7 +3396,7 @@
         if (backupData.careCalendarEvents) restoredSections.push('照護行事曆');
         if (backupData.vaccinationLogs) restoredSections.push('疫苗接種紀錄');
         if (backupData.solidFoodLogs) restoredSections.push('副食品試吃紀錄');
-        if (backupData.doctorNotes || backupData.doctorQuestions || Object.prototype.hasOwnProperty.call(backupData, 'doctorVisitSummary')) restoredSections.push('看診備忘');
+        if (backupData.doctorNotes || backupData.doctorQuestions || Object.prototype.hasOwnProperty.call(backupData, 'doctorVisitSummary')) restoredSections.push('門診提問與看診備忘');
 
         setShowBackupModal(false);
         setPastedJson('');
@@ -5387,7 +5387,7 @@
               },
               {
                 stack: [
-                  { text: '看診備忘與門診提問', style: 'sectionTitle' },
+                  { text: '門診提問與看診備忘', style: 'sectionTitle' },
                   pdfDoctorNotes.length === 0
                     ? { text: '無門診提問紀錄', style: 'emptyState', margin: [0, 0, 0, 10] }
                     : {
@@ -6822,7 +6822,7 @@
                 { id: 'dashboard', label: '☀️ 今日快照' },
                 { id: 'growth', label: '📈 矯正月齡生長曲線' },
                 { id: 'care', label: '🍼 照護日誌' },
-                { id: 'doctor', label: '🏥 看診備忘' },
+                { id: 'doctor', label: '🏥 門診提問與看診備忘' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -7727,7 +7727,7 @@
               <div className={`p-4 rounded-2xl border space-y-4 ${cardBg}`}>
                 <div className="flex justify-between items-center">
                   <h3 className="font-bold text-base flex items-center gap-2 whitespace-nowrap">
-                    🏥 <span>看診備忘與門診提問</span>
+                    🏥 <span>門診提問與看診備忘</span>
                   </h3>
                 </div>
                 <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2">
@@ -8111,7 +8111,7 @@
             </div>
 
             <div className="pdf-section space-y-2">
-              <h3 className="font-bold text-sm text-slate-800 border-b pb-1">🏥 看診備忘與門診提問</h3>
+              <h3 className="font-bold text-sm text-slate-800 border-b pb-1">🏥 門診提問與看診備忘</h3>
               {doctorNotes.length === 0 ? (
                 <p className="text-xs text-slate-400">無門診提問紀錄</p>
               ) : (
@@ -9930,7 +9930,7 @@
                     ['careReminders', '照護提醒'],
                     ['careCalendar', '照護行事曆'],
                     ['careLogs', '照護日誌'],
-                    ['doctor', '看診備忘與門診提問'],
+                    ['doctor', '門診提問與看診備忘'],
                     ['notes', '筆記本']
                   ].map(([key, label]) => (
                     <div key={key} className="space-y-1">

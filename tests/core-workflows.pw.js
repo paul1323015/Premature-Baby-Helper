@@ -874,7 +874,10 @@ test('saves notebook and doctor notes and persists night-mode preference', async
     .toHaveAttribute('value', '瀏覽器測試筆記');
   await notebookModal.getByRole('button').first().click();
 
-  await page.getByRole('button', { name: /看診備忘/ }).click();
+  const doctorTabButton = page.getByRole('button', { name: '🏥 門診提問與看診備忘' });
+  await expect(doctorTabButton).toBeVisible();
+  await doctorTabButton.click();
+  await expect(page.getByRole('heading', { name: '門診提問與看診備忘' })).toBeVisible();
   const doctorNoteForm = page.locator('form').filter({
     has: page.getByPlaceholder('寫下想問新生兒加護病房或主治醫師的問題...')
   });
