@@ -10496,6 +10496,15 @@
                     </p>
                   </div>
 
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                    <div className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                      © 著作權聲明
+                    </div>
+                    <p className="text-slate-600 leading-relaxed">
+                      「巴掌小太陽」由蘇亮愷開發。本人原創之程式碼、介面設計及文字內容，其著作權依法受保護；第三方元件與素材則依各自授權使用。免費提供不代表放棄著作權。
+                    </p>
+                  </div>
+
                   <section className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2">
                     <h4 className="font-bold text-blue-900 text-sm">聯絡方式</h4>
                     <p className="text-slate-600 leading-relaxed">

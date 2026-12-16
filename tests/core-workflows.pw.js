@@ -1641,6 +1641,9 @@ test('shows the centered LINE contact QR code below the privacy notice in the ab
   await expect(contactHeading).toBeVisible();
   await expect(page.getByRole('heading', { name: '聯絡方式' })).toHaveCount(1);
   await expect(modal).toContainText('使用巴掌小太陽應用程式時若有任何問題，歡迎透過 LINE 與我聯絡。');
+  const copyrightHeading = modal.getByText('© 著作權聲明', { exact: true });
+  await expect(copyrightHeading).toBeVisible();
+  await expect(modal).toContainText('「巴掌小太陽」由蘇亮愷開發。本人原創之程式碼、介面設計及文字內容，其著作權依法受保護；第三方元件與素材則依各自授權使用。免費提供不代表放棄著作權。');
   const lineQrCode = modal.getByRole('img', { name: 'LINE 聯絡 QR Code' });
   await expect(lineQrCode).toBeVisible();
   await expect(lineQrCode).toHaveClass(/mx-auto/);
@@ -1650,12 +1653,17 @@ test('shows the centered LINE contact QR code below the privacy notice in the ab
   const contactFollowsPrivacy = await modal.evaluate(modalElement => {
     const privacyHeading = Array.from(modalElement.querySelectorAll('div'))
       .find(element => element.textContent.trim() === '🔒 隱私權與資料安全保護聲明');
+    const copyright = Array.from(modalElement.querySelectorAll('div'))
+      .find(element => element.textContent.trim() === '© 著作權聲明');
     const contact = Array.from(modalElement.querySelectorAll('h4'))
       .find(element => element.textContent.trim() === '聯絡方式');
     return Boolean(
       privacyHeading
+      && copyright
       && contact
       && (privacyHeading.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && (privacyHeading.compareDocumentPosition(copyright) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && (copyright.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING)
     );
   });
   expect(contactFollowsPrivacy).toBe(true);
