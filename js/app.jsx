@@ -1,5 +1,40 @@
+    const loadLocalScript = (src, readyCheck) => {
+      if (readyCheck && readyCheck()) return Promise.resolve();
+      const scriptPromises = window.__sunLocalScriptPromises || (window.__sunLocalScriptPromises = {});
+      if (scriptPromises[src]) return scriptPromises[src];
 
-    const Icon = ({ name, className = "w-5 h-5", ...props }) => {
+      const promise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => {
+          if (!readyCheck || readyCheck()) {
+            resolve();
+          } else {
+            reject(new Error(`離線工具載入不完整：${src}`));
+          }
+        };
+        script.onerror = () => reject(new Error(`無法載入離線工具：${src}`));
+        document.head.appendChild(script);
+      });
+
+      scriptPromises[src] = promise;
+      promise.catch(() => {
+        delete scriptPromises[src];
+      });
+      return promise;
+    };
+    window.__sunLoadLocalScript = loadLocalScript;
+
+    (async () => {
+      try {
+        await loadLocalScript('./js/chart-scale.js?v=20261217160400', () => window.GrowthChartScale);
+      } catch (error) {
+        console.error('無法載入圖表資料：', error);
+        document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
+        return;
+      }
+
+      const Icon = ({ name, className = "w-5 h-5", ...props }) => {
       const icons = {
         sun: <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" />,
         edit: <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />,
@@ -2299,6 +2334,7 @@
         };
 
         const startCamera = async () => {
+          await loadLocalScript('./js/jsQR.js', () => typeof window.jsQR === 'function');
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             throw new Error('此瀏覽器無法使用相機，請改用 QR Code 圖片匯入。');
           }
@@ -4205,6 +4241,10 @@
       const handleGenerateProfileTransferQr = async () => {
         setProfileTransferError('');
         try {
+          await Promise.all([
+            loadLocalScript('./js/qrcode-generator.js', () => typeof window.qrcode === 'function'),
+            loadLocalScript('./js/profile-transfer.js', () => window.BabyProfileTransfer)
+          ]);
           if (!window.BabyProfileTransfer || !window.qrcode) {
             throw new Error('離線 QR 工具尚未載入，請重新整理頁面後再試。');
           }
@@ -4242,8 +4282,9 @@
         setProfileTransferError('');
         const image = new Image();
         const imageUrl = URL.createObjectURL(file);
-        image.onload = () => {
+        image.onload = async () => {
           try {
+            await loadLocalScript('./js/jsQR.js', () => typeof window.jsQR === 'function');
             const canvas = document.createElement('canvas');
             const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
             canvas.width = Math.round(image.naturalWidth * scale);
@@ -4276,6 +4317,7 @@
         event.preventDefault();
         setProfileTransferError('');
         try {
+          await loadLocalScript('./js/profile-transfer.js', () => window.BabyProfileTransfer);
           const profile = await window.BabyProfileTransfer.readPayload(profileTransferPayload, profileTransferInput);
           setProfileTransferPreview(profile);
           setProfileTransferMode('preview');
@@ -4866,7 +4908,7 @@
         [pdfExportDraft, growthHistory, logs, doctorNotes, doctorVisitSummary, notes, milestones, careReminders, careCalendarEvents, vaccinationLogs, solidFoodLogs]
       );
 
-      const handleDownloadPDF = (password) => {
+      const handleDownloadPDF = async (password) => {
         if (pdfExportOptions.range === 'custom' && (!pdfExportOptions.startDate || !pdfExportOptions.endDate)) {
           openPdfSettingsModal();
           showToast('⚠️ 請先選擇自訂匯出的開始與結束日期。', 'info');
@@ -4904,6 +4946,8 @@
             : failureMessage || '❌ PDF 報告產生失敗，請稍後再試。若問題持續發生，請確認瀏覽器可正常下載檔案。');
         };
         try {
+          await loadLocalScript('./js/pdfmake.min.js', () => window.pdfMake);
+          await loadLocalScript('./js/pdfmake-vfs.js', () => window.pdfMake && window.pdfMake.vfs && window.pdfMake.vfs['NotoSansTC-Variable.ttf']);
           if (!window.pdfMake || !window.pdfMake.vfs || !window.pdfMake.vfs['NotoSansTC-Variable.ttf']) {
             throw new Error('PDFMake 或繁體中文字型尚未載入。');
           }
@@ -10650,4 +10694,5 @@
     }
 
     ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    })();
   

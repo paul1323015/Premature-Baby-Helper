@@ -35,6 +35,9 @@ test('transfers only the encrypted baby profile between devices', async ({ page 
 
   const qrImage = page.getByAltText('加密的寶寶基本資料 QR Code');
   await expect(qrImage).toBeVisible();
+  await page.evaluate(async () => {
+    await window.__sunLoadLocalScript('./js/jsQR.js', () => typeof window.jsQR === 'function');
+  });
   const payload = await qrImage.evaluate(async image => {
     await image.decode();
     const canvas = document.createElement('canvas');

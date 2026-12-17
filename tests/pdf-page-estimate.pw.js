@@ -1,5 +1,13 @@
 const { test, expect } = require('@playwright/test');
 
+const loadPdfMake = page => page.evaluate(async () => {
+  await window.__sunLoadLocalScript('./js/pdfmake.min.js', () => window.pdfMake);
+  await window.__sunLoadLocalScript(
+    './js/pdfmake-vfs.js',
+    () => window.pdfMake && window.pdfMake.vfs && window.pdfMake.vfs['NotoSansTC-Variable.ttf']
+  );
+});
+
 test('estimates selected PDF sections and total pages for the chosen date range', async ({ page }) => {
   const logs = Array.from({ length: 30 }, (_, index) => ({
     id: index + 1,
@@ -187,6 +195,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
     JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
   ))).toMatchObject({ feeding: true, diaper: false, temperature: false });
 
+  await loadPdfMake(page);
   await page.evaluate(() => {
     window.__exportedCareLogTypes = [];
     window.__exportedCareLogAmounts = [];
@@ -237,6 +246,7 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
   await expect(pageNumbersOption).not.toBeChecked();
   await modal.getByRole('button', { name: '取消' }).click();
 
+  await loadPdfMake(page);
   await page.evaluate(() => {
     window.__pdfFooterValues = [];
     window.__originalPdfCreate = window.pdfMake.createPdf;
@@ -305,6 +315,7 @@ test('shows notebook categories without brackets in both PDF outputs', async ({ 
   });
   expect(printableDoctorNoteText).toContain('測試門診提問');
 
+  await loadPdfMake(page);
   await page.evaluate(() => {
     window.__notebookPdfSection = null;
     window.__doctorPdfSection = null;
@@ -386,6 +397,7 @@ test('exports care calendar events by date range and allows excluding them', asy
   await expect(calendarOption).toBeChecked();
   await expect(modal.locator('label').filter({ hasText: '照護行事曆' })).toContainText('約 ');
 
+  await loadPdfMake(page);
   await page.evaluate(() => {
     window.__calendarPdfExports = [];
     window.pdfMake.createPdf = (definition) => {

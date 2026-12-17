@@ -85,13 +85,17 @@ describe('growth chart month range', () => {
       path.join(__dirname, '..', 'index.html'),
       'utf8'
     );
+    const appSource = fs.readFileSync(
+      path.join(__dirname, '..', 'js', 'app.jsx'),
+      'utf8'
+    );
     const timestampScript = fs.readFileSync(
       path.join(__dirname, '..', 'scripts', 'update-app-timestamp.js'),
       'utf8'
     );
 
     const appBundleVersion = indexSource.match(/\.\/js\/app\.bundle\.js\?v=(\d+)/);
-    const chartScaleVersion = indexSource.match(/\.\/js\/chart-scale\.js\?v=(\d+)/);
+    const chartScaleVersion = appSource.match(/\.\/js\/chart-scale\.js\?v=(\d+)/);
 
     expect(appBundleVersion).not.toBeNull();
     expect(chartScaleVersion).not.toBeNull();
