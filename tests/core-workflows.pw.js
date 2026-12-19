@@ -423,7 +423,7 @@ test('saves and edits a medication care log with structured fields', async ({ pa
   const medicationRow = page.getByRole('main').getByText(/維他命 D/).locator('xpath=../../..');
   await expect(medicationRow).toContainText('維他命 D');
   await expect(medicationRow).toContainText('0.5 支');
-  await expect(medicationRow).not.toContainText('用藥方式：鼻腔滴入');
+  await expect(medicationRow).toContainText('用藥方式：鼻腔滴入');
 
   await medicationRow.getByTitle('編輯這筆照護紀錄').click();
   const editModal = page.locator('.fixed.inset-0').filter({
@@ -475,7 +475,7 @@ test('saves and edits a nutrition care log with structured fields', async ({ pag
   const nutritionRow = page.getByRole('main').getByText(/魚油/).locator('xpath=../../..');
   await expect(nutritionRow).toContainText('魚油');
   await expect(nutritionRow).toContainText('1 粒');
-  await expect(nutritionRow).not.toContainText('使用方式：餐後吞服');
+  await expect(nutritionRow).toContainText('使用方式：餐後吞服');
 
   await nutritionRow.getByTitle('編輯這筆照護紀錄').click();
   const editModal = page.locator('.fixed.inset-0').filter({

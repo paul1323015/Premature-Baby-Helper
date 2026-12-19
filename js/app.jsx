@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261219204942', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261219201417', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7914,6 +7914,12 @@
                           </span>
                           {temperatureMethod && (
                             <span className="text-xs text-slate-500">{temperatureMethod}</span>
+                          )}
+                          {log.type === 'medication' && log.medicationRoute && (
+                            <span className="text-xs text-slate-500">用藥方式：{log.medicationRoute}</span>
+                          )}
+                          {log.type === 'nutrition' && log.nutritionRoute && (
+                            <span className="text-xs text-slate-500">使用方式：{log.nutritionRoute}</span>
                           )}
                         </div>
                         {solidFoodRecord && (
