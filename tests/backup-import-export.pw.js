@@ -253,6 +253,7 @@ test('imports a backup, persists its records, and retains them after reload', as
         vaccination: false,
         temperature: false,
         medication: false,
+        nutrition: false,
         other: false
       }
     },
@@ -326,7 +327,8 @@ test('imports a backup, persists its records, and retains them after reload', as
     solidFood: false,
     vaccination: false,
     temperature: false,
-    medication: false
+    medication: false,
+    nutrition: false
   });
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_note_category_v1')

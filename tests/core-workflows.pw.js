@@ -440,6 +440,58 @@ test('saves and edits a medication care log with structured fields', async ({ pa
   );
 });
 
+test('saves and edits a nutrition care log with structured fields', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  const logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: '🧴 營養品' }).click();
+  await logModal.getByPlaceholder('例如：魚油、益生菌').fill('魚油');
+  await logModal.getByPlaceholder('例如：0.5').fill('1');
+  await logModal.locator('select').nth(0).selectOption('custom');
+  await logModal.getByPlaceholder('例如：支、粒').fill('粒');
+  await logModal.locator('select').nth(1).selectOption('自訂');
+  await logModal.getByPlaceholder('輸入使用方式').fill('餐後吞服');
+  await logModal.locator('input[type="date"]').fill('2026-12-19');
+  await logModal.getByPlaceholder('例如：09:14').fill('11:30');
+  await logModal.getByPlaceholder('輸入其他備註').fill('配合早餐');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'nutrition',
+      detail: '魚油',
+      amount: '1 粒',
+      nutritionName: '魚油',
+      nutritionDose: '1',
+      nutritionUnit: '粒',
+      nutritionRoute: '餐後吞服',
+      notes: '配合早餐'
+    })])
+  );
+  const nutritionRow = page.getByRole('main').getByText(/魚油/).locator('xpath=../../..');
+  await expect(nutritionRow).toContainText('魚油');
+  await expect(nutritionRow).toContainText('1 粒');
+  await expect(nutritionRow).toContainText('使用方式：餐後吞服');
+
+  await nutritionRow.getByTitle('編輯這筆照護紀錄').click();
+  const editModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  await editModal.getByPlaceholder('例如：0.5').fill('2');
+  await editModal.getByRole('button', { name: '儲存修改' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'nutrition',
+      amount: '2 粒',
+      nutritionDose: '2'
+    })])
+  );
+});
+
 test('clears only saved name suggestions without deleting records', async ({ page }) => {
   const vaccination = [{ id: 'vaccination-kept', vaccineName: '保留疫苗' }];
   const solidFood = [{ id: 'food-kept', foodName: '保留食材' }];

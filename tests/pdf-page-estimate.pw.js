@@ -151,6 +151,19 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
       medicationUnit: 'mg',
       medicationRoute: '口服',
       notes: '飯後使用'
+    },
+    {
+      id: 'nutrition-test',
+      date: '2026-11-10',
+      time: '12:00',
+      type: 'nutrition',
+      detail: '魚油',
+      amount: '1 粒',
+      nutritionName: '魚油',
+      nutritionDose: '1',
+      nutritionUnit: '粒',
+      nutritionRoute: '餐後吞服',
+      notes: '配合早餐'
     }
   ];
   await page.addInitScript((initialLogs) => {
@@ -182,7 +195,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   });
   const pageEstimate = modal.getByRole('status');
   const careLogsOption = modal.getByRole('checkbox', { name: '照護日誌' });
-  const typeSelector = modal.getByRole('button', { name: /選擇類型（6\/6）/ });
+  const typeSelector = modal.getByRole('button', { name: /選擇類型（7\/7）/ });
   await expect(careLogsOption).toBeChecked();
   await expect(typeSelector).toBeVisible();
   await typeSelector.click();
@@ -191,11 +204,13 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const feedingOption = typeDialog.getByRole('checkbox', { name: '餵奶' });
   const temperatureOption = typeDialog.getByRole('checkbox', { name: '體溫' });
   const medicationOption = typeDialog.getByRole('checkbox', { name: '用藥' });
+  const nutritionOption = typeDialog.getByRole('checkbox', { name: '營養品' });
   await expect(typeDialog.getByRole('checkbox', { name: '其他' })).toHaveCount(0);
   await expect(feedingOption).toBeChecked();
   await expect(diaperOption).toBeChecked();
   await expect(temperatureOption).toBeChecked();
   await expect(medicationOption).toBeChecked();
+  await expect(nutritionOption).toBeChecked();
   const estimateBeforeFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
 
   await diaperOption.uncheck();
@@ -203,7 +218,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const estimateAfterFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
   expect(estimateAfterFilter).toBeLessThan(estimateBeforeFilter);
   await typeDialog.getByRole('button', { name: '完成' }).click();
-  await expect(modal.getByRole('button', { name: /選擇類型（4\/6）/ })).toBeVisible();
+  await expect(modal.getByRole('button', { name: /選擇類型（5\/7）/ })).toBeVisible();
   await expect(careLogsOption).toBeChecked();
   await modal.getByRole('button', { name: '儲存設定' }).click();
   await expect.poll(() => page.evaluate(() => (
@@ -228,13 +243,17 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
     };
   });
   await page.getByTitle('依目前設定下載完整記錄 PDF').click();
-  await expect.poll(() => page.evaluate(() => window.__exportedCareLogTypes.length)).toBe(31);
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogTypes.length)).toBe(32);
   await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogTypes)]))
-    .toEqual(['餵奶', '用藥']);
+    .toEqual(['餵奶', '用藥', '營養品']);
   await expect.poll(() => page.evaluate(() => window.__exportedCareLogDetails))
     .toContain('維他命 D\n用藥方式：口服\n備註：飯後使用');
   await expect.poll(() => page.evaluate(() => window.__exportedCareLogAmounts))
     .toContain('0.5 mg');
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogDetails))
+    .toContain('魚油\n使用方式：餐後吞服\n備註：配合早餐');
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogAmounts))
+    .toContain('1 粒');
 
   await page.getByTitle('匯出 PDF 設定').click();
   const updatedModal = page.locator('.fixed.inset-0').filter({
@@ -245,6 +264,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   await updatedTypeDialog.getByRole('checkbox', { name: '餵奶' }).uncheck();
   await updatedTypeDialog.getByRole('checkbox', { name: '體溫' }).check();
   await updatedTypeDialog.getByRole('checkbox', { name: '用藥' }).uncheck();
+  await updatedTypeDialog.getByRole('checkbox', { name: '營養品' }).uncheck();
   await updatedTypeDialog.getByRole('button', { name: '完成' }).click();
   await updatedModal.getByRole('button', { name: '儲存設定' }).click();
   await page.getByTitle('依目前設定下載完整記錄 PDF').click();
