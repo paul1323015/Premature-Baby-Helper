@@ -138,7 +138,20 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
       temperatureC: '36.8',
       temperatureMethod: 'axillary',
       notes: '體溫測試備註'
-    }))
+    })),
+    {
+      id: 'medication-test',
+      date: '2026-11-10',
+      time: '12:00',
+      type: 'medication',
+      detail: '維他命 D',
+      amount: '0.5 mg',
+      medicineName: '維他命 D',
+      medicationDose: '0.5',
+      medicationUnit: 'mg',
+      medicationRoute: '口服',
+      notes: '飯後使用'
+    }
   ];
   await page.addInitScript((initialLogs) => {
     localStorage.setItem('sun_baby_logs_v1', JSON.stringify(initialLogs));
@@ -169,7 +182,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   });
   const pageEstimate = modal.getByRole('status');
   const careLogsOption = modal.getByRole('checkbox', { name: '照護日誌' });
-  const typeSelector = modal.getByRole('button', { name: /選擇類型（5\/5）/ });
+  const typeSelector = modal.getByRole('button', { name: /選擇類型（6\/6）/ });
   await expect(careLogsOption).toBeChecked();
   await expect(typeSelector).toBeVisible();
   await typeSelector.click();
@@ -177,10 +190,12 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const diaperOption = typeDialog.getByRole('checkbox', { name: '尿布' });
   const feedingOption = typeDialog.getByRole('checkbox', { name: '餵奶' });
   const temperatureOption = typeDialog.getByRole('checkbox', { name: '體溫' });
+  const medicationOption = typeDialog.getByRole('checkbox', { name: '用藥' });
   await expect(typeDialog.getByRole('checkbox', { name: '其他' })).toHaveCount(0);
   await expect(feedingOption).toBeChecked();
   await expect(diaperOption).toBeChecked();
   await expect(temperatureOption).toBeChecked();
+  await expect(medicationOption).toBeChecked();
   const estimateBeforeFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
 
   await diaperOption.uncheck();
@@ -188,12 +203,12 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const estimateAfterFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
   expect(estimateAfterFilter).toBeLessThan(estimateBeforeFilter);
   await typeDialog.getByRole('button', { name: '完成' }).click();
-  await expect(modal.getByRole('button', { name: /選擇類型（3\/5）/ })).toBeVisible();
+  await expect(modal.getByRole('button', { name: /選擇類型（4\/6）/ })).toBeVisible();
   await expect(careLogsOption).toBeChecked();
   await modal.getByRole('button', { name: '儲存設定' }).click();
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_pdf_export_options_v1')).careLogTypes
-  ))).toMatchObject({ feeding: true, diaper: false, temperature: false });
+  ))).toMatchObject({ feeding: true, diaper: false, temperature: false, medication: true });
 
   await loadPdfMake(page);
   await page.evaluate(() => {
@@ -213,9 +228,13 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
     };
   });
   await page.getByTitle('依目前設定下載完整記錄 PDF').click();
-  await expect.poll(() => page.evaluate(() => window.__exportedCareLogTypes.length)).toBe(30);
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogTypes.length)).toBe(31);
   await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogTypes)]))
-    .toEqual(['餵奶']);
+    .toEqual(['餵奶', '用藥']);
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogDetails))
+    .toContain('維他命 D\n用藥方式：口服\n備註：飯後使用');
+  await expect.poll(() => page.evaluate(() => window.__exportedCareLogAmounts))
+    .toContain('0.5 mg');
 
   await page.getByTitle('匯出 PDF 設定').click();
   const updatedModal = page.locator('.fixed.inset-0').filter({
@@ -225,6 +244,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const updatedTypeDialog = page.getByRole('dialog', { name: '選擇照護日誌類型' });
   await updatedTypeDialog.getByRole('checkbox', { name: '餵奶' }).uncheck();
   await updatedTypeDialog.getByRole('checkbox', { name: '體溫' }).check();
+  await updatedTypeDialog.getByRole('checkbox', { name: '用藥' }).uncheck();
   await updatedTypeDialog.getByRole('button', { name: '完成' }).click();
   await updatedModal.getByRole('button', { name: '儲存設定' }).click();
   await page.getByTitle('依目前設定下載完整記錄 PDF').click();

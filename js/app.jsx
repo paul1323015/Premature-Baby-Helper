@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261217160400', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261219200113', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1277,7 +1277,8 @@
           diaper: true,
           solidFood: true,
           vaccination: true,
-          temperature: true
+          temperature: true,
+          medication: true
         },
         doctor: true,
         notes: true,
@@ -1693,14 +1694,15 @@
       const [careLogStartDate, setCareLogStartDate] = React.useState('');
       const [careLogEndDate, setCareLogEndDate] = React.useState('');
       const [careLogCategory, setCareLogCategory] = React.useState('all');
-      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫' };
+      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫', medication: '用藥' };
       const careLogTemperatureMethodLabels = { axillary: '腋溫', ear: '耳溫', forehead: '額溫' };
       const pdfCareLogTypeOptions = [
         { key: 'feeding', label: '餵奶' },
         { key: 'diaper', label: '尿布' },
         { key: 'solidFood', label: '副食品' },
         { key: 'vaccination', label: '疫苗' },
-        { key: 'temperature', label: '體溫' }
+        { key: 'temperature', label: '體溫' },
+        { key: 'medication', label: '用藥' }
       ];
       const getPdfCareLogType = log => (
         Object.prototype.hasOwnProperty.call(DEFAULT_PDF_EXPORT_OPTIONS.careLogTypes, log.type)
@@ -1710,7 +1712,7 @@
       const filterPdfCareLogs = (records, options) => records.filter(log => (
         options.careLogTypes[getPdfCareLogType(log)]
       ));
-      const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉', temperature: '🌡️' };
+      const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉', temperature: '🌡️', medication: '💊' };
       const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
       const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
       const CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_care_calendar_name_suggestions_v1';
@@ -1773,6 +1775,7 @@
         if (log.type === 'solidFood' || log.type === 'vaccination') {
           return detail.replace(/^(?:🥣|💉)\s*/, '') || '—';
         }
+        if (log.type === 'medication') return String(log.medicineName || detail || '—');
         if (log.type === 'feeding' || log.type === 'diaper') return detail;
         return detail || '—';
       };
@@ -2035,6 +2038,9 @@
             ? vaccinationRecord.sideEffects.join('、')
             : vaccinationRecord.sideEffects || '';
           if (sideEffects) details.push(`副作用：${sideEffects}`);
+        }
+        if (log.type === 'medication' && log.medicationRoute) {
+          details.push(`用藥方式：${log.medicationRoute}`);
         }
         const notes = log.notes || solidFoodRecord?.notes || vaccinationRecord?.notes;
         if (notes) details.push(`備註：${notes}`);
@@ -4510,6 +4516,7 @@
             setGrowthHistory([]);
             setLogs([]);
             setCareReminders([]);
+            setMedicationForm({ medicineName: '', dose: '', doseUnit: 'mg', customDoseUnit: '', route: '口服', customRoute: '' });
             setIsReminderFormDraftDirty(false);
             setHasUnsavedReminderFormChanges(false);
             setCareCalendarEvents([]);
@@ -5594,6 +5601,14 @@
       const [solidFoodForm, setSolidFoodForm] = React.useState({
         foodName: '', date: getLocalDateInputValue(), amount: '', allergySeverity: 'none', reactions: '', notes: ''
       });
+      const [medicationForm, setMedicationForm] = React.useState({
+        medicineName: '',
+        dose: '',
+        doseUnit: 'mg',
+        customDoseUnit: '',
+        route: '口服',
+        customRoute: ''
+      });
       const careLogInitialDraftRef = React.useRef(null);
       const getCareLogDraft = () => ({
         type: newLogType,
@@ -5610,7 +5625,8 @@
         temperatureMethod: newLogTemperatureMethod,
         customTemperatureMethod: newLogTemperatureMethodCustom,
         vaccinationForm,
-        solidFoodForm
+        solidFoodForm,
+        medicationForm
       });
       const hasCareLogDraftChanges = () => {
         const initialDraft = careLogInitialDraftRef.current;
@@ -5844,6 +5860,65 @@
           return;
         }
 
+        if (newLogType === 'medication') {
+          const medicineName = medicationForm.medicineName.trim();
+          const dose = medicationForm.dose.trim();
+          const doseUnit = medicationForm.doseUnit === 'custom'
+            ? medicationForm.customDoseUnit.trim()
+            : medicationForm.doseUnit;
+          const route = medicationForm.route === '自訂'
+            ? medicationForm.customRoute.trim()
+            : medicationForm.route;
+          if (!medicineName || !dose || !doseUnit || !route) {
+            showToast('⚠️ 請填寫藥名、劑量、單位與用藥方式。');
+            return;
+          }
+          if (!Number.isFinite(Number(dose)) || Number(dose) <= 0) {
+            showToast('⚠️ 請輸入有效的劑量。');
+            return;
+          }
+          const formattedDose = `${dose} ${doseUnit}`;
+          const medicationMetadata = {
+            medicineName,
+            medicationDose: dose,
+            medicationUnit: doseUnit,
+            medicationRoute: route
+          };
+          if (editingLogId !== null) {
+            setLogs(prevLogs => prevLogs.map(log => (
+              log.id === editingLogId
+                ? {
+                    ...log,
+                    date: newLogDate,
+                    time: newLogTime,
+                    type: 'medication',
+                    detail: medicineName,
+                    amount: formattedDose,
+                    notes: newLogNotes.trim(),
+                    ...medicationMetadata
+                  }
+                : log
+            )));
+            showToast('💾 已儲存用藥紀錄修改！');
+          } else {
+            if (!ensureStorageCapacityForNewData()) return;
+            setLogs(prevLogs => [{
+              id: Date.now(),
+              date: newLogDate,
+              time: newLogTime,
+              type: 'medication',
+              detail: medicineName,
+              amount: formattedDose,
+              notes: newLogNotes.trim(),
+              ...medicationMetadata
+            }, ...prevLogs]);
+            showToast('💊 已新增用藥紀錄！');
+          }
+          setShowAddLogModal(false);
+          setEditingLogId(null);
+          return;
+        }
+
         if (newLogType === 'feeding') {
           if (newLogMilkType === '自訂' && !newLogCustomMilkType.trim()) {
             showToast('⚠️ 請輸入自訂奶水種類。');
@@ -5909,6 +5984,10 @@
             delete updatedLog.temperatureC;
             delete updatedLog.temperatureMethod;
             delete updatedLog.temperatureMethodCustom;
+            delete updatedLog.medicineName;
+            delete updatedLog.medicationDose;
+            delete updatedLog.medicationUnit;
+            delete updatedLog.medicationRoute;
             Object.assign(updatedLog, temperatureMetadata);
             return updatedLog;
           });
@@ -6329,6 +6408,22 @@
         setNewLogTemperature(log.type === 'temperature' ? String(log.temperatureC ?? '') : '');
         setNewLogTemperatureMethod(log.type === 'temperature' ? String(log.temperatureMethod || '') : '');
         setNewLogTemperatureMethodCustom(log.type === 'temperature' ? String(log.temperatureMethodCustom || '') : '');
+        if (log.type === 'medication') {
+          const knownDoseUnits = ['mg', 'ml', 'mcg', 'IU', '滴'];
+          const knownRoutes = ['口服', '滴劑', '外用', '吸入'];
+          const doseUnit = String(log.medicationUnit || '');
+          const route = String(log.medicationRoute || '');
+          setMedicationForm({
+            medicineName: String(log.medicineName || log.detail || ''),
+            dose: String(log.medicationDose || ''),
+            doseUnit: knownDoseUnits.includes(doseUnit) ? doseUnit : 'custom',
+            customDoseUnit: knownDoseUnits.includes(doseUnit) ? '' : doseUnit,
+            route: knownRoutes.includes(route) ? route : '自訂',
+            customRoute: knownRoutes.includes(route) ? '' : route
+          });
+        } else {
+          setMedicationForm({ medicineName: '', dose: '', doseUnit: 'mg', customDoseUnit: '', route: '口服', customRoute: '' });
+        }
         if (log.type === 'vaccination') {
           const record = vaccinationLogs.find(item => (
             item.id === log.sourceId
@@ -6383,6 +6478,7 @@
         setNewLogTemperatureMethodCustom('');
         setVaccinationForm({ vaccineName: '', doseNumber: 1, dose: '', doseUnit: 'ml', customDoseUnit: '', date: getLocalDateInputValue(), location: '', sideEffects: '', notes: '' });
         setSolidFoodForm({ foodName: '', date: getLocalDateInputValue(), amount: '', allergySeverity: 'none', reactions: '', notes: '' });
+        setMedicationForm({ medicineName: '', dose: '', doseUnit: 'mg', customDoseUnit: '', route: '口服', customRoute: '' });
       };
 
       const handleRequestCancelEditLog = () => {
@@ -7599,6 +7695,7 @@
                       setNewLogTemperature('');
                       setNewLogTemperatureMethod('');
                       setNewLogTemperatureMethodCustom('');
+                      setMedicationForm({ medicineName: '', dose: '', doseUnit: 'mg', customDoseUnit: '', route: '口服', customRoute: '' });
                       setShowAddLogModal(true);
                     }}
                     className="px-3 py-1 bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm"
@@ -7719,6 +7816,9 @@
                           </span>
                           {temperatureMethod && (
                             <span className="text-xs text-slate-500">{temperatureMethod}</span>
+                          )}
+                          {log.type === 'medication' && log.medicationRoute && (
+                            <span className="text-xs text-slate-500">用藥方式：{log.medicationRoute}</span>
                           )}
                         </div>
                         {solidFoodRecord && (
@@ -8561,11 +8661,18 @@
                     >
                       🌡️ 體溫
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewLogType('medication')}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'medication' ? 'bg-blue-500 text-white border-blue-500' : 'bg-slate-50 text-slate-600'}`}
+                    >
+                      💊 用藥
+                    </button>
                   </div>
 
                   <div>
                     <div className="flex flex-wrap items-center justify-between mb-1">
-                      <label className="font-bold">日期</label>
+                      <label className="font-bold">{newLogType === 'medication' ? '用藥日期' : '日期'}</label>
                       <button
                         type="button"
                         onClick={() => {
@@ -8595,7 +8702,7 @@
                     />
                   </div>
                   <div>
-                    <label className="font-bold block mb-1">時間</label>
+                    <label className="font-bold block mb-1">{newLogType === 'medication' ? '用藥時間' : '時間'}</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -8696,6 +8803,104 @@
                           className="w-full p-2 border rounded-xl"
                         />
                       </div>
+                      <div>
+                        <label className="font-bold block mb-1">備註（選填）</label>
+                        <textarea
+                          rows={3}
+                          placeholder="輸入其他備註"
+                          value={newLogNotes}
+                          onChange={(event) => setNewLogNotes(event.target.value)}
+                          className="w-full p-2 border rounded-xl resize-y"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {newLogType === 'medication' && (
+                    <>
+                      <div>
+                        <label className="font-bold block mb-1">藥名</label>
+                        <input
+                          type="text"
+                          required
+                          value={medicationForm.medicineName}
+                          onChange={(event) => setMedicationForm(current => ({ ...current, medicineName: event.target.value }))}
+                          placeholder="例如：維他命 D"
+                          className="w-full p-2 border rounded-xl"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="font-bold block mb-1">劑量</label>
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            value={medicationForm.dose}
+                            onChange={(event) => setMedicationForm(current => ({ ...current, dose: event.target.value }))}
+                            placeholder="例如：0.5"
+                            className="w-full p-2 border rounded-xl"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-bold block mb-1">單位</label>
+                          <select
+                            value={medicationForm.doseUnit}
+                            onChange={(event) => setMedicationForm(current => ({
+                              ...current,
+                              doseUnit: event.target.value,
+                              customDoseUnit: event.target.value === 'custom' ? current.customDoseUnit : ''
+                            }))}
+                            className="w-full p-2 border rounded-xl bg-white"
+                          >
+                            <option value="mg">mg（毫克）</option>
+                            <option value="ml">ml（毫升）</option>
+                            <option value="mcg">mcg（微克）</option>
+                            <option value="IU">IU（國際單位）</option>
+                            <option value="滴">滴</option>
+                            <option value="custom">自訂</option>
+                          </select>
+                        </div>
+                      </div>
+                      {medicationForm.doseUnit === 'custom' && (
+                        <input
+                          type="text"
+                          required
+                          value={medicationForm.customDoseUnit}
+                          onChange={(event) => setMedicationForm(current => ({ ...current, customDoseUnit: event.target.value }))}
+                          placeholder="例如：支、粒"
+                          className="w-full p-2 border rounded-xl"
+                        />
+                      )}
+                      <div>
+                        <label className="font-bold block mb-1">用藥方式</label>
+                        <select
+                          value={medicationForm.route}
+                          onChange={(event) => setMedicationForm(current => ({
+                            ...current,
+                            route: event.target.value,
+                            customRoute: event.target.value === '自訂' ? current.customRoute : ''
+                          }))}
+                          className="w-full p-2 border rounded-xl bg-white"
+                        >
+                          <option value="口服">口服</option>
+                          <option value="滴劑">滴劑</option>
+                          <option value="外用">外用</option>
+                          <option value="吸入">吸入</option>
+                          <option value="自訂">自訂</option>
+                        </select>
+                      </div>
+                      {medicationForm.route === '自訂' && (
+                        <input
+                          type="text"
+                          required
+                          value={medicationForm.customRoute}
+                          onChange={(event) => setMedicationForm(current => ({ ...current, customRoute: event.target.value }))}
+                          placeholder="輸入用藥方式"
+                          className="w-full p-2 border rounded-xl"
+                        />
+                      )}
                       <div>
                         <label className="font-bold block mb-1">備註（選填）</label>
                         <textarea

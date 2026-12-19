@@ -259,6 +259,7 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   logModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '新增照護日誌' })
   });
+
   await logModal.getByRole('button', { name: /疫苗/ }).click();
   await logModal.getByPlaceholder('例如：五合一、水痘').fill('瀏覽器測試疫苗');
   await logModal.locator('input[list="care-log-vaccination-location-suggestions"]').fill('兒科診所');
@@ -385,6 +386,58 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   const narrowMethodPosition = await temperatureMethod.boundingBox();
   expect(narrowMethodPosition.y).toBeGreaterThan(narrowDatePosition.y);
   await page.setViewportSize({ width: 440, height: 900 });
+});
+
+test('saves and edits a medication care log with structured fields', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+
+  const logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: '💊 用藥' }).click();
+  await logModal.getByPlaceholder('例如：維他命 D').fill('維他命 D');
+  await logModal.getByPlaceholder('例如：0.5').fill('0.5');
+  await logModal.locator('select').nth(0).selectOption('custom');
+  await logModal.getByPlaceholder('例如：支、粒').fill('支');
+  await logModal.locator('select').nth(1).selectOption('自訂');
+  await logModal.getByPlaceholder('輸入用藥方式').fill('鼻腔滴入');
+  await logModal.locator('input[type="date"]').fill('2026-12-19');
+  await logModal.getByPlaceholder('例如：09:14').fill('10:30');
+  await logModal.getByPlaceholder('輸入其他備註').fill('飯後使用');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'medication',
+      detail: '維他命 D',
+      amount: '0.5 支',
+      medicineName: '維他命 D',
+      medicationDose: '0.5',
+      medicationUnit: '支',
+      medicationRoute: '鼻腔滴入',
+      notes: '飯後使用'
+    })])
+  );
+  const medicationRow = page.getByRole('main').getByText(/維他命 D/).locator('xpath=../../..');
+  await expect(medicationRow).toContainText('維他命 D');
+  await expect(medicationRow).toContainText('0.5 支');
+  await expect(medicationRow).toContainText('用藥方式：鼻腔滴入');
+
+  await medicationRow.getByTitle('編輯這筆照護紀錄').click();
+  const editModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '編輯照護紀錄' })
+  });
+  await editModal.getByPlaceholder('例如：0.5').fill('1');
+  await editModal.getByRole('button', { name: '儲存修改' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'medication',
+      amount: '1 支',
+      medicationDose: '1'
+    })])
+  );
 });
 
 test('clears only saved name suggestions without deleting records', async ({ page }) => {
