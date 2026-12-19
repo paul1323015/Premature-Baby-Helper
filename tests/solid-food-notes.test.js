@@ -60,7 +60,7 @@ describe('solid food notes', () => {
     expect(appSource).toContain("{ value: 'IU', label: 'IU（國際單位）' }");
     expect(appSource).toContain(".replace(/[μµ]g/gi, 'mcg')");
     expect(appSource.match(/vaccinationDoseUnitOptions\.map\(unit =>/g)).toHaveLength(2);
-    expect(appSource.match(/placeholder="例如：支、粒"/g)).toHaveLength(2);
+    expect(appSource.match(/placeholder="例如：支、粒"/g)).toHaveLength(4);
     expect(appSource.match(/className="grid grid-cols-1 gap-2"/g)).toHaveLength(2);
     expect(appSource.match(/劑量（選填）/g)).toHaveLength(2);
     expect(appSource).toMatch(/const careLogAmount = formatCareLogAmount\(log\)/);
