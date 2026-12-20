@@ -1,5 +1,10 @@
 # 巴掌小太陽・早產兒照護小幫手
 
+
+© 2026 蘇亮愷 (paul1323015). All Rights Reserved. 本專案僅供個人公益使用，未經授權禁止下載、重製、改作或商用。
+
+For personal, non-commercial use only. Unauthorized downloading, copying, modification, or commercial use is strictly prohibited.
+
 核心特色介紹
 🍼日常照護與生長紀錄： 輕鬆記錄每日餵奶量、尿布、體溫、用藥與營養品資訊，幫助爸媽們直觀地掌握寶寶每一天的微小進步。
 📈發展里程碑清單： 精選關鍵成長指標（如俯臥抬頭、視覺與聽覺反應等），讓爸媽能安心、有脈絡地追蹤寶寶的發展狀況。
@@ -114,5 +119,16 @@ npm run build:app
 * **禁止未經授權使用**：未經作者（蘇亮愷）事前書面授權，**嚴禁任何人下載、重製、修改、散布、架設鏡像網站，或將其用於任何商業用途及冒名發表**。
 
 本專案保留所有權利（All Rights Reserved）。如有合作、公益轉載或其他授權需求，歡迎透過 GitHub 或相關聯繫管道與作者聯絡。
+
+© 2026 蘇亮愷 (paul1323015). All Rights Reserved.
+
+---
+
+*All source code, UI, icons, and content in this project (**Premature Baby Helper**) are protected by copyright.*
+
+* **Personal Use Welcome**: Free for personal, non-commercial use by families caring for premature infants.
+* **Unauthorized Use Prohibited**: Without prior written permission from the author, **downloading, copying, modifying, redistributing, mirroring, commercial use, or misrepresenting authorship is strictly prohibited**.
+
+All Rights Reserved. For collaboration or licensing inquiries, please contact the author via GitHub.
 
 © 2026 蘇亮愷 (paul1323015). All Rights Reserved.
