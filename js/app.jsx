@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261221202630', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261221212719', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1245,9 +1245,7 @@
       const [showDataMgmtModal, setShowDataMgmtModal] = React.useState(false);
       const [showStorageManagerModal, setShowStorageManagerModal] = React.useState(false);
       const [storageUsage, setStorageUsage] = React.useState({ bytes: 0, percent: 0 });
-      const storageUsagePercent = storageUsage.percent === '< 0.01'
-        ? 0.01
-        : Math.min(100, Math.max(0, Number(storageUsage.percent)));
+      const storageUsagePercent = Math.min(100, Math.max(0, Number(storageUsage.percent)));
       const storageWarningLevelRef = React.useRef(0);
       const [showNotesModal, setShowNotesModal] = React.useState(false);
       const [showThemeMenu, setShowThemeMenu] = React.useState(false);
@@ -2448,7 +2446,7 @@
           bytes += key.length + value.length;
         }
         const percent = Math.min(100, (bytes / STORAGE_LIMIT_BYTES) * 100);
-        return { bytes, percent: percent > 0 && percent < 0.01 ? '< 0.01' : percent.toFixed(2) };
+        return { bytes, percent: percent > 0 && percent < 0.01 ? '0.01' : percent.toFixed(2) };
       };
 
       const formatStorageUsage = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
