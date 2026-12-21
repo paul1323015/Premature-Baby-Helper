@@ -1428,6 +1428,21 @@ test('exports a readable PDF report from the browser', async ({ page }) => {
   await expect(page.getByText('PDF 報告已順利匯出下載！')).toBeVisible();
 });
 
+test('shows storage usage as a progress bar beside the existing values', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('儲存空間管理').click();
+
+  const modal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '儲存空間管理' })
+  });
+  await expect(modal.getByText(/\d+\.\d+ KB \/ 5 MB（約 .*%）/)).toBeVisible();
+  const progressBar = modal.getByRole('progressbar', { name: '本機儲存空間使用率' });
+  await expect(progressBar).toHaveAttribute('aria-valuemin', '0');
+  await expect(progressBar).toHaveAttribute('aria-valuemax', '100');
+  await expect(progressBar).toHaveAttribute('aria-valuenow', /^\d+(?:\.\d+)?$/);
+  await expect(progressBar.locator('div')).toHaveAttribute('style', /width:\s*\d+(?:\.\d+)?%/);
+});
+
 test('shows only a failure message when saving encounters a storage quota error', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;

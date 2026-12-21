@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261219201417', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261221202630', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1245,6 +1245,9 @@
       const [showDataMgmtModal, setShowDataMgmtModal] = React.useState(false);
       const [showStorageManagerModal, setShowStorageManagerModal] = React.useState(false);
       const [storageUsage, setStorageUsage] = React.useState({ bytes: 0, percent: 0 });
+      const storageUsagePercent = storageUsage.percent === '< 0.01'
+        ? 0.01
+        : Math.min(100, Math.max(0, Number(storageUsage.percent)));
       const storageWarningLevelRef = React.useRef(0);
       const [showNotesModal, setShowNotesModal] = React.useState(false);
       const [showThemeMenu, setShowThemeMenu] = React.useState(false);
@@ -10141,6 +10144,19 @@
                 <div className={`rounded-xl border p-3 ${storageUsage.percent >= 100 ? 'bg-red-50 border-red-200 text-red-800' : storageUsage.percent >= 80 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
                   <p className="font-bold">本機儲存空間（Local Storage）</p>
                   <p className="text-lg font-black mt-1">{formatStorageUsage(storageUsage.bytes)} / 5 MB（約 {storageUsage.percent}%）</p>
+                  <div
+                    role="progressbar"
+                    aria-label="本機儲存空間使用率"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={storageUsagePercent}
+                    className="w-full h-3 bg-slate-200 rounded-full overflow-hidden mt-2"
+                  >
+                    <div
+                      className="h-full bg-blue-500 rounded-full transition-all duration-500"
+                      style={{ width: `${storageUsagePercent}%` }}
+                    ></div>
+                  </div>
                   <p className="text-[10px] leading-relaxed mt-1">上限為常見估計值，實際限制可能依瀏覽器與瀏覽模式有所不同。</p>
                 </div>
                 {storageUsage.percent >= 80 && (
