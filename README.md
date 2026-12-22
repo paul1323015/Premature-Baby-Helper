@@ -6,8 +6,6 @@
 For personal, non-commercial use only. Unauthorized downloading, copying, modification, or commercial use is strictly prohibited.
 
 
-# 巴掌小太陽 (Little Sun of the Palm)
-
 ## 專案緣起 / Origin Story
 
 **繁體中文**
