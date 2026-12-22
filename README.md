@@ -5,6 +5,40 @@
 
 For personal, non-commercial use only. Unauthorized downloading, copying, modification, or commercial use is strictly prohibited.
 
+
+# 巴掌小太陽 (Little Sun of the Palm)
+
+## 專案緣起 / Origin Story
+
+**繁體中文**
+
+我出生於民國 82 年（1993 年），是一名 30 週、1450 公克出生的早產兒（常說的「巴掌仙子」）。
+
+那個年代沒有智慧型手機，也沒有隨手就能打開的紀錄工具，爸媽只能靠零碎的記憶與紙本，盡力陪著我走過最初的關卡；回頭看那段起點，幾乎沒有留下完整的數位紀錄。這件事一直留在我的心裡——因為早產兒的成長一輩子只有一次，每一個微小卻關鍵的變化，都值得被好好記住。
+
+後來我走上資訊工程師的路，親手打造了非營利專案 **《巴掌小太陽》**。為了讓爸媽在慌亂與疲憊時，打開網頁就能安心、直覺地記錄，我選擇不套用現成模板，而是一點一滴手動刻出介面、反覆確認資料備份與操作邏輯。對我來說，這不只是一個工具；這些早產兒雖然跟我沒有血緣關係，但我一直把他們當成自己想護著的孩子。
+
+當年我沒有機會留下的紀錄方式，現在希望能透過《巴掌小太陽》交到每一位早產兒爸媽手上，陪著大家走過這段只有一次的成長旅程。
+
+---
+
+**English**
+
+Born in 1993 at 30 weeks and weighing just 1,450 grams, I grew up as a premature baby (often called a "palm-sized angel" in Taiwan).
+
+In an era without smartphones or accessible digital tools, my parents could only rely on paper notes and fragmented memories to get through those early, critical days. Looking back, there is almost no complete digital record of how I started out. That absence stayed with me—because a premature baby’s growth only happens once in a lifetime, and every tiny milestone deserves to be remembered.
+
+After becoming a software engineer, I built **Little Sun of the Palm (《巴掌小太陽》)** as a non-profit web application. To ensure overwhelmed and exhausted parents have a calm, intuitive space to log their baby’s journey, I chose not to use pre-made templates; instead, I handcrafted the interface and carefully built the backup and workflow logic from scratch. To me, this is more than just a tool—though these premature babies aren't related to me by blood, I watch over them as if they were my own.
+
+My hope is that through *Little Sun of the Palm*, today's parents can preserve the precious records my own family never had the tools to keep.
+
+## 核心功能 / Key Features
+
+* **日常照護紀錄 (Daily Childcare Logging)**：直覺記錄餵食、排泄與日常照護細節。
+* **發展里程碑追蹤 (Milestone Tracking)**：記錄早產兒成長過程中的每一個關鍵變化。
+* **本機儲存與備份還原 (Local Storage & Backup/Restore)**：資料保存於使用者本機端，支援容量進度提示與手動備份還原。
+* **報表匯出 (PDF Report Export)**：可將紀錄匯出為 PDF，方便回診時與醫護人員溝通。
+
 核心特色介紹
 🍼日常照護與生長紀錄： 輕鬆記錄每日餵奶量、尿布、體溫、用藥與營養品資訊，幫助爸媽們直觀地掌握寶寶每一天的微小進步。
 📈發展里程碑清單： 精選關鍵成長指標（如俯臥抬頭、視覺與聽覺反應等），讓爸媽能安心、有脈絡地追蹤寶寶的發展狀況。
