@@ -32,7 +32,7 @@ My hope is that through *Little Sun of the Palm*, today's parents can preserve t
 
 ## 核心功能 / Key Features
 
-* **日常照護紀錄 (Daily Childcare Logging)**：直覺記錄餵食、排泄與日常照護細節。
+* **日常照護紀錄 (Daily Childcare Logging)**：直覺記錄餵奶、排泄與日常照護細節。
 * **發展里程碑追蹤 (Milestone Tracking)**：記錄早產兒成長過程中的每一個關鍵變化。
 * **本機儲存與備份還原 (Local Storage & Backup/Restore)**：資料保存於使用者本機端，支援容量進度提示與手動備份還原。
 * **報表匯出 (PDF Report Export)**：可將紀錄匯出為 PDF，方便回診時與醫護人員溝通。
