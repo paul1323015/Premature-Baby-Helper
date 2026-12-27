@@ -4491,7 +4491,7 @@
 
       const handleResetData = () => {
         requestDataManagementConfirmation(
-          "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份/還原』功能匯出備份檔案。確定要繼續嗎？",
+          "警告：此操作將清除所有應用程式資料並還原預設設定，且無法復原。建議先使用畫面上方的『備份與還原』功能匯出備份檔案。確定要繼續嗎？",
           () => {
             clearAppStorageData();
             try {
