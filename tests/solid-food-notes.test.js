@@ -34,8 +34,8 @@ describe('solid food notes', () => {
     expect(appSource).toContain('細節（選填）');
   });
 
-  test('empty feeding and diaper details are omitted', () => {
-    expect(appSource).toMatch(/if \(log\.type === 'feeding' \|\| log\.type === 'diaper'\) return detail;/);
+  test('empty feeding, diaper, and bathing details are omitted', () => {
+    expect(appSource).toMatch(/if \(log\.type === 'feeding' \|\| log\.type === 'diaper' \|\| log\.type === 'bathing'\) return detail;/);
   });
 
   test('vaccination entries show location, side effects, and notes', () => {

@@ -26,7 +26,7 @@ describe('custom feeding fields', () => {
   });
 
   test('care log and PDF display the saved feeding detail', () => {
-    expect(appSource).toMatch(/if \(log\.type === 'feeding' \|\| log\.type === 'diaper'\) return detail;/);
+    expect(appSource).toMatch(/if \(log\.type === 'feeding' \|\| log\.type === 'diaper' \|\| log\.type === 'bathing'\) return detail;/);
     expect(appSource).toContain('formatCareLogDetail(log)');
   });
 });
