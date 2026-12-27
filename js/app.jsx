@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227171254', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227172413', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -10141,7 +10141,7 @@
                 </div>
                 <div className={`rounded-xl border p-3 ${storageUsage.percent >= 100 ? 'bg-red-50 border-red-200 text-red-800' : storageUsage.percent >= 80 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
                   <p className="font-bold">本機儲存空間（Local Storage）</p>
-                  <p className="text-lg font-black mt-1">{formatStorageUsage(storageUsage.bytes)} / 5 MB（約 {storageUsage.percent}%）</p>
+                  <p className="text-lg font-black mt-1">{formatStorageUsage(storageUsage.bytes)} / 5 MB（使用率約 {storageUsage.percent}%）</p>
                   <div
                     role="progressbar"
                     aria-label="本機儲存空間使用率"

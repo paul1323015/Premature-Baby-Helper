@@ -1435,7 +1435,7 @@ test('shows storage usage as a progress bar beside the existing values', async (
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '儲存空間管理' })
   });
-  const usageText = modal.getByText(/\d+\.\d+ KB \/ 5 MB（約 .*%）/);
+  const usageText = modal.getByText(/\d+\.\d+ KB \/ 5 MB（使用率約 .*%）/);
   await expect(usageText).toBeVisible();
   expect(await usageText.textContent()).not.toContain('約 <');
   const progressBar = modal.getByRole('progressbar', { name: '本機儲存空間使用率' });
