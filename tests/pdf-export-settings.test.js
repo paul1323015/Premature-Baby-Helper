@@ -111,7 +111,7 @@ describe('PDF export settings persistence', () => {
     expect(appSource).toMatch(/encryptPdf: false/);
     expect(appSource).toMatch(/checked=\{pdfExportDraft\.encryptPdf\}/);
     expect(appSource).toMatch(/pdfExportOptions\.encryptPdf && \(typeof password !== 'string' \|\| Array\.from\(password\)\.length < 4 \|\| Array\.from\(password\)\.length > 8\)/);
-    expect(appSource).toMatch(/onClick=\{\(\) => handleDownloadPDF\(\)\}/);
+    expect(appSource).toMatch(/handleDownloadPDF\(\);/);
     expect(appSource).toMatch(/userPassword: password/);
     expect(appSource).toMatch(/version: '1\.7ext3'/);
     expect(appSource).toMatch(/Array\.from\(pdfPassword\)\.length < 4 \|\| Array\.from\(pdfPassword\)\.length > 8/);

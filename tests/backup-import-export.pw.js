@@ -10,6 +10,22 @@ const backupFile = (data) => ({
   buffer: Buffer.from(JSON.stringify(data))
 });
 
+const openHeaderTool = async (page, title) => {
+  if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
+    await page.getByTitle('開啟工具選單').click();
+  }
+  const labels = {
+    '開啟筆記本': '筆記本',
+    '開啟備份與還原': '備份與還原',
+    '開啟資料管理': '資料管理',
+    '儲存空間管理': '儲存空間管理',
+    '匯出 PDF 設定': '匯出 PDF 設定',
+    '依目前設定下載完整記錄 PDF': '下載 PDF',
+    '說明與特色': '說明與特色'
+  };
+  await page.getByRole('menuitem', { name: labels[title] || title, exact: true }).click();
+};
+
 const calculatorHistoryRecord = {
   id: 'calculator-history-test',
   savedAt: '2026-12-08T09:30:00.000Z',
@@ -33,7 +49,7 @@ const localCalculatorHistoryRecord = {
 
 const openBackupModal = async (page) => {
   await page.goto('/');
-  await page.getByTitle('開啟備份與還原').click();
+  await openHeaderTool(page, '開啟備份與還原');
   await expect(page.getByRole('heading', { name: '備份與還原' })).toBeVisible();
 };
 
@@ -347,7 +363,8 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toEqual([expect.objectContaining({ title: '備份中的回診', category: 'appointment' })]);
 
   await page.reload();
-  await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
+  await page.getByTitle('開啟工具選單').click();
+  await expect(page.getByRole('menuitem', { name: '備份與還原', exact: true })).toBeVisible();
   await expect(page.locator('header time[aria-label="本機日期與時間"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '開啟照護提醒' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('還原的提醒草稿');
@@ -362,7 +379,7 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('prematureBabyHelperCalculatorHistory') || '[]'
   ))).toEqual([localCalculatorHistoryRecord]);
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -594,7 +611,7 @@ test('removes legacy automatic restore point data on startup', async ({ page }) 
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('preserved profile');
 
-  await page.getByTitle('\u958b\u555f\u5099\u4efd\u8207\u9084\u539f').click();
+  await openHeaderTool(page, '開啟備份與還原');
   await expect(page.getByText('\u81ea\u52d5\u9084\u539f\u9ede', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '\u81ea\u52d5\u9084\u539f\u9ede\u8a2d\u5b9a' })).toHaveCount(0);
 });

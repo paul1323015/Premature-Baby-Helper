@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227191532', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227200131', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1253,6 +1253,10 @@
       const themeMenuTriggerRef = React.useRef(null);
       const themeMenuRef = React.useRef(null);
       const firstThemeMenuItemRef = React.useRef(null);
+      const [showHeaderToolsMenu, setShowHeaderToolsMenu] = React.useState(false);
+      const [headerToolsMenuPosition, setHeaderToolsMenuPosition] = React.useState({ top: 8, right: 8 });
+      const headerToolsMenuTriggerRef = React.useRef(null);
+      const headerToolsMenuRef = React.useRef(null);
       const [isExporting, setIsExporting] = React.useState(false);
       const [showPdfSettingsModal, setShowPdfSettingsModal] = React.useState(false);
       const [showPdfCareLogTypesModal, setShowPdfCareLogTypesModal] = React.useState(false);
@@ -6799,6 +6803,169 @@
 
       const themeBg = isNightMode ? 'bg-slate-900 text-slate-100' : 'bg-amber-50/50 text-slate-800';
       const cardBg = isNightMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-amber-100';
+      const headerToolsMenu = showHeaderToolsMenu && typeof document !== 'undefined'
+        ? ReactDOM.createPortal(
+          <div
+            id="header-tools-menu"
+            role="menu"
+            aria-label="工具選單"
+            className="fixed z-50 w-56 max-h-[calc(100vh-1rem)] overflow-y-auto rounded-2xl border border-amber-200 bg-white text-slate-700 shadow-xl"
+            style={{ top: headerToolsMenuPosition.top, right: headerToolsMenuPosition.right }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                setShowHeaderToolsMenu(false);
+                headerToolsMenuTriggerRef.current?.focus();
+                return;
+              }
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                const items = Array.from(event.currentTarget.querySelectorAll('[role="menuitem"], [role="menuitemradio"]'));
+                const currentIndex = items.indexOf(document.activeElement);
+                const nextIndex = event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? items.length - 1
+                    : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                items[nextIndex]?.focus();
+              }
+            }}
+            ref={headerToolsMenuRef}
+          >
+            <div className="px-3 py-2 text-[11px] font-bold text-slate-400">常用工具</div>
+            <button
+              type="button"
+              role="menuitem"
+              title="開啟備份與還原"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                setShowBackupModal(true);
+              }}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+            >
+              <Icon name="database" className="w-4 h-4 text-amber-600" />
+              備份與還原
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              title="依目前設定下載完整記錄 PDF"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                handleDownloadPDF();
+              }}
+              disabled={isExporting}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50 disabled:opacity-50"
+            >
+              <Icon name="download" className="w-4 h-4 text-amber-600" />
+              下載 PDF
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              title="匯出 PDF 設定"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                openPdfSettingsModal();
+              }}
+              disabled={isExporting}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50 disabled:opacity-50"
+            >
+              <Icon name="settings" className="w-4 h-4 text-amber-600" />
+              匯出 PDF 設定
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              title="開啟筆記本"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                setShowNotesModal(true);
+              }}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+            >
+              <Icon name="book" className="w-4 h-4 text-amber-600" />
+              筆記本
+            </button>
+            <div className="border-t border-amber-100 my-1"></div>
+            <div className="px-3 py-2 text-[11px] font-bold text-slate-400">資料與說明</div>
+            <button
+              type="button"
+              role="menuitem"
+              title="開啟資料管理"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                setShowDataMgmtModal(true);
+              }}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+            >
+              <Icon name="trash" className="w-4 h-4 text-amber-600" />
+              資料管理
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              title="儲存空間管理"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                refreshStorageUsage();
+                setShowStorageManagerModal(true);
+              }}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+            >
+              <Icon name="hardDrive" className="w-4 h-4 text-amber-600" />
+              儲存空間管理
+            </button>
+            <a
+              href="./age-calculator.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              title="開啟預產期與矯正月齡計算機"
+              onClick={() => setShowHeaderToolsMenu(false)}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+            >
+              <span aria-hidden="true">🧮</span>
+              計算機
+            </a>
+            <button
+              type="button"
+              role="menuitem"
+              title="說明與特色"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                setShowHelpModal(true);
+              }}
+              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+            >
+              <Icon name="info" className="w-4 h-4 text-amber-600" />
+              說明與特色
+            </button>
+            <div className="border-t border-amber-100 my-1"></div>
+            <div className="px-3 py-2 text-[11px] font-bold text-slate-400">夜間模式</div>
+            {[
+              { value: 'dark', label: '開啟' },
+              { value: 'light', label: '關閉' },
+              { value: 'system', label: '跟隨裝置' }
+            ].map(option => (
+              <button
+                key={option.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={themeMode === option.value}
+                onClick={() => {
+                  setShowHeaderToolsMenu(false);
+                  handleSetThemeMode(option.value);
+                }}
+                className="w-full px-3 py-2 flex items-center justify-between text-sm font-bold hover:bg-amber-50"
+              >
+                <span>{option.label}</span>
+                {themeMode === option.value && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )
+        : null;
       const themeModeMenu = showThemeMenu && typeof document !== 'undefined'
         ? ReactDOM.createPortal(
           <div
@@ -6909,104 +7076,32 @@
                   <p className="text-[11px] opacity-90">早產兒照護小幫手</p>
                 </div>
               </div>
-              <div className="header-tools flex flex-nowrap items-center justify-start gap-1 min-w-0 w-full max-w-full overflow-x-auto overflow-y-hidden whitespace-nowrap pb-0.5 sm:w-auto sm:justify-end sm:gap-1.5">
+              <div className="header-tools flex items-center justify-end min-w-0 w-full max-w-full sm:w-auto sm:justify-end">
                 <button
-                  onClick={() => setShowNotesModal(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
-                  title="開啟筆記本"
-                >
-                  <Icon name="book" className="w-4 h-4" />
-                  <span className="hidden md:inline">筆記本</span>
-                </button>
-                <button
-                  onClick={() => setShowBackupModal(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
-                  title="開啟備份與還原"
-                >
-                  <Icon name="database" className="w-4 h-4" />
-                  <span className="hidden md:inline">備份與還原</span>
-                </button>
-                <button
-                  onClick={() => setShowDataMgmtModal(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
-                  title="開啟資料管理"
-                >
-                  <Icon name="trash" className="w-4 h-4" />
-                  <span className="hidden md:inline">資料管理</span>
-                </button>
-                <button
-                  onClick={() => {
-                    refreshStorageUsage();
-                    setShowStorageManagerModal(true);
+                  ref={headerToolsMenuTriggerRef}
+                  type="button"
+                  onClick={event => {
+                    if (showHeaderToolsMenu) {
+                      setShowHeaderToolsMenu(false);
+                      return;
+                    }
+                    const buttonRect = event.currentTarget.getBoundingClientRect();
+                    setHeaderToolsMenuPosition({
+                      top: Math.max(8, Math.min(buttonRect.bottom + 4, window.innerHeight - 360)),
+                      right: Math.max(8, window.innerWidth - buttonRect.right)
+                    });
+                    setShowHeaderToolsMenu(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
-                  title="儲存空間管理"
+                  aria-haspopup="menu"
+                  aria-expanded={showHeaderToolsMenu}
+                  aria-controls="header-tools-menu"
+                  className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center gap-2 shadow-sm"
+                  title="開啟工具選單"
                 >
-                  <Icon name="hardDrive" className="w-4 h-4" />
-                  <span className="hidden md:inline">儲存空間</span>
+                  <Icon name="settings" className="w-4 h-4" />
+                  <span>工具選單</span>
                 </button>
-                <a
-                  href="./age-calculator.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
-                  title="開啟預產期與矯正月齡計算機"
-                >
-                  <span aria-hidden="true">🧮</span>
-                  <span className="hidden md:inline">計算機</span>
-                </a>
-                <div className="flex items-center rounded-xl bg-amber-600 text-white shadow-sm flex-shrink-0">
-                  <button
-                    onClick={() => handleDownloadPDF()}
-                    disabled={isExporting}
-                    className="px-2.5 py-1.5 text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 disabled:opacity-50"
-                    title="依目前設定下載完整記錄 PDF"
-                  >
-                    <Icon name="download" className="w-4 h-4" />
-                    <span className="hidden md:inline">PDF</span>
-                  </button>
-                  <button
-                    onClick={openPdfSettingsModal}
-                    disabled={isExporting}
-                    className="p-1.5 border-l border-amber-400/60 hover:bg-amber-700 rounded-r-xl transition-colors disabled:opacity-50"
-                    title="匯出 PDF 設定"
-                  >
-                    <Icon name="settings" className="w-4 h-4" />
-                  </button>
-                </div>
-                <button
-                  onClick={() => setShowHelpModal(true)}
-                  className="p-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors flex-shrink-0"
-                  title="說明與特色"
-                >
-                  <Icon name="info" className="w-4 h-4" />
-                </button>
-                <div>
-                  <button
-                    ref={themeMenuTriggerRef}
-                    onClick={event => {
-                      if (showThemeMenu) {
-                        setShowThemeMenu(false);
-                        return;
-                      }
-                      const buttonRect = event.currentTarget.getBoundingClientRect();
-                      setThemeMenuPosition({
-                        top: Math.max(8, Math.min(buttonRect.bottom + 4, window.innerHeight - 160)),
-                        right: Math.max(8, window.innerWidth - buttonRect.right)
-                      });
-                      setShowThemeMenu(true);
-                    }}
-                    aria-haspopup="menu"
-                    aria-expanded={showThemeMenu}
-                    aria-controls="theme-mode-menu"
-                    aria-label={`夜間模式：${themeMode === 'light' ? '關閉' : themeMode === 'dark' ? '開啟' : '跟隨裝置'}`}
-                    className="p-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors flex-shrink-0"
-                    title={`夜間模式：${themeMode === 'light' ? '關閉' : themeMode === 'dark' ? '開啟' : '跟隨裝置'}`}
-                  >
-                    <Icon name="moon" className="w-4 h-4" />
-                  </button>
-                </div>
-                {themeModeMenu}
+                {headerToolsMenu}
               </div>
             </div>
           </header>

@@ -1,8 +1,18 @@
 const { test, expect } = require('@playwright/test');
 
+const openHeaderTool = async (page, title) => {
+  if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
+    await page.getByTitle('開啟工具選單').click();
+  }
+  const labels = {
+    '開啟資料管理': '資料管理'
+  };
+  await page.getByRole('menuitem', { name: labels[title] || title, exact: true }).click();
+};
+
 test('separates data clearing from resetting default settings', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
 
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
@@ -45,7 +55,7 @@ test('confirms clearing all data and restoring default settings', async ({ page 
     }]));
   });
   await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
 
   await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
 
@@ -94,7 +104,7 @@ test('clears only care calendar events from data management', async ({ page }) =
     }]));
   });
   await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
 
   await page.getByRole('button', { name: '清除照護行事曆' }).click();
 
@@ -143,7 +153,7 @@ test('removes legacy header date and time settings without clearing other data',
     localStorage.getItem('sun_baby_header_clock_settings_v1')
   ))).toBe(null);
 
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
@@ -165,7 +175,7 @@ test('clears calculator history when clearing all app data', async ({ page }) =>
     }]));
   });
   await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
 
   await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
 
@@ -228,7 +238,7 @@ test('shows the welcome window again after clearing all app data', async ({ page
   });
   await page.goto('/');
   await expect(page.getByRole('dialog', { name: '歡迎使用巴掌小太陽' })).toHaveCount(0);
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   await page.getByRole('button', { name: '清除所有資料並還原預設設定' }).click();
 
   const confirmation = page.getByRole('alertdialog');

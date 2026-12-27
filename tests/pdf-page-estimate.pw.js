@@ -8,6 +8,17 @@ const loadPdfMake = page => page.evaluate(async () => {
   );
 });
 
+const openHeaderTool = async (page, title) => {
+  if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
+    await page.getByTitle('開啟工具選單').click();
+  }
+  const labels = {
+    '匯出 PDF 設定': '匯出 PDF 設定',
+    '依目前設定下載完整記錄 PDF': '下載 PDF'
+  };
+  await page.getByRole('menuitem', { name: labels[title] || title, exact: true }).click();
+};
+
 test('estimates selected PDF sections and total pages for the chosen date range', async ({ page }) => {
   const logs = Array.from({ length: 30 }, (_, index) => ({
     id: index + 1,
@@ -40,7 +51,7 @@ test('estimates selected PDF sections and total pages for the chosen date range'
   }, logs);
 
   await page.goto('/');
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -77,7 +88,7 @@ test('estimates selected PDF sections and total pages for the chosen date range'
 
 test('confirms discarding unsaved PDF export settings when closing', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   let modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -99,7 +110,7 @@ test('confirms discarding unsaved PDF export settings when closing', async ({ pa
   await discardDialog.getByRole('button', { name: '放棄並清除' }).click();
   await expect(page.getByRole('heading', { name: '匯出 PDF 設定' })).toHaveCount(0);
 
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -189,7 +200,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   }, logs);
 
   await page.goto('/');
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -244,7 +255,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
       return { download: (_filename, callback) => callback() };
     };
   });
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => window.__exportedCareLogTypes.length)).toBe(32);
   await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogTypes)]))
     .toEqual(['餵奶', '用藥', '營養品']);
@@ -257,7 +268,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   await expect.poll(() => page.evaluate(() => window.__exportedCareLogAmounts))
     .toContain('1 粒');
 
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   const updatedModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -269,7 +280,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   await updatedTypeDialog.getByRole('checkbox', { name: '營養品' }).uncheck();
   await updatedTypeDialog.getByRole('button', { name: '完成' }).click();
   await updatedModal.getByRole('button', { name: '儲存設定' }).click();
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogTypes)]))
     .toEqual(['體溫']);
   await expect.poll(() => page.evaluate(() => [...new Set(window.__exportedCareLogAmounts)]))
@@ -280,7 +291,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
 
 test('adds PDF page numbers only when the option is enabled', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -298,13 +309,13 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
       return { download: (_filename, callback) => callback() };
     };
   });
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => window.__pdfFooterValues[0])).toBeNull();
 
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   await modal.getByRole('checkbox', { name: '顯示頁碼' }).check();
   await modal.getByRole('button', { name: '儲存設定' }).click();
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => ({
     text: window.__pdfFooterValues[1]?.text,
     alignment: window.__pdfFooterValues[1]?.alignment
@@ -318,7 +329,7 @@ test('adds PDF page numbers only when the option is enabled', async ({ page }) =
   });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByTitle('依目前設定下載完整記錄 PDF').click()
+    openHeaderTool(page, '依目前設定下載完整記錄 PDF')
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
 });
@@ -371,7 +382,7 @@ test('shows notebook categories without brackets in both PDF outputs', async ({ 
       return { download: (_filename, callback) => callback() };
     };
   });
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => window.__notebookPdfSection)).not.toBeNull();
   await expect.poll(() => page.evaluate(() => window.__doctorPdfSection)).not.toBeNull();
   const pdfNotebookSection = await page.evaluate(() => window.__notebookPdfSection);
@@ -431,7 +442,7 @@ test('exports care calendar events by date range and allows excluding them', asy
   }, events);
 
   await page.goto('/');
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
@@ -454,19 +465,19 @@ test('exports care calendar events by date range and allows excluding them', asy
     };
   });
   await modal.getByRole('button', { name: '儲存設定' }).click();
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => window.__calendarPdfExports[0])).toEqual([
     ['2026-11-12', '09:30', '回診', '回診評估', '準備生長紀錄'],
     ['2026-11-20', '10:15', '疫苗', '疫苗接種', '帶健保卡']
   ]);
 
-  await page.getByTitle('匯出 PDF 設定').click();
+  await openHeaderTool(page, '匯出 PDF 設定');
   const updatedModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '匯出 PDF 設定' })
   });
   await updatedModal.getByRole('checkbox', { name: '照護行事曆' }).uncheck();
   await updatedModal.getByRole('button', { name: '儲存設定' }).click();
-  await page.getByTitle('依目前設定下載完整記錄 PDF').click();
+  await openHeaderTool(page, '依目前設定下載完整記錄 PDF');
   await expect.poll(() => page.evaluate(() => window.__calendarPdfExports.length)).toBe(2);
   await expect.poll(() => page.evaluate(() => window.__calendarPdfExports[1])).toBeNull();
 });

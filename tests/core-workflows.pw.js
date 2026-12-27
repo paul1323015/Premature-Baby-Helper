@@ -5,6 +5,22 @@ const readStoredValue = (page, key) => page.evaluate((storageKey) => {
   return value === null ? null : JSON.parse(value);
 }, key);
 
+const openHeaderTool = async (page, title) => {
+  if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
+    await page.getByTitle('開啟工具選單').click();
+  }
+  const labels = {
+    '開啟筆記本': '筆記本',
+    '開啟備份與還原': '備份與還原',
+    '開啟資料管理': '資料管理',
+    '儲存空間管理': '儲存空間管理',
+    '匯出 PDF 設定': '匯出 PDF 設定',
+    '依目前設定下載完整記錄 PDF': '下載 PDF',
+    '說明與特色': '說明與特色'
+  };
+  await page.getByRole('menuitem', { name: labels[title] || title, exact: true }).click();
+};
+
 test('saves a baby profile and growth measurement through the interface', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '自訂/修改' }).click();
@@ -556,7 +572,7 @@ test('clears only saved name suggestions without deleting records', async ({ pag
   }, { vaccinationRecords: vaccination, solidFoodRecords: solidFood, calendarRecords: calendarEvents, careLogs: logs, notes: notebookNotes });
 
   await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
@@ -585,7 +601,7 @@ test('clears only saved name suggestions without deleting records', async ({ pag
   await expect.poll(() => readStoredValue(page, 'sun_baby_notes_v1')).toEqual(notebookNotes);
   await expect.poll(() => readStoredValue(page, 'sun_baby_note_categories_v1')).toContain('保留的分類');
   await dataModal.locator('button').first().click();
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -809,7 +825,7 @@ test('persists an unfinished reminder form across reload and clears its draft wi
   await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('2');
   await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('hours');
 
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
@@ -851,7 +867,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
     }));
   });
   await page.goto('/');
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   const dataModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '資料管理' })
   });
@@ -875,7 +891,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
   await repeatReminderCheckbox.check();
   await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('1');
   await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('hours');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -885,7 +901,7 @@ test('clearing all data removes the saved care reminder form draft', async ({ pa
 test('keeps notebook content full-width on mobile and right-aligns voice controls', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
 
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
@@ -929,7 +945,7 @@ test('keeps the notebook form layout stable while voice input is active', async 
   });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
 
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
@@ -948,7 +964,7 @@ test('keeps the notebook form layout stable while voice input is active', async 
 
 test('saves notebook and doctor notes and persists night-mode preference', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1015,16 +1031,17 @@ test('saves notebook and doctor notes and persists night-mode preference', async
     expect.arrayContaining([expect.objectContaining({ question: '瀏覽器測試回診問題' })])
   );
 
-  await page.getByRole('button', { name: '夜間模式：關閉' }).click();
+  await page.getByTitle('開啟工具選單').click();
   await page.getByRole('menuitemradio', { name: '開啟' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_theme_mode_v1'))).toBe('dark');
   await page.reload();
-  await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
+  await page.getByTitle('開啟工具選單').click();
+  await expect(page.getByRole('menuitemradio', { name: '開啟' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('suggests notebook categories saved through category management', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1055,7 +1072,7 @@ test('suggests notebook categories saved through category management', async ({ 
   );
 
   await page.reload();
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const reloadedNotebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1074,7 +1091,7 @@ test('removes notebook category recommendations while keeping manual category se
     ]));
   });
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
 
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
@@ -1098,7 +1115,7 @@ test('allows 2000 notebook entries and 2000 characters per note', async ({ page 
     createdAt: '2026-12-10'
   })));
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
 
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
@@ -1128,7 +1145,7 @@ test('allows 2000 notebook entries and 2000 characters per note', async ({ page 
 
 test('autosaves unfinished notebook drafts across close and reload and clears them on request', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   let notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1148,7 +1165,7 @@ test('autosaves unfinished notebook drafts across close and reload and clears th
   await expect(page.getByRole('heading', { name: '筆記本' })).toHaveCount(0);
 
   await page.reload();
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1161,7 +1178,7 @@ test('autosaves unfinished notebook drafts across close and reload and clears th
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_notebook_form_draft_v1'))).toBe(null);
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1175,7 +1192,7 @@ test('autosaves unfinished notebook drafts across close and reload and clears th
 
 test('changing notebook category without writing does not create an empty draft', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1191,7 +1208,7 @@ test('changing notebook category without writing does not create an empty draft'
 
 test('applies notebook templates and confirms before replacing existing draft content', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1255,7 +1272,7 @@ test('applies notebook templates and confirms before replacing existing draft co
 
 test('allows an empty notebook title and uses the first content line as its display title', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1307,7 +1324,7 @@ test('notebook confirmations keep their messages and defer actions until confirm
     ]));
   });
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   const notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1360,7 +1377,7 @@ test('notebook confirmations keep their messages and defer actions until confirm
 
 test('persists the selected notebook category and resets it when clearing the notebook', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   let notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1372,14 +1389,14 @@ test('persists the selected notebook category and resets it when clearing the no
   ))).toBe('成長大事記');
 
   await page.reload();
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
   await expect(notebookModal.locator('form select').first()).toHaveValue('成長大事記');
   await notebookModal.getByRole('button', { name: '關閉筆記本' }).click();
 
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   await page.getByRole('button', { name: '清除筆記本' }).click();
   const confirmation = page.getByRole('alertdialog');
   await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
@@ -1393,7 +1410,7 @@ test('persists the selected notebook category and resets it when clearing the no
   });
   await dataManagementModal.locator('button').first().click();
 
-  await page.getByTitle('開啟筆記本').click();
+  await openHeaderTool(page, '開啟筆記本');
   notebookModal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '筆記本' })
   });
@@ -1426,7 +1443,7 @@ test('persists the selected doctor-note category and resets it when clearing doc
   });
   await expect(doctorNoteForm.locator('select').first()).toHaveValue('看診備忘');
 
-  await page.getByTitle('開啟資料管理').click();
+  await openHeaderTool(page, '開啟資料管理');
   await page.getByRole('button', { name: '清除看診備忘' }).click();
   const confirmation = page.getByRole('alertdialog');
   await expect(confirmation.getByRole('heading', { name: '資料管理' })).toBeVisible();
@@ -1441,7 +1458,7 @@ test('exports a readable PDF report from the browser', async ({ page }) => {
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByTitle('依目前設定下載完整記錄 PDF').click()
+    openHeaderTool(page, '依目前設定下載完整記錄 PDF')
   ]);
   const filePath = await download.path();
   const pdfContents = require('node:fs').readFileSync(filePath);
@@ -1453,7 +1470,7 @@ test('exports a readable PDF report from the browser', async ({ page }) => {
 
 test('shows storage usage as a progress bar beside the existing values', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('儲存空間管理').click();
+  await openHeaderTool(page, '儲存空間管理');
 
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '儲存空間管理' })
@@ -1504,7 +1521,8 @@ test('keeps the main page and profile form within a mobile viewport', async ({ p
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
 
-  await expect(page.getByTitle('開啟備份與還原')).toBeVisible();
+  await page.getByTitle('開啟工具選單').click();
+  await expect(page.getByRole('menuitem', { name: '備份與還原', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     document.documentElement.scrollWidth <= window.innerWidth
   ))).toBe(true);
@@ -1718,7 +1736,7 @@ test('shows local system information and copies it only when requested', async (
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: '說明與特色' }).click();
+  await openHeaderTool(page, '說明與特色');
 
   const systemInfo = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
@@ -1762,7 +1780,7 @@ test('formats Windows platform information without exposing the raw Client Hints
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: '說明與特色' }).click();
+  await openHeaderTool(page, '說明與特色');
 
   const systemInfo = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
@@ -1776,7 +1794,7 @@ test('formats Windows platform information without exposing the raw Client Hints
 test('shows the centered LINE contact QR code below the privacy notice in the about modal', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '聯絡方式' })).toHaveCount(0);
-  await page.getByRole('button', { name: '說明與特色' }).click();
+  await openHeaderTool(page, '說明與特色');
 
   const modal = page.locator('.fixed.inset-0').filter({
     has: page.getByRole('heading', { name: '📖 「巴掌小太陽」說明與特色' })
