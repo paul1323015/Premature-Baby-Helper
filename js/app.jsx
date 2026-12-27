@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227182256', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227182747', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -2462,7 +2462,7 @@
         const usage = refreshStorageUsage();
         const size = Number((usage.bytes / 1024).toFixed(2));
         console.log("計算完成，當前大小為：", size);
-        showToast(`✅ 已重新計算，本機目前使用率約 ${usage.percent}%`);
+        showToast(`✅ 已重新計算，本機儲存空間目前使用率約 ${usage.percent}%`);
         return usage;
       };
 
