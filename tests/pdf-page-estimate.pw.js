@@ -195,7 +195,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   });
   const pageEstimate = modal.getByRole('status');
   const careLogsOption = modal.getByRole('checkbox', { name: '照護日誌' });
-  const typeSelector = modal.getByRole('button', { name: /選擇類型（7\/7）/ });
+  const typeSelector = modal.getByRole('button', { name: /選擇類型（8\/8）/ });
   await expect(careLogsOption).toBeChecked();
   await expect(typeSelector).toBeVisible();
   await typeSelector.click();
@@ -205,9 +205,11 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const temperatureOption = typeDialog.getByRole('checkbox', { name: '體溫' });
   const medicationOption = typeDialog.getByRole('checkbox', { name: '用藥' });
   const nutritionOption = typeDialog.getByRole('checkbox', { name: '營養品' });
+  const bathingOption = typeDialog.getByRole('checkbox', { name: '洗澡' });
   await expect(typeDialog.getByRole('checkbox', { name: '其他' })).toHaveCount(0);
   await expect(feedingOption).toBeChecked();
   await expect(diaperOption).toBeChecked();
+  await expect(bathingOption).toBeChecked();
   await expect(temperatureOption).toBeChecked();
   await expect(medicationOption).toBeChecked();
   await expect(nutritionOption).toBeChecked();
@@ -218,7 +220,7 @@ test('filters care log types in the estimate and exported PDF', async ({ page })
   const estimateAfterFilter = Number((await pageEstimate.textContent()).match(/約 (\d+) 頁/)[1]);
   expect(estimateAfterFilter).toBeLessThan(estimateBeforeFilter);
   await typeDialog.getByRole('button', { name: '完成' }).click();
-  await expect(modal.getByRole('button', { name: /選擇類型（5\/7）/ })).toBeVisible();
+  await expect(modal.getByRole('button', { name: /選擇類型（6\/8）/ })).toBeVisible();
   await expect(careLogsOption).toBeChecked();
   await modal.getByRole('button', { name: '儲存設定' }).click();
   await expect.poll(() => page.evaluate(() => (

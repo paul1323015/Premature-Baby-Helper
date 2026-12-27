@@ -324,6 +324,7 @@ test('imports a backup, persists its records, and retains them after reload', as
   ))).toEqual({
     feeding: false,
     diaper: true,
+    bathing: true,
     solidFood: false,
     vaccination: false,
     temperature: false,
