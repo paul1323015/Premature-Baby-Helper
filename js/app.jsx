@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227201612', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227203637', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -6820,8 +6820,8 @@
             id="header-tools-menu"
             role="menu"
             aria-label="工具選單"
-            className="fixed z-50 w-56 max-h-[calc(100vh-1rem)] overflow-y-auto rounded-2xl border border-amber-200 bg-white text-slate-700 shadow-xl"
-            style={{ top: headerToolsMenuPosition.top, right: headerToolsMenuPosition.right }}
+            className="fixed inset-0 z-50 overflow-y-auto bg-white text-slate-700"
+            style={{ width: '100vw', height: '100dvh', top: 0, left: 0 }}
             onKeyDown={event => {
               if (event.key === 'Escape') {
                 setShowHeaderToolsMenu(false);
@@ -6842,7 +6842,22 @@
             }}
             ref={headerToolsMenuRef}
           >
-            <div className="px-3 py-2 text-[11px] font-bold text-slate-400">常用工具</div>
+            <div className="sticky top-0 z-10 min-h-16 px-4 py-3 flex items-center justify-between border-b border-slate-200 bg-white">
+              <h2 className="text-base font-bold text-slate-800">工具選單</h2>
+              <button
+                type="button"
+                aria-label="關閉工具選單"
+                title="關閉工具選單"
+                onClick={() => {
+                  setShowHeaderToolsMenu(false);
+                  headerToolsMenuTriggerRef.current?.focus();
+                }}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-slate-700 hover:bg-slate-100"
+              >
+                <Icon name="x" className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="px-4 pt-3 pb-1 text-xs font-bold text-slate-400">常用工具</div>
             <button
               type="button"
               role="menuitem"
@@ -6851,7 +6866,7 @@
                 setShowHeaderToolsMenu(false);
                 setShowBackupModal(true);
               }}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
               <Icon name="database" className="w-4 h-4 text-amber-600" />
               備份與還原
@@ -6865,7 +6880,7 @@
                 handleDownloadPDF();
               }}
               disabled={isExporting}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50 disabled:opacity-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50 disabled:opacity-50"
             >
               <Icon name="download" className="w-4 h-4 text-amber-600" />
               下載 PDF
@@ -6879,7 +6894,7 @@
                 openPdfSettingsModal();
               }}
               disabled={isExporting}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50 disabled:opacity-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50 disabled:opacity-50"
             >
               <Icon name="settings" className="w-4 h-4 text-amber-600" />
               匯出 PDF 設定
@@ -6892,13 +6907,13 @@
                 setShowHeaderToolsMenu(false);
                 setShowNotesModal(true);
               }}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
               <Icon name="book" className="w-4 h-4 text-amber-600" />
               筆記本
             </button>
             <div className="border-t border-amber-100 my-1"></div>
-            <div className="px-3 py-2 text-[11px] font-bold text-slate-400">資料與說明</div>
+            <div className="px-4 pt-3 pb-1 text-xs font-bold text-slate-400">資料與說明</div>
             <button
               type="button"
               role="menuitem"
@@ -6907,7 +6922,7 @@
                 setShowHeaderToolsMenu(false);
                 setShowDataMgmtModal(true);
               }}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
               <Icon name="trash" className="w-4 h-4 text-amber-600" />
               資料管理
@@ -6921,7 +6936,7 @@
                 refreshStorageUsage();
                 setShowStorageManagerModal(true);
               }}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
               <Icon name="hardDrive" className="w-4 h-4 text-amber-600" />
               儲存空間管理
@@ -6933,7 +6948,7 @@
               role="menuitem"
               title="開啟預產期與矯正月齡計算機"
               onClick={() => setShowHeaderToolsMenu(false)}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
               <span aria-hidden="true">🧮</span>
               計算機
@@ -6946,13 +6961,13 @@
                 setShowHeaderToolsMenu(false);
                 setShowHelpModal(true);
               }}
-              className="w-full px-3 py-2.5 flex items-center gap-2 text-sm font-bold hover:bg-amber-50"
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
               <Icon name="info" className="w-4 h-4 text-amber-600" />
               說明與特色
             </button>
             <div className="border-t border-amber-100 my-1"></div>
-            <div className="px-3 py-2 text-[11px] font-bold text-slate-400">夜間模式</div>
+            <div className="px-4 pt-3 pb-1 text-xs font-bold text-slate-400">夜間模式</div>
             {[
               { value: 'dark', label: '開啟' },
               { value: 'light', label: '關閉' },
@@ -6967,7 +6982,7 @@
                   setShowHeaderToolsMenu(false);
                   handleSetThemeMode(option.value);
                 }}
-                className="w-full px-3 py-2 flex items-center justify-between text-sm font-bold hover:bg-amber-50"
+                className="w-full px-4 py-3 flex items-center justify-between text-base font-bold border-b border-slate-100 hover:bg-amber-50"
               >
                 <span>{option.label}</span>
                 {themeMode === option.value && <span aria-hidden="true">✓</span>}

@@ -1526,10 +1526,16 @@ test('keeps the main page and profile form within a mobile viewport', async ({ p
   await page.goto('/');
 
   await page.getByTitle('開啟工具選單').click();
+  await expect(page.getByRole('menu', { name: '工具選單' })).toBeVisible();
+  await expect(page.getByRole('menu', { name: '工具選單' })).toHaveCSS('width', '375px');
+  await page.getByRole('button', { name: '關閉工具選單' }).click();
+  await expect(page.getByRole('menu', { name: '工具選單' })).toHaveCount(0);
+  await page.getByTitle('開啟工具選單').click();
   await expect(page.getByRole('menuitem', { name: '備份與還原', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
     document.documentElement.scrollWidth <= window.innerWidth
   ))).toBe(true);
+  await page.getByRole('button', { name: '關閉工具選單' }).click();
 
   await page.getByRole('button', { name: '自訂/修改' }).click();
   await expect(page.getByRole('heading', { name: '寶寶基本資料' })).toBeVisible();
