@@ -133,8 +133,11 @@ test('adds care calendar events and shows existing care reminders in upcoming an
   const eventForm = page.locator('form').filter({ has: page.getByPlaceholder('例如：早療評估、回診') });
   await eventForm.getByLabel('安排名稱').fill('早療評估');
   await eventForm.getByLabel('類別').selectOption('therapy');
+  const eventTime = eventForm.getByPlaceholder('HH:mm');
+  await eventForm.getByRole('button', { name: '設為現在' }).click();
+  await expect(eventForm.getByLabel('日期')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(eventTime).toHaveValue(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/);
   await eventForm.getByLabel('日期').fill(eventDate);
-  const eventTime = eventForm.getByLabel('時間（選填，24 小時制）');
   await expect(eventTime).toHaveAttribute('type', 'text');
   await expect(eventTime).toHaveAttribute('inputmode', 'numeric');
   await expect(eventTime).toHaveAttribute('placeholder', 'HH:mm');

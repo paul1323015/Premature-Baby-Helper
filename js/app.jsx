@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227190257', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227191532', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7575,8 +7575,24 @@
                               className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
                             />
                           </label>
-                          <label className="text-xs font-bold text-slate-600">
-                            時間（選填，24 小時制）
+                          <div className="text-xs font-bold text-slate-600">
+                            <div className="flex items-center justify-between">
+                              <span>時間（選填，24 小時制）</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCalendarEventDraft(previous => ({
+                                    ...previous,
+                                    date: getLocalDateInputValue(),
+                                    time: getLocalTimeInputValue()
+                                  }));
+                                  setHasUnsavedCalendarEventChanges(true);
+                                }}
+                                className="text-amber-600 hover:text-amber-800 font-bold"
+                              >
+                                設為現在
+                              </button>
+                            </div>
                             <input
                               type="text"
                               inputMode="numeric"
@@ -7588,7 +7604,7 @@
                               onChange={event => updateCalendarEventDraft('time', event.target.value)}
                               className="w-full mt-1 p-2 border rounded-lg text-xs bg-white"
                             />
-                          </label>
+                          </div>
                         </div>
                         <label className="block text-xs font-bold text-slate-600">
                           備註（選填）
