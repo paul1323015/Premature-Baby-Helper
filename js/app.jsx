@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227182747', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227190257', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1276,6 +1276,7 @@
         careLogTypes: {
           feeding: true,
           diaper: true,
+          bathing: true,
           solidFood: true,
           vaccination: true,
           temperature: true,
@@ -1696,11 +1697,12 @@
       const [careLogStartDate, setCareLogStartDate] = React.useState('');
       const [careLogEndDate, setCareLogEndDate] = React.useState('');
       const [careLogCategory, setCareLogCategory] = React.useState('all');
-      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫', medication: '用藥', nutrition: '營養品' };
+      const careLogTypeLabels = { feeding: '餵奶', diaper: '尿布', bathing: '洗澡', solidFood: '副食品', vaccination: '疫苗', temperature: '體溫', medication: '用藥', nutrition: '營養品' };
       const careLogTemperatureMethodLabels = { axillary: '腋溫', ear: '耳溫', forehead: '額溫' };
       const pdfCareLogTypeOptions = [
         { key: 'feeding', label: '餵奶' },
         { key: 'diaper', label: '尿布' },
+        { key: 'bathing', label: '洗澡' },
         { key: 'solidFood', label: '副食品' },
         { key: 'vaccination', label: '疫苗' },
         { key: 'temperature', label: '體溫' },
@@ -1715,7 +1717,7 @@
       const filterPdfCareLogs = (records, options) => records.filter(log => (
         options.careLogTypes[getPdfCareLogType(log)]
       ));
-      const careLogTypeIcons = { feeding: '🍼', diaper: '👶', solidFood: '🥣', vaccination: '💉', temperature: '🌡️', medication: '💊', nutrition: '🧴' };
+      const careLogTypeIcons = { feeding: '🍼', diaper: '👶', bathing: '🛁', solidFood: '🥣', vaccination: '💉', temperature: '🌡️', medication: '💊', nutrition: '🧴' };
       const VACCINE_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_vaccine_name_suggestions_v1';
       const FOOD_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_food_name_suggestions_v1';
       const CARE_CALENDAR_NAME_SUGGESTIONS_STORAGE_KEY = 'sun_baby_care_calendar_name_suggestions_v1';
@@ -1780,7 +1782,7 @@
         }
         if (log.type === 'medication') return String(log.medicineName || detail || '—');
         if (log.type === 'nutrition') return String(log.nutritionName || detail || '—');
-        if (log.type === 'feeding' || log.type === 'diaper') return detail;
+        if (log.type === 'feeding' || log.type === 'diaper' || log.type === 'bathing') return detail;
         return detail || '—';
       };
 
@@ -6109,7 +6111,7 @@
           if (newLogType === 'temperature' && newLogTemperatureMethod === 'custom') {
             rememberInputSuggestion(newLogTemperatureMethodCustom, customTemperatureMethodSuggestions, setCustomTemperatureMethodSuggestions, CUSTOM_TEMPERATURE_METHOD_SUGGESTIONS_STORAGE_KEY);
           }
-          showToast('🍼 已新增照護紀錄！');
+          showToast(newLogType === 'bathing' ? '🛁 已新增洗澡紀錄！' : '🍼 已新增照護紀錄！');
         }
 
         setShowAddLogModal(false);
@@ -8738,6 +8740,13 @@
                     </button>
                     <button
                       type="button"
+                      onClick={() => setNewLogType('bathing')}
+                      className={`py-2 rounded-xl font-bold border transition-colors ${newLogType === 'bathing' ? 'bg-cyan-500 text-white border-cyan-500' : 'bg-slate-50 text-slate-600'}`}
+                    >
+                      🛁 洗澡
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         setNewLogType('solidFood');
                         setSolidFoodForm(prev => ({ ...prev, date: newLogDate }));
@@ -9350,11 +9359,11 @@
                     </div>
                   )}
 
-                  {newLogType === 'diaper' && <div>
+                  {(newLogType === 'diaper' || newLogType === 'bathing') && <div>
                     <label className="font-bold block mb-1">細節（選填）</label>
                     <textarea
                       rows={3}
-                      placeholder="濕尿布 / 便便 / 量多"
+                      placeholder={newLogType === 'bathing' ? '例如：水溫舒適 / 洗 10 分鐘' : '濕尿布 / 便便 / 量多'}
                       value={newLogDetail}
                       onChange={(e) => setNewLogDetail(e.target.value)}
                       className="w-full p-2 border rounded-xl resize-y"

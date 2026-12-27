@@ -388,6 +388,26 @@ test('saves feeding, vaccination, and solid-food records through the care log', 
   await page.setViewportSize({ width: 440, height: 900 });
 });
 
+test('saves a bathing care log through the care log', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /照護日誌/ }).click();
+  await page.getByRole('button', { name: '新增紀錄' }).click();
+  const logModal = page.locator('.fixed.inset-0').filter({
+    has: page.getByRole('heading', { name: '新增照護日誌' })
+  });
+  await logModal.getByRole('button', { name: /洗澡/ }).click();
+  await logModal.getByPlaceholder('例如：水溫舒適 / 洗 10 分鐘').fill('水溫舒適');
+  await logModal.getByPlaceholder('輸入其他備註').fill('洗後安撫');
+  await logModal.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect.poll(() => readStoredValue(page, 'sun_baby_logs_v1')).toEqual(
+    expect.arrayContaining([expect.objectContaining({
+      type: 'bathing',
+      detail: '水溫舒適',
+      notes: '洗後安撫'
+    })])
+  );
+});
+
 test('saves and edits a medication care log with structured fields', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /照護日誌/ }).click();
