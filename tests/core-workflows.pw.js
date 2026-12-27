@@ -6,6 +6,11 @@ const readStoredValue = (page, key) => page.evaluate((storageKey) => {
 }, key);
 
 const openHeaderTool = async (page, title) => {
+  const isDesktop = await page.evaluate(() => window.innerWidth >= 640);
+  if (isDesktop) {
+    await page.getByTitle(title).click();
+    return;
+  }
   if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
     await page.getByTitle('開啟工具選單').click();
   }
@@ -1031,12 +1036,11 @@ test('saves notebook and doctor notes and persists night-mode preference', async
     expect.arrayContaining([expect.objectContaining({ question: '瀏覽器測試回診問題' })])
   );
 
-  await page.getByTitle('開啟工具選單').click();
+  await page.getByRole('button', { name: '夜間模式：關閉' }).click();
   await page.getByRole('menuitemradio', { name: '開啟' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sun_baby_theme_mode_v1'))).toBe('dark');
   await page.reload();
-  await page.getByTitle('開啟工具選單').click();
-  await expect(page.getByRole('menuitemradio', { name: '開啟' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('button', { name: '夜間模式：開啟' })).toBeVisible();
 });
 
 test('suggests notebook categories saved through category management', async ({ page }) => {

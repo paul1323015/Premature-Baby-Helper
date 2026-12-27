@@ -17,8 +17,8 @@ describe('appearance mode selection', () => {
   });
 
   test('opens one accessible menu with the three direct night-mode choices', () => {
-    expect(appSource).toMatch(/aria-haspopup="menu"[\s\S]*?aria-expanded=\{showHeaderToolsMenu\}/);
-    expect(appSource).toMatch(/role="menu"[\s\S]*?aria-label="工具選單"/);
+    expect(appSource).toMatch(/aria-haspopup="menu"[\s\S]*?aria-expanded=\{showThemeMenu\}/);
+    expect(appSource).toMatch(/role="menu"[\s\S]*?aria-label="選擇夜間模式"/);
     expect(appSource).toMatch(/\{ value: 'dark', label: '開啟' \}/);
     expect(appSource).toMatch(/\{ value: 'light', label: '關閉' \}/);
     expect(appSource).toMatch(/\{ value: 'system', label: '跟隨裝置' \}/);

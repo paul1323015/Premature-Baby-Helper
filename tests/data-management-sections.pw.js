@@ -1,6 +1,11 @@
 const { test, expect } = require('@playwright/test');
 
 const openHeaderTool = async (page, title) => {
+  const isDesktop = await page.evaluate(() => window.innerWidth >= 640);
+  if (isDesktop) {
+    await page.getByTitle(title).click();
+    return;
+  }
   if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
     await page.getByTitle('開啟工具選單').click();
   }

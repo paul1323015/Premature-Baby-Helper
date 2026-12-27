@@ -11,6 +11,11 @@ const backupFile = (data) => ({
 });
 
 const openHeaderTool = async (page, title) => {
+  const isDesktop = await page.evaluate(() => window.innerWidth >= 640);
+  if (isDesktop) {
+    await page.getByTitle(title).click();
+    return;
+  }
   if (await page.getByRole('menu', { name: '工具選單' }).count() === 0) {
     await page.getByTitle('開啟工具選單').click();
   }
@@ -363,8 +368,6 @@ test('imports a backup, persists its records, and retains them after reload', as
     .toEqual([expect.objectContaining({ title: '備份中的回診', category: 'appointment' })]);
 
   await page.reload();
-  await page.getByTitle('開啟工具選單').click();
-  await expect(page.getByRole('menuitem', { name: '備份與還原', exact: true })).toBeVisible();
   await expect(page.locator('header time[aria-label="本機日期與時間"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '開啟照護提醒' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByPlaceholder('例如：餵奶、尿布（可留空）')).toHaveValue('還原的提醒草稿');
