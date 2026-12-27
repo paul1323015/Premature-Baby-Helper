@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261221212719', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227171254', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -10178,7 +10178,7 @@
                     onClick={() => { setShowStorageManagerModal(false); setShowBackupModal(true); }}
                     className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold"
                   >
-                    先下載完整備份
+                    下載完整備份
                   </button>
                 </div>
               </div>
