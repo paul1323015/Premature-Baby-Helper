@@ -19,9 +19,9 @@ describe('appearance mode selection', () => {
   test('opens one accessible menu with the three direct night-mode choices', () => {
     expect(appSource).toMatch(/aria-haspopup="menu"[\s\S]*?aria-expanded=\{showThemeMenu\}/);
     expect(appSource).toMatch(/role="menu"[\s\S]*?aria-label="選擇夜間模式"/);
-    expect(appSource).toMatch(/\{ value: 'dark', label: '開啟' \}/);
-    expect(appSource).toMatch(/\{ value: 'light', label: '關閉' \}/);
-    expect(appSource).toMatch(/\{ value: 'system', label: '跟隨裝置' \}/);
+    expect(appSource).toMatch(/\{ value: 'dark', label: '開啟', icon: 'moon' \}/);
+    expect(appSource).toMatch(/\{ value: 'light', label: '關閉', icon: 'sun' \}/);
+    expect(appSource).toMatch(/\{ value: 'system', label: '跟隨裝置', icon: 'clock' \}/);
     expect(appSource).toMatch(/showToast\(`✅ 夜間模式：\$\{themeModeLabels\[mode\]\}`\)/);
     expect(appSource).toMatch(/role="menuitemradio"[\s\S]*?aria-checked=\{themeMode === option\.value\}/);
     expect(appSource).toMatch(/ReactDOM\.createPortal\([\s\S]*?document\.body/);

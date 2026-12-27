@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227203637', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261227204420', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -6969,9 +6969,9 @@
             <div className="border-t border-amber-100 my-1"></div>
             <div className="px-4 pt-3 pb-1 text-xs font-bold text-slate-400">夜間模式</div>
             {[
-              { value: 'dark', label: '開啟' },
-              { value: 'light', label: '關閉' },
-              { value: 'system', label: '跟隨裝置' }
+              { value: 'dark', label: '開啟', icon: 'moon' },
+              { value: 'light', label: '關閉', icon: 'sun' },
+              { value: 'system', label: '跟隨裝置', icon: 'clock' }
             ].map(option => (
               <button
                 key={option.value}
@@ -6984,7 +6984,10 @@
                 }}
                 className="w-full px-4 py-3 flex items-center justify-between text-base font-bold border-b border-slate-100 hover:bg-amber-50"
               >
-                <span>{option.label}</span>
+                <span className="flex items-center gap-2">
+                  <Icon name={option.icon} className="w-4 h-4 text-amber-600" />
+                  {option.label}
+                </span>
                 {themeMode === option.value && <span aria-hidden="true">✓</span>}
               </button>
             ))}
@@ -7021,9 +7024,9 @@
             ref={themeMenuRef}
           >
             {[
-              { value: 'dark', label: '開啟' },
-              { value: 'light', label: '關閉' },
-              { value: 'system', label: '跟隨裝置' }
+              { value: 'dark', label: '開啟', icon: 'moon' },
+              { value: 'light', label: '關閉', icon: 'sun' },
+              { value: 'system', label: '跟隨裝置', icon: 'clock' }
             ].map(option => (
               <button
                 key={option.value}
@@ -7032,14 +7035,15 @@
                 aria-checked={themeMode === option.value}
                 onClick={() => handleSetThemeMode(option.value)}
                 ref={option.value === 'dark' ? firstThemeMenuItemRef : null}
-                className="w-full px-3 py-2 text-xs text-left"
+                className="w-full px-3 py-2 text-xs text-left flex items-center gap-2"
                 style={{
                   backgroundColor: themeMode === option.value ? '#fef3c7' : '#ffffff',
                   color: '#1e293b',
                   fontWeight: themeMode === option.value ? 'bold' : 'normal'
                 }}
               >
-                {option.label}{themeMode === option.value ? '（目前）' : ''}
+                <Icon name={option.icon} className="w-4 h-4" />
+                <span>{option.label}{themeMode === option.value ? '（目前）' : ''}</span>
               </button>
             ))}
           </div>,
