@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261227205429', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261228093206', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -11032,7 +11032,7 @@
                         🍼 日常照護與生長紀錄
                       </div>
                       <p className="text-slate-600 leading-relaxed">
-                        輕鬆記錄每日餵奶量、尿布情況與體重，掌握寶寶每一天的微小進步。
+                        輕鬆記錄每日餵奶量、尿布與洗澡情況及體重，掌握寶寶每一天的微小進步。
                       </p>
                     </div>
 
