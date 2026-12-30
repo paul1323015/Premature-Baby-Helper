@@ -1472,7 +1472,7 @@ test('exports a readable PDF report from the browser', async ({ page }) => {
   await expect(page.getByText('PDF 報告已順利匯出下載！')).toBeVisible();
 });
 
-test('shows storage usage as a progress bar beside the existing values', async ({ page }) => {
+test('shows storage usage with categories whose totals match the progress bar total', async ({ page }) => {
   await page.goto('/');
   await openHeaderTool(page, '儲存空間管理');
 
@@ -1487,6 +1487,26 @@ test('shows storage usage as a progress bar beside the existing values', async (
   await expect(progressBar).toHaveAttribute('aria-valuemax', '100');
   await expect(progressBar).toHaveAttribute('aria-valuenow', /^\d+(?:\.\d+)?$/);
   await expect(progressBar.locator('div')).toHaveAttribute('style', /width:\s*\d+(?:\.\d+)?%/);
+
+  await modal.getByText('各類資料用量', { exact: true }).click();
+  const categoryValues = await modal.locator('[data-storage-category-bytes]').evaluateAll(elements => (
+    elements.map(element => Number(element.getAttribute('data-storage-category-bytes')))
+  ));
+  const categoryTotal = Number(await modal.locator('[data-storage-total-bytes]').getAttribute('data-storage-total-bytes'));
+  await expect(modal.locator('[data-storage-total-bytes]')).toContainText('字元（估算）');
+  await expect(modal.locator('[data-storage-category-bytes]').first()).toContainText('字元（估算）');
+  const localStorageTotal = await page.evaluate(() => {
+    let total = 0;
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key) continue;
+      total += key.length + (localStorage.getItem(key) || '').length;
+    }
+    return total;
+  });
+  expect(categoryValues.length).toBeGreaterThan(0);
+  expect(categoryValues.reduce((total, value) => total + value, 0)).toBe(categoryTotal);
+  expect(categoryTotal).toBe(localStorageTotal);
 });
 
 test('shows only a failure message when saving encounters a storage quota error', async ({ page }) => {

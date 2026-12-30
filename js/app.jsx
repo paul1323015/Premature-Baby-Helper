@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261228093206', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261230111709', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1244,7 +1244,7 @@
       const [showBackupModal, setShowBackupModal] = React.useState(false);
       const [showDataMgmtModal, setShowDataMgmtModal] = React.useState(false);
       const [showStorageManagerModal, setShowStorageManagerModal] = React.useState(false);
-      const [storageUsage, setStorageUsage] = React.useState({ bytes: 0, percent: 0 });
+      const [storageUsage, setStorageUsage] = React.useState({ bytes: 0, percent: 0, categories: [] });
       const storageUsagePercent = Math.min(100, Math.max(0, Number(storageUsage.percent)));
       const storageWarningLevelRef = React.useRef(0);
       const [showNotesModal, setShowNotesModal] = React.useState(false);
@@ -2446,16 +2446,50 @@
       const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024;
       const STORAGE_WARNING_BYTES = Math.round(STORAGE_LIMIT_BYTES * 0.8);
 
+      const getStorageUsageCategory = key => {
+        if (key === 'sun_baby_profile_v5') return 'profile';
+        if (key === 'sun_baby_growth_history_v1') return 'growth';
+        if (key === 'sun_baby_logs_v1' || key === 'sun_baby_vaccination_logs_v1' || key === 'sun_baby_solid_food_logs_v1') return 'careLogs';
+        if (key.includes('suggestions')) return 'suggestions';
+        if (key.includes('care_calendar') || key.includes('care_reminder')) return 'calendar';
+        if (
+          key === 'sun_baby_doctor_notes_v1'
+          || key === doctorNoteCategoryStorageKey
+          || key === 'sun_baby_doctor_visit_summary_v1'
+          || key === 'sun_baby_notes_v1'
+          || key === NOTEBOOK_FORM_DRAFT_STORAGE_KEY
+          || key === 'sun_baby_note_categories_v1'
+          || key === noteCategoryStorageKey
+        ) return 'notes';
+        if (key === 'sun_baby_milestones_v1') return 'milestones';
+        return 'other';
+      };
+
       const calculateStorageUsage = () => {
-        let bytes = 0;
+        const categories = [
+          { id: 'profile', label: '寶寶基本資料', bytes: 0 },
+          { id: 'growth', label: '成長測量紀錄', bytes: 0 },
+          { id: 'careLogs', label: '照護日誌與健康紀錄', bytes: 0 },
+          { id: 'calendar', label: '行事曆與照護提醒', bytes: 0 },
+          { id: 'notes', label: '看診備忘與筆記本', bytes: 0 },
+          { id: 'milestones', label: '發展里程碑', bytes: 0 },
+          { id: 'suggestions', label: '輸入建議', bytes: 0 },
+          { id: 'other', label: '其他設定與資料', bytes: 0 }
+        ];
         for (let index = 0; index < localStorage.length; index += 1) {
           const key = localStorage.key(index);
           if (!key) continue;
           const value = localStorage.getItem(key) || '';
-          bytes += key.length + value.length;
+          const category = categories.find(item => item.id === getStorageUsageCategory(key));
+          category.bytes += key.length + value.length;
         }
+        const bytes = categories.reduce((total, category) => total + category.bytes, 0);
         const percent = Math.min(100, (bytes / STORAGE_LIMIT_BYTES) * 100);
-        return { bytes, percent: percent > 0 && percent < 0.01 ? '0.01' : percent.toFixed(2) };
+        return {
+          bytes,
+          percent: percent > 0 && percent < 0.01 ? '0.01' : percent.toFixed(2),
+          categories: categories.filter(category => category.bytes > 0)
+        };
       };
 
       const formatStorageUsage = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
@@ -10413,6 +10447,21 @@
                   </div>
                   <p className="text-[10px] leading-relaxed mt-1">上限為常見估計值，實際限制可能依瀏覽器與瀏覽模式有所不同。</p>
                 </div>
+                <details className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <summary className="font-bold text-slate-700">各類資料用量</summary>
+                  <p data-storage-total-bytes={storageUsage.bytes} className="text-[11px] leading-relaxed mt-2 font-bold">
+                    分類合計：{storageUsage.bytes.toLocaleString()} 字元（估算）
+                  </p>
+                  {storageUsage.categories.map(category => (
+                    <div key={category.id} className="flex justify-between gap-3 text-[11px] leading-relaxed">
+                      <span>{category.label}</span>
+                      <span data-storage-category-bytes={category.bytes}>{category.bytes.toLocaleString()} 字元（估算）</span>
+                    </div>
+                  ))}
+                  <p className="text-[10px] leading-relaxed mt-1 text-slate-500">
+                    分類合計與上方用量採相同估算方式；未對應的項目會列入「其他設定與資料」。
+                  </p>
+                </details>
                 {storageUsage.percent >= 80 && (
                   <p className="text-[11px] leading-relaxed text-red-700">
                     {storageUsage.percent >= 100
