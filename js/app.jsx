@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261230131039', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261230133221', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7668,7 +7668,12 @@
                       ].map((m) => (
                         <button
                           key={m.id}
-                          onClick={() => setSelectedMetric(m.id)}
+                          onClick={() => {
+                            if (selectedMetric !== m.id) {
+                              setSelectedMetric(m.id);
+                              showToast(`📈 已切換為${m.label}生長曲線`);
+                            }
+                          }}
                           className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                             selectedMetric === m.id ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600'
                           }`}
@@ -7680,13 +7685,23 @@
 
                     <div className="flex rounded-xl bg-slate-100 p-1 text-xs">
                       <button
-                        onClick={() => setSelectedGender('boy')}
+                        onClick={() => {
+                          if (selectedGender !== 'boy') {
+                            setSelectedGender('boy');
+                            showToast('👦 已切換為男寶生長曲線');
+                          }
+                        }}
                         className={`px-2 py-1 rounded-lg font-bold transition-all ${selectedGender === 'boy' ? 'bg-blue-500 text-white' : 'text-slate-600'}`}
                       >
                         男
                       </button>
                       <button
-                        onClick={() => setSelectedGender('girl')}
+                        onClick={() => {
+                          if (selectedGender !== 'girl') {
+                            setSelectedGender('girl');
+                            showToast('👧 已切換為女寶生長曲線');
+                          }
+                        }}
                         className={`px-2 py-1 rounded-lg font-bold transition-all ${selectedGender === 'girl' ? 'bg-pink-500 text-white' : 'text-slate-600'}`}
                       >
                         女

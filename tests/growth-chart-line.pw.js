@@ -43,8 +43,14 @@ test('connects multiple plotted growth measurements with a line', async ({ page 
 
   for (const gender of ['男', '女']) {
     await page.getByRole('button', { name: gender, exact: true }).click();
+    if (gender === '女') {
+      await expect(page.getByRole('status')).toHaveText('👧 已切換為女寶生長曲線');
+    }
     for (const metric of ['體重', '身長', '頭圍']) {
       await page.getByRole('button', { name: metric, exact: true }).click();
+      if (!(gender === '男' && metric === '體重')) {
+        await expect(page.getByRole('status')).toHaveText(`📈 已切換為${metric}生長曲線`);
+      }
       const babyGrowthLine = page.locator('svg path[stroke="#f59e0b"][stroke-width="3"]');
       await expect(babyGrowthLine).toHaveCount(1);
       await expect(babyGrowthLine).toHaveAttribute(
