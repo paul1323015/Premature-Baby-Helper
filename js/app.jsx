@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261230111709', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261230131039', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -697,14 +697,16 @@
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => {
-                    if (!canShowPercentiles) return;
+                    if (!canShowPercentiles) {
+                      showToast('⚠️ WHO 百分位曲線僅適用於已設定預產期的矯正月齡模式');
+                      return;
+                    }
                     const nextShowPercentiles = !showPercentiles;
                     const saved = setShowPercentiles(nextShowPercentiles);
                     showToast(saved
                       ? `✅ 百分位曲線已${nextShowPercentiles ? '顯示' : '隱藏'}`
                       : '⚠️ 百分位曲線已切換，但設定無法儲存。');
                   }}
-                  disabled={!canShowPercentiles}
                   className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-colors border shadow-sm ${
                     showPercentiles && canShowPercentiles
                       ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
