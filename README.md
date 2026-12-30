@@ -16,7 +16,7 @@ For personal, non-commercial use only. Unauthorized downloading, copying, modifi
 
 那個年代沒有智慧型手機，也沒有隨手就能打開的紀錄工具，爸媽只能靠零碎的記憶與紙本，盡力陪著我走過最初的關卡；回頭看那段起點，幾乎沒有留下完整的數位紀錄。這件事一直留在我的心裡——因為早產兒的成長一輩子只有一次，每一個微小卻關鍵的變化，都值得被好好記住。
 
-後來我走上資訊工程師的路，親手打造了非營利專案 **《巴掌小太陽》**。為了讓爸媽在慌亂與疲憊時，打開網頁就能安心、直覺地記錄，我選擇不套用現成模板，而是一點一滴手動刻出介面、反覆確認資料備份與操作邏輯。對我來說，這不只是一個工具；這些早產兒雖然跟我沒有血緣關係，但我一直把他們當成自己想護著的孩子。
+後來我成為工程師，親手打造了以公益為出發點的 **《巴掌小太陽》**。我希望爸媽在慌亂與疲憊時，也能打開網頁，安心、直覺地記錄寶寶的成長。對我來說，這不只是一個工具，更承載著我對早產兒家庭的關心與祝福。
 
 當年我沒有機會留下的紀錄方式，現在希望能透過《巴掌小太陽》交到每一位早產兒爸媽手上，陪著大家走過這段只有一次的成長旅程。
 
@@ -28,7 +28,7 @@ Born in 1993 at 30 weeks and weighing just 1,450 grams, I grew up as a premature
 
 In an era without smartphones or accessible digital tools, my parents could only rely on paper notes and fragmented memories to get through those early, critical days. Looking back, there is almost no complete digital record of how I started out. That absence stayed with me—because a premature baby’s growth only happens once in a lifetime, and every tiny milestone deserves to be remembered.
 
-After becoming a software engineer, I built **Little Sun of the Palm (《巴掌小太陽》)** as a non-profit web application. To ensure overwhelmed and exhausted parents have a calm, intuitive space to log their baby’s journey, I chose not to use pre-made templates; instead, I handcrafted the interface and carefully built the backup and workflow logic from scratch. To me, this is more than just a tool—though these premature babies aren't related to me by blood, I watch over them as if they were my own.
+Later, I became a software engineer and built **Little Sun of the Palm (《巴掌小太陽》)** as a free project created to support premature-baby families. I hope it gives parents a calm, intuitive way to record their baby’s growth, even when they feel overwhelmed or exhausted. To me, it is more than a tool; it carries my care and warm wishes for premature-baby families.
 
 My hope is that through *Little Sun of the Palm*, today's parents can preserve the precious records my own family never had the tools to keep.
 
