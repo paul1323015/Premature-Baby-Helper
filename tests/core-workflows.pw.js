@@ -1509,6 +1509,29 @@ test('shows storage usage with categories whose totals match the progress bar to
   expect(categoryTotal).toBe(localStorageTotal);
 });
 
+test('shows a toast when a development milestone is completed or unchecked', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_milestones_v1', JSON.stringify([
+      { id: 'toast-test', text: 'Toast verification milestone', done: false }
+    ]));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: '📈 矯正月齡生長曲線' }).click();
+
+  const milestone = page.getByText('Toast verification milestone', { exact: true });
+  await milestone.click();
+  await expect(page.getByText('✅ 已完成發展里程碑', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_milestones_v1'))[0].done
+  ))).toBe(true);
+
+  await milestone.click();
+  await expect(page.getByText('↩️ 已取消完成發展里程碑', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('sun_baby_milestones_v1'))[0].done
+  ))).toBe(false);
+});
+
 test('shows only a failure message when saving encounters a storage quota error', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;

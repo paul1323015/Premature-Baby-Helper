@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261230133221', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261230135501', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7752,7 +7752,11 @@
                   {milestones.map((m) => (
                     <div
                       key={m.id}
-                      onClick={() => setMilestones(milestones.map(item => item.id === m.id ? { ...item, done: !item.done } : item))}
+                      onClick={() => {
+                        const nextDone = !m.done;
+                        setMilestones(milestones.map(item => item.id === m.id ? { ...item, done: nextDone } : item));
+                        showToast(nextDone ? '✅ 已完成發展里程碑' : '↩️ 已取消完成發展里程碑');
+                      }}
                       className="p-3 rounded-xl border flex items-center gap-2 cursor-pointer hover:bg-amber-50/50 transition-colors bg-white"
                     >
                       <input type="checkbox" checked={m.done} readOnly className="w-4 h-4 accent-amber-500 rounded" />
