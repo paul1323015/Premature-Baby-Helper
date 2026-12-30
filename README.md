@@ -63,6 +63,27 @@ For personal, non-commercial use only. Unauthorized downloading, copying, modifi
 
 更換裝置、瀏覽器或瀏覽器設定檔時，請先匯出備份，再於新環境匯入。ZIP 專案備份不包含瀏覽器內儲存的照護資料，照護資料需另外使用程式的備份/還原功能匯出。
 
+## 專案 ZIP 備份工具
+
+專案內提供 Windows 批次檔 `scripts/backup-project.cmd`，用於備份整個專案程式與已安裝的 `node_modules`。它不包含瀏覽器 Local Storage 中的照護資料；這些資料仍須透過上方的「備份/還原」功能匯出。
+
+目前批次檔的固定設定：
+
+- 專案來源：`C:\Users\User\Documents\GitHub\Premature-Baby-Helper`
+- 備份目的地：`C:\Users\User\Documents\GitHub`
+- WinRAR：`C:\Program Files\WinRAR\WinRAR.exe`
+- 檔名格式：`Premature-Baby-Helper-backup-YYYYMMDD-HHMMSS.zip`
+
+在 Windows 上雙擊 `scripts\backup-project.cmd`，批次檔會：
+
+1. 使用 WinRAR 建立 ZIP 備份。
+2. 保留專案中的 `node_modules`。
+3. 排除 `.git` 資料夾。
+4. 建立完成後用 WinRAR 測試 ZIP 是否可讀。
+5. 顯示備份檔完整路徑；不會自動刪除任何舊備份。
+
+若專案移動到其他資料夾、備份目的地變更或 WinRAR 安裝位置不同，請先更新批次檔中的 `SOURCE`、`DEST`、`WINRAR` 路徑，再執行一次並確認 ZIP 能建立及通過驗證。
+
 ## 資料與隱私
 
 - 寶寶基本資料、照護紀錄與設定保存在目前瀏覽器的本機儲存空間（Local Storage）。
