@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261231095457', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261231131628', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -2533,7 +2533,7 @@
             link.href = downloadUrl;
             const today = new Date();
             const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-            link.download = `巴掌小太陽-祝福卡-${localDate}.jpg`;
+            link.download = `巴掌小太陽-祝福卡片-${localDate}.jpg`;
             document.body.appendChild(link);
             link.click();
             link.remove();

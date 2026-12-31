@@ -1563,7 +1563,7 @@ test('creates and downloads a blessing card without saving its contents', async 
     modal.getByRole('button', { name: '下載 JPG' }).click()
   ]);
   const fileContents = require('node:fs').readFileSync(await download.path());
-  expect(download.suggestedFilename()).toMatch(/\.jpg$/i);
+  expect(download.suggestedFilename()).toMatch(/^巴掌小太陽-祝福卡片-\d{4}-\d{2}-\d{2}\.jpg$/);
   expect(fileContents.subarray(0, 2)).toEqual(Buffer.from([0xFF, 0xD8]));
   expect(fileContents.length).toBeGreaterThan(1000);
   expect(await page.evaluate(() => JSON.stringify(
