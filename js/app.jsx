@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261230135501', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261231094841', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1237,6 +1237,11 @@
       const [hasUnsavedCalendarEventChanges, setHasUnsavedCalendarEventChanges] = React.useState(false);
       const [showWelcomeModal, setShowWelcomeModal] = React.useState(readInitialWelcomeVisibility);
       const [showHelpModal, setShowHelpModal] = React.useState(false);
+      const [showBlessingCardModal, setShowBlessingCardModal] = React.useState(false);
+      const [blessingCardTheme, setBlessingCardTheme] = React.useState('sunshine');
+      const [blessingCardBabyName, setBlessingCardBabyName] = React.useState('');
+      const [blessingCardMessage, setBlessingCardMessage] = React.useState('願你在自己的步調中安心長大，\n每一天都被愛與溫柔守護。');
+      const blessingCardCanvasRef = React.useRef(null);
       const [systemInfo, setSystemInfo] = React.useState({
         deviceModel: '讀取中…',
         operatingSystem: '讀取中…',
@@ -2511,6 +2516,36 @@
         return usage;
       };
 
+      const handleDownloadBlessingCard = () => {
+        const canvas = blessingCardCanvasRef.current;
+        if (!canvas) {
+          showToast('❌ 祝福卡片尚未準備完成，請稍後再試。');
+          return;
+        }
+        try {
+          canvas.toBlob(blob => {
+            if (!blob || blob.type !== 'image/jpeg') {
+              showToast('❌ 無法產生 JPG，請使用較新版本的瀏覽器再試。');
+              return;
+            }
+            const downloadUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            const today = new Date();
+            const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            link.download = `巴掌小太陽-祝福卡-${localDate}.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            showToast('✅ 祝福卡片 JPG 已下載。');
+          }, 'image/jpeg', 0.92);
+        } catch (error) {
+          console.error('Failed to create blessing card JPG:', error);
+          showToast('❌ 祝福卡片下載失敗，請稍後再試。');
+        }
+      };
+
       const ensureStorageCapacityForNewData = () => {
         const usage = refreshStorageUsage();
         if (usage.bytes < STORAGE_LIMIT_BYTES) return true;
@@ -2571,6 +2606,86 @@
         window.addEventListener('resize', handleViewportChange);
         return () => window.removeEventListener('resize', handleViewportChange);
       }, []);
+
+      React.useEffect(() => {
+        if (!showBlessingCardModal) return;
+        const canvas = blessingCardCanvasRef.current;
+        const context = canvas?.getContext('2d');
+        if (!context) {
+          console.error('Unable to render blessing card preview.');
+          return;
+        }
+        const themes = {
+          sunshine: { background: '#FFFBEB', accent: '#F59E0B', accentLight: '#FEF3C7', text: '#78350F' },
+          blossom: { background: '#FDF2F8', accent: '#EC4899', accentLight: '#FCE7F3', text: '#831843' },
+          sky: { background: '#F0F9FF', accent: '#0EA5E9', accentLight: '#E0F2FE', text: '#0C4A6E' }
+        };
+        const theme = themes[blessingCardTheme] || themes.sunshine;
+        const width = canvas.width;
+        const height = canvas.height;
+        context.clearRect(0, 0, width, height);
+        context.fillStyle = theme.background;
+        context.fillRect(0, 0, width, height);
+        context.strokeStyle = theme.accent;
+        context.lineWidth = 8;
+        context.strokeRect(42, 42, width - 84, height - 84);
+        context.lineWidth = 3;
+        context.strokeRect(62, 62, width - 124, height - 124);
+        context.fillStyle = theme.accentLight;
+        context.beginPath();
+        context.arc(width / 2, 230, 92, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = theme.accent;
+        context.lineWidth = 7;
+        for (let ray = 0; ray < 12; ray += 1) {
+          const angle = (Math.PI * 2 * ray) / 12;
+          context.beginPath();
+          context.moveTo(width / 2 + Math.cos(angle) * 112, 230 + Math.sin(angle) * 112);
+          context.lineTo(width / 2 + Math.cos(angle) * 138, 230 + Math.sin(angle) * 138);
+          context.stroke();
+        }
+        context.fillStyle = theme.accent;
+        context.beginPath();
+        context.arc(width / 2, 230, 54, 0, Math.PI * 2);
+        context.fill();
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillStyle = theme.text;
+        context.font = 'bold 52px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        context.fillText('給小小的你', width / 2, 450);
+        context.font = 'bold 42px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        context.fillText(blessingCardBabyName.trim() || '親愛的小寶貝', width / 2, 555, 820);
+        context.font = '38px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        const wrapParagraph = paragraph => {
+          const lines = [];
+          let line = '';
+          Array.from(paragraph).forEach(character => {
+            const candidate = line + character;
+            if (line && context.measureText(candidate).width > 800) {
+              lines.push(line);
+              line = character;
+            } else {
+              line = candidate;
+            }
+          });
+          lines.push(line);
+          return lines;
+        };
+        const messageLines = blessingCardMessage.split('\n').flatMap(wrapParagraph);
+        const visibleMessageLines = messageLines.slice(0, 6);
+        if (messageLines.length > visibleMessageLines.length) {
+          visibleMessageLines[visibleMessageLines.length - 1] = `${visibleMessageLines[visibleMessageLines.length - 1].slice(0, -1)}…`;
+        }
+        visibleMessageLines.forEach((line, index) => {
+          context.fillText(line, width / 2, 710 + index * 64, 820);
+        });
+        context.font = '28px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        context.fillText('每一份成長，都值得溫柔珍藏', width / 2, 1110);
+        const today = new Date();
+        const dateText = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+        context.font = '26px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        context.fillText(dateText, width / 2, 1180);
+      }, [showBlessingCardModal, blessingCardTheme, blessingCardBabyName, blessingCardMessage]);
 
       React.useEffect(() => {
         if (!showThemeMenu) return;
@@ -7649,6 +7764,17 @@
                     </div>
                   );
                 })()}
+                <div className={`p-4 rounded-2xl border ${cardBg}`}>
+                  <p className="font-bold text-sm">💌 製作一張祝福卡片</p>
+                  <p className="text-xs text-slate-500 mt-1">寫下想對寶寶說的話，預覽後下載 JPG 留作紀念。</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowBlessingCardModal(true)}
+                    className="mt-3 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600"
+                  >
+                    開始製作
+                  </button>
+                </div>
               </div>
             )}
 
@@ -11363,6 +11489,85 @@
                     className="w-full py-2 text-xs border rounded-xl text-slate-500 font-bold"
                   >
                     稍後建立
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showBlessingCardModal && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="祝福卡片製作"
+                className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 rounded-2xl border shadow-xl bg-white space-y-3"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-bold text-lg">💌 祝福卡片製作</h2>
+                  <button
+                    type="button"
+                    aria-label="關閉祝福卡片製作"
+                    onClick={() => setShowBlessingCardModal(false)}
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    關閉
+                  </button>
+                </div>
+                <label className="block text-xs font-semibold text-slate-600">
+                  卡片樣式
+                  <select
+                    aria-label="卡片樣式"
+                    value={blessingCardTheme}
+                    onChange={event => setBlessingCardTheme(event.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                  >
+                    <option value="sunshine">暖陽</option>
+                    <option value="blossom">花語</option>
+                    <option value="sky">晴空</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-slate-600">
+                  寶寶暱稱（選填）
+                  <input
+                    type="text"
+                    aria-label="寶寶暱稱（選填）"
+                    maxLength={20}
+                    value={blessingCardBabyName}
+                    onChange={event => setBlessingCardBabyName(event.target.value)}
+                    placeholder="例如：小太陽"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-slate-600">
+                  想對寶寶說的話
+                  <textarea
+                    aria-label="想對寶寶說的話"
+                    maxLength={120}
+                    rows={3}
+                    value={blessingCardMessage}
+                    onChange={event => setBlessingCardMessage(event.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                  />
+                </label>
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-slate-600">卡片預覽</p>
+                  <canvas
+                    ref={blessingCardCanvasRef}
+                    width={1080}
+                    height={1350}
+                    aria-label="祝福卡片預覽"
+                    className="w-full rounded-xl border border-slate-200"
+                  />
+                </div>
+                <p className="text-xs text-slate-500">內容僅在本機製作，不會儲存或上傳。</p>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleDownloadBlessingCard}
+                    className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600"
+                  >
+                    下載 JPG
                   </button>
                 </div>
               </div>

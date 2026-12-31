@@ -1532,6 +1532,48 @@ test('shows a toast when a development milestone is completed or unchecked', asy
   ))).toBe(false);
 });
 
+test('creates and downloads a blessing card without saving its contents', async ({ page }) => {
+  await page.goto('/');
+  const storageBefore = await page.evaluate(() => JSON.stringify(
+    Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index);
+      return [key, key === null ? null : localStorage.getItem(key)];
+    }))
+  ));
+  await page.getByRole('button', { name: /今日快照/ }).click();
+  await page.getByRole('button', { name: '開始製作' }).click();
+
+  const modal = page.getByRole('dialog', { name: '祝福卡片製作' });
+  await expect(modal).toBeVisible();
+  const canvas = modal.getByLabel('祝福卡片預覽');
+  const originalPreview = await canvas.evaluate(element => element.toDataURL());
+  await modal.getByLabel('卡片樣式').selectOption('blossom');
+  await expect.poll(() => canvas.evaluate(element => element.toDataURL())).not.toBe(originalPreview);
+  await modal.getByLabel('寶寶暱稱（選填）').fill('小太陽');
+  await modal.getByLabel('想對寶寶說的話').fill('願你平安長大');
+  expect(await page.evaluate(() => JSON.stringify(
+    Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index);
+      return [key, key === null ? null : localStorage.getItem(key)];
+    }))
+  ))).toBe(storageBefore);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    modal.getByRole('button', { name: '下載 JPG' }).click()
+  ]);
+  const fileContents = require('node:fs').readFileSync(await download.path());
+  expect(download.suggestedFilename()).toMatch(/\.jpg$/i);
+  expect(fileContents.subarray(0, 2)).toEqual(Buffer.from([0xFF, 0xD8]));
+  expect(fileContents.length).toBeGreaterThan(1000);
+  expect(await page.evaluate(() => JSON.stringify(
+    Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index);
+      return [key, key === null ? null : localStorage.getItem(key)];
+    }))
+  ))).toBe(storageBefore);
+});
+
 test('shows only a failure message when saving encounters a storage quota error', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;
