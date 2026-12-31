@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261231094841', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20261231095457', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -11547,7 +11547,7 @@
                     rows={3}
                     value={blessingCardMessage}
                     onChange={event => setBlessingCardMessage(event.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800 resize-y"
                   />
                 </label>
                 <div>
