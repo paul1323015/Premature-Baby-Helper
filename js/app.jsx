@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101202941', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101211645', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1158,6 +1158,77 @@
       const defaultNoteCategories = ['回診提問', '成長大事記', '其他備忘'];
       const defaultNoteCategory = defaultNoteCategories[0];
       const noteCategoryStorageKey = 'sun_baby_note_category_v1';
+      const APP_LOCK_STORAGE_KEY = 'sun_baby_app_lock_v1';
+      const APP_LOCK_PBKDF2_ITERATIONS = 600000;
+      const readAppLockConfig = () => {
+        try {
+          const saved = localStorage.getItem(APP_LOCK_STORAGE_KEY);
+          if (saved === null) return null;
+          const config = JSON.parse(saved);
+          if (config?.version === 1 && config.status === 'reenroll') return config;
+          if (config?.version === 1
+            && config.status === 'enabled'
+            && config.passwordIterations === APP_LOCK_PBKDF2_ITERATIONS
+            && /^[a-f0-9]{32}$/i.test(config.passwordSalt)
+            && /^[a-f0-9]{64}$/i.test(config.passwordHash)
+            && /^[a-f0-9]{32}$/i.test(config.recoverySalt)
+            && /^[a-f0-9]{64}$/i.test(config.recoveryHash)) return config;
+          console.error('Stored app lock configuration is invalid.');
+          return { version: 1, status: 'error' };
+        } catch (error) {
+          console.error('Failed to read app lock configuration:', error);
+          return { version: 1, status: 'error' };
+        }
+      };
+      const getAppLockCrypto = () => {
+        if (!window.isSecureContext
+          || !window.crypto?.subtle
+          || typeof window.crypto.getRandomValues !== 'function') {
+          throw new Error('此瀏覽器或網址不支援安全的本機密碼功能，請使用 HTTPS 或本機安全網址。');
+        }
+        return window.crypto;
+      };
+      const bytesToHex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      const hexToBytes = hex => Uint8Array.from(hex.match(/.{2}/g) || [], byte => parseInt(byte, 16));
+      const createRandomHex = byteLength => {
+        const bytes = new Uint8Array(byteLength);
+        getAppLockCrypto().getRandomValues(bytes);
+        return bytesToHex(bytes);
+      };
+      const deriveAppLockPasswordHash = async (password, salt) => {
+        const cryptoApi = getAppLockCrypto();
+        const key = await cryptoApi.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(password),
+          'PBKDF2',
+          false,
+          ['deriveBits']
+        );
+        const derivedBits = await cryptoApi.subtle.deriveBits({
+          name: 'PBKDF2',
+          salt: hexToBytes(salt),
+          iterations: APP_LOCK_PBKDF2_ITERATIONS,
+          hash: 'SHA-256'
+        }, key, 256);
+        return bytesToHex(new Uint8Array(derivedBits));
+      };
+      const deriveAppLockRecoveryHash = async (code, salt) => {
+        const cryptoApi = getAppLockCrypto();
+        const normalizedCode = code.replace(/[\s-]/g, '').toUpperCase();
+        const digest = await cryptoApi.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(`${salt}:${normalizedCode}`)
+        );
+        return bytesToHex(new Uint8Array(digest));
+      };
+      const constantTimeTextEquals = (left, right) => {
+        if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false;
+        let difference = 0;
+        for (let index = 0; index < left.length; index += 1) {
+          difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+        }
+        return difference === 0;
+      };
       const WELCOME_STATE_STORAGE_KEY = 'sun_baby_welcome_state_v1';
       const BLESSING_CARD_DRAFT_STORAGE_KEY = 'sun_baby_blessing_card_draft_v1';
       const DEFAULT_BLESSING_CARD_DRAFT = {
@@ -1265,6 +1336,19 @@
       const [hasUnsavedCalendarEventChanges, setHasUnsavedCalendarEventChanges] = React.useState(false);
       const [showWelcomeModal, setShowWelcomeModal] = React.useState(readInitialWelcomeVisibility);
       const [showHelpModal, setShowHelpModal] = React.useState(false);
+      const [appLockState, setAppLockState] = React.useState(() => {
+        const config = readAppLockConfig();
+        return { config, isUnlocked: config === null };
+      });
+      const [showAppLockModal, setShowAppLockModal] = React.useState(false);
+      const [appLockModalMode, setAppLockModalMode] = React.useState('setup');
+      const [appLockPassword, setAppLockPassword] = React.useState('');
+      const [appLockPasswordConfirm, setAppLockPasswordConfirm] = React.useState('');
+      const [appLockRecoveryCode, setAppLockRecoveryCode] = React.useState('');
+      const [appLockError, setAppLockError] = React.useState('');
+      const [appLockBusy, setAppLockBusy] = React.useState(false);
+      const [appLockAcknowledgedRecovery, setAppLockAcknowledgedRecovery] = React.useState(false);
+      const [pendingAppLockEnrollment, setPendingAppLockEnrollment] = React.useState(null);
       const [showBlessingCardModal, setShowBlessingCardModal] = React.useState(false);
       const [savedBlessingCardDraft, setSavedBlessingCardDraft] = React.useState(readBlessingCardDraft);
       const [blessingCardTheme, setBlessingCardTheme] = React.useState(savedBlessingCardDraft.theme);
@@ -1460,6 +1544,161 @@
                 toastTimeoutRef.current = null;
               }, 3000);
             };
+
+      const openAppLockSettings = () => {
+        setAppLockModalMode(appLockState.config?.status === 'enabled' ? 'disable' : 'setup');
+        setAppLockPassword('');
+        setAppLockPasswordConfirm('');
+        setAppLockError('');
+        setPendingAppLockEnrollment(null);
+        setAppLockAcknowledgedRecovery(false);
+        setShowAppLockModal(true);
+      };
+
+      const handlePrepareAppLockEnrollment = async event => {
+        event.preventDefault();
+        if (appLockBusy) return;
+        const passwordLength = Array.from(appLockPassword).length;
+        if (passwordLength < 4 || passwordLength > 8) {
+          setAppLockError('密碼需為 4 至 8 個字元。');
+          return;
+        }
+        if (appLockPassword !== appLockPasswordConfirm) {
+          setAppLockError('兩次輸入的密碼不一致，請重新確認。');
+          return;
+        }
+
+        setAppLockBusy(true);
+        try {
+          const passwordSalt = createRandomHex(16);
+          const passwordHash = await deriveAppLockPasswordHash(appLockPassword, passwordSalt);
+          const recoveryCode = createRandomHex(24).match(/.{1,8}/g).join('-').toUpperCase();
+          const recoverySalt = createRandomHex(16);
+          const recoveryHash = await deriveAppLockRecoveryHash(recoveryCode, recoverySalt);
+          setPendingAppLockEnrollment({
+            version: 1,
+            status: 'enabled',
+            passwordIterations: APP_LOCK_PBKDF2_ITERATIONS,
+            passwordSalt,
+            passwordHash,
+            recoverySalt,
+            recoveryHash,
+            recoveryCode
+          });
+          setAppLockPassword('');
+          setAppLockPasswordConfirm('');
+          setAppLockAcknowledgedRecovery(false);
+          setAppLockError('');
+        } catch (error) {
+          console.error('Failed to prepare app lock enrollment:', error);
+          setAppLockError(error.message || '無法安全設定門鎖，請稍後再試。');
+        } finally {
+          setAppLockBusy(false);
+        }
+      };
+
+      const handleConfirmAppLockEnrollment = () => {
+        if (!pendingAppLockEnrollment || !appLockAcknowledgedRecovery) return;
+        const { recoveryCode, ...config } = pendingAppLockEnrollment;
+        try {
+          localStorage.setItem(APP_LOCK_STORAGE_KEY, JSON.stringify(config));
+          setAppLockState({ config, isUnlocked: true });
+          setPendingAppLockEnrollment(null);
+          setShowAppLockModal(false);
+          setAppLockPassword('');
+          setAppLockPasswordConfirm('');
+          setAppLockError('');
+          showToast('🔒 本機門鎖已啟用；每次重新開啟時都需要輸入密碼。');
+        } catch (error) {
+          console.error('Failed to save app lock configuration:', error);
+          setAppLockError('無法儲存門鎖設定，請確認瀏覽器本機儲存空間可用後再試。');
+        }
+      };
+
+      const handleUnlockApp = async event => {
+        event.preventDefault();
+        if (appLockBusy) return;
+        const config = appLockState.config;
+        if (!config || config.status !== 'enabled') return;
+        setAppLockBusy(true);
+        setAppLockError('');
+        try {
+          const passwordHash = await deriveAppLockPasswordHash(appLockPassword, config.passwordSalt);
+          if (!constantTimeTextEquals(passwordHash, config.passwordHash)) {
+            setAppLockError('密碼不正確，請再試一次，或使用復原碼重設門鎖。');
+            return;
+          }
+          setAppLockState(current => ({ ...current, isUnlocked: true }));
+          setAppLockPassword('');
+        } catch (error) {
+          console.error('Failed to verify app lock password:', error);
+          setAppLockError(error.message || '無法驗證密碼，請稍後再試。');
+        } finally {
+          setAppLockBusy(false);
+        }
+      };
+
+      const handleRecoverAppLock = async event => {
+        event.preventDefault();
+        if (appLockBusy) return;
+        const config = appLockState.config;
+        const normalizedCode = appLockRecoveryCode.replace(/[\s-]/g, '').toUpperCase();
+        if (!config || config.status !== 'enabled') return;
+        if (!/^[A-F0-9]{48}$/.test(normalizedCode)) {
+          setAppLockError('復原碼格式不正確，請確認已輸入完整復原碼。');
+          return;
+        }
+        setAppLockBusy(true);
+        setAppLockError('');
+        try {
+          const recoveryHash = await deriveAppLockRecoveryHash(normalizedCode, config.recoverySalt);
+          if (!constantTimeTextEquals(recoveryHash, config.recoveryHash)) {
+            setAppLockError('復原碼不正確，門鎖與照護資料均未變更。');
+            return;
+          }
+          const reenrollMarker = { version: 1, status: 'reenroll' };
+          localStorage.setItem(APP_LOCK_STORAGE_KEY, JSON.stringify(reenrollMarker));
+          setAppLockState({ config: reenrollMarker, isUnlocked: false });
+          setAppLockRecoveryCode('');
+          setAppLockPassword('');
+          setAppLockPasswordConfirm('');
+          setPendingAppLockEnrollment(null);
+          setAppLockAcknowledgedRecovery(false);
+          setAppLockError('');
+        } catch (error) {
+          console.error('Failed to reset app lock with recovery code:', error);
+          setAppLockError(error.message || '無法驗證復原碼或重設門鎖，照護資料未變更。');
+        } finally {
+          setAppLockBusy(false);
+        }
+      };
+
+      const handleDisableAppLock = async event => {
+        event.preventDefault();
+        if (appLockBusy) return;
+        const config = appLockState.config;
+        if (!config || config.status !== 'enabled') return;
+        setAppLockBusy(true);
+        setAppLockError('');
+        try {
+          const passwordHash = await deriveAppLockPasswordHash(appLockPassword, config.passwordSalt);
+          if (!constantTimeTextEquals(passwordHash, config.passwordHash)) {
+            setAppLockError('密碼不正確，門鎖仍維持啟用。');
+            return;
+          }
+          localStorage.removeItem(APP_LOCK_STORAGE_KEY);
+          setAppLockState({ config: null, isUnlocked: true });
+          setShowAppLockModal(false);
+          setAppLockPassword('');
+          setAppLockError('');
+          showToast('🔓 本機門鎖已關閉。');
+        } catch (error) {
+          console.error('Failed to disable app lock:', error);
+          setAppLockError(error.message || '無法關閉門鎖，設定未變更。');
+        } finally {
+          setAppLockBusy(false);
+        }
+      };
 
       const getBasicSystemInfo = () => {
         const userAgent = navigator.userAgent || '';
@@ -7205,6 +7444,19 @@
             <button
               type="button"
               role="menuitem"
+              title="本機門鎖設定"
+              onClick={() => {
+                setShowHeaderToolsMenu(false);
+                openAppLockSettings();
+              }}
+              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
+            >
+              <Icon name="settings" className="w-4 h-4 text-amber-600" />
+              本機門鎖設定
+            </button>
+            <button
+              type="button"
+              role="menuitem"
               title="儲存空間管理"
               onClick={() => {
                 setShowHeaderToolsMenu(false);
@@ -7326,8 +7578,219 @@
         )
         : null;
 
+      const appLockEnrollmentContent = pendingAppLockEnrollment ? (
+        <div className="space-y-3">
+          <p className="text-xs leading-relaxed text-slate-600">
+            請現在將復原碼抄寫在紙本或保存至可信任的密碼管理器。復原碼只會顯示這一次，不會存入備份；遺失後無法用它重設門鎖。
+          </p>
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center font-mono text-sm font-bold text-amber-900">
+            {pendingAppLockEnrollment.recoveryCode}
+          </p>
+          <label className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+            <input
+              type="checkbox"
+              checked={appLockAcknowledgedRecovery}
+              onChange={event => setAppLockAcknowledgedRecovery(event.target.checked)}
+              className="mt-0.5"
+            />
+            <span>我已將復原碼妥善保存，並了解備份不會包含密碼或復原碼。</span>
+          </label>
+          <button
+            type="button"
+            onClick={handleConfirmAppLockEnrollment}
+            disabled={!appLockAcknowledgedRecovery || appLockBusy}
+            className="w-full rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+          >
+            確認並啟用門鎖
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handlePrepareAppLockEnrollment} className="space-y-3">
+          <p className="text-xs leading-relaxed text-slate-600">
+            設定本機密碼並確認。密碼不會以明文保存；此門鎖僅阻擋介面，不會加密本機照護資料。
+          </p>
+          <label className="block text-xs font-semibold text-slate-600">
+            設定密碼（4 至 8 個字元）
+            <input
+              type="password"
+              aria-label="設定密碼"
+              autoComplete="new-password"
+              value={appLockPassword}
+              onChange={event => setAppLockPassword(event.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+              required
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-600">
+            確認密碼
+            <input
+              type="password"
+              aria-label="確認密碼"
+              autoComplete="new-password"
+              value={appLockPasswordConfirm}
+              onChange={event => setAppLockPasswordConfirm(event.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+              required
+            />
+          </label>
+          {appLockError && <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>}
+          <button
+            type="submit"
+            disabled={appLockBusy}
+            className="w-full rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+          >
+            繼續並產生復原碼
+          </button>
+        </form>
+      );
+
+      if (!appLockState.isUnlocked) {
+        const requiresReenrollment = appLockState.config?.status === 'reenroll';
+        const invalidLockConfig = appLockState.config?.status === 'error';
+        return (
+          <main className="min-h-screen flex items-center justify-center bg-amber-50/50 p-4">
+            <section className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-xl space-y-4">
+              <h1 className="text-lg font-bold text-amber-700">
+                {requiresReenrollment ? '重新設定本機門鎖' : invalidLockConfig ? '門鎖設定無法讀取' : '本機門鎖'}
+              </h1>
+              {requiresReenrollment ? (
+                <>
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    復原碼已重設舊門鎖。照護資料未變更，請設定新密碼並保存新的復原碼後繼續。
+                  </p>
+                  {appLockEnrollmentContent}
+                  {pendingAppLockEnrollment && appLockError && (
+                    <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>
+                  )}
+                </>
+              ) : invalidLockConfig ? (
+                <p role="alert" className="text-xs leading-relaxed text-red-700">
+                  門鎖設定資料無法讀取，因此不會開放應用程式介面。照護資料仍保存在本機；此門鎖不提供略過或免驗證的重設方式。
+                </p>
+              ) : (
+                <>
+                  <form onSubmit={handleUnlockApp} className="space-y-3">
+                    <label className="block text-xs font-semibold text-slate-600">
+                      密碼
+                      <input
+                        type="password"
+                        aria-label="密碼"
+                        autoComplete="current-password"
+                        value={appLockPassword}
+                        onChange={event => setAppLockPassword(event.target.value)}
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                        required
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={appLockBusy}
+                      className="w-full rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+                    >
+                      解鎖
+                    </button>
+                  </form>
+                  <form onSubmit={handleRecoverAppLock} className="space-y-3 border-t border-slate-200 pt-3">
+                    <p className="text-xs leading-relaxed text-slate-600">
+                      忘記密碼時，輸入設定門鎖時保存的復原碼。沒有復原碼就無法重設門鎖。
+                    </p>
+                    <label className="block text-xs font-semibold text-slate-600">
+                      復原碼
+                      <input
+                        type="text"
+                        aria-label="復原碼"
+                        autoComplete="off"
+                        value={appLockRecoveryCode}
+                        onChange={event => setAppLockRecoveryCode(event.target.value)}
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                        required
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={appLockBusy}
+                      className="w-full rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      使用復原碼重設門鎖
+                    </button>
+                  </form>
+                  {appLockError && <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>}
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    門鎖只保護介面；可讀取此裝置瀏覽器儲存資料或使用開發者工具的人仍可能直接存取未加密的照護資料。
+                  </p>
+                </>
+              )}
+            </section>
+          </main>
+        );
+      }
+
       return (
         <div className={`min-h-screen font-sans ${themeBg} transition-colors duration-200 relative`}>
+          {showAppLockModal && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="app-lock-title"
+                className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-xl space-y-4"
+              >
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <h2 id="app-lock-title" className="text-sm font-bold text-amber-700">本機門鎖設定</h2>
+                  <button
+                    type="button"
+                    aria-label="關閉本機門鎖設定"
+                    onClick={() => {
+                      setShowAppLockModal(false);
+                      setPendingAppLockEnrollment(null);
+                      setAppLockPassword('');
+                      setAppLockPasswordConfirm('');
+                      setAppLockError('');
+                    }}
+                    className="text-slate-400 hover:text-slate-600"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+                {appLockModalMode === 'disable' ? (
+                  <>
+                    <p className="text-xs leading-relaxed text-slate-600">
+                      本機門鎖目前已啟用。關閉前請再次輸入目前密碼；關閉不會刪除照護資料。
+                    </p>
+                    <form onSubmit={handleDisableAppLock} className="space-y-3">
+                      <label className="block text-xs font-semibold text-slate-600">
+                        目前密碼
+                        <input
+                          type="password"
+                          aria-label="目前密碼"
+                          autoComplete="current-password"
+                          value={appLockPassword}
+                          onChange={event => setAppLockPassword(event.target.value)}
+                          className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
+                          required
+                        />
+                      </label>
+                      {appLockError && <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>}
+                      <button
+                        type="submit"
+                        disabled={appLockBusy}
+                        className="w-full rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+                      >
+                        確認關閉門鎖
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    {appLockEnrollmentContent}
+                    {pendingAppLockEnrollment && appLockError && (
+                      <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           {toastMsg && (
             <div
               style={{
@@ -7436,6 +7899,14 @@
                   >
                     <Icon name="trash" className="w-4 h-4" />
                     <span>資料管理</span>
+                  </button>
+                  <button
+                    onClick={openAppLockSettings}
+                    className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
+                    title="本機門鎖設定"
+                  >
+                    <Icon name="settings" className="w-4 h-4" />
+                    <span>門鎖</span>
                   </button>
                   <button
                     onClick={() => {
