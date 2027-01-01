@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101213426', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101214639', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1351,6 +1351,10 @@
       const [appLockBusy, setAppLockBusy] = React.useState(false);
       const [appLockAcknowledgedRecovery, setAppLockAcknowledgedRecovery] = React.useState(false);
       const [pendingAppLockEnrollment, setPendingAppLockEnrollment] = React.useState(null);
+      const [showLockedAppClearConfirmation, setShowLockedAppClearConfirmation] = React.useState(false);
+      const [lockedAppClearAcknowledged, setLockedAppClearAcknowledged] = React.useState(false);
+      const [lockedAppClearBusy, setLockedAppClearBusy] = React.useState(false);
+      const [lockedAppClearError, setLockedAppClearError] = React.useState('');
       const [showBlessingCardModal, setShowBlessingCardModal] = React.useState(false);
       const [savedBlessingCardDraft, setSavedBlessingCardDraft] = React.useState(readBlessingCardDraft);
       const [blessingCardTheme, setBlessingCardTheme] = React.useState(savedBlessingCardDraft.theme);
@@ -1763,6 +1767,41 @@
           setAppLockError(error.message || '無法關閉門鎖，設定未變更。');
         } finally {
           setAppLockBusy(false);
+        }
+      };
+
+      const handleClearLockedAppData = () => {
+        if (lockedAppClearBusy) return;
+        setLockedAppClearBusy(true);
+        setLockedAppClearError('');
+        try {
+          const keysToClear = [...new Set([
+            ...APP_STORAGE_KEYS,
+            'prematureBabyHelperCalculatorHistory'
+          ])];
+          const failedKeys = [];
+          keysToClear.forEach(key => {
+            try {
+              localStorage.removeItem(key);
+              if (localStorage.getItem(key) !== null) failedKeys.push(key);
+            } catch (error) {
+              console.error('Failed to clear app storage from lock screen:', key, error);
+              failedKeys.push(key);
+            }
+          });
+          if (failedKeys.length > 0) {
+            throw new Error(`Could not clear app storage keys: ${failedKeys.join(', ')}`);
+          }
+          localStorage.removeItem(APP_LOCK_STORAGE_KEY);
+          if (localStorage.getItem(APP_LOCK_STORAGE_KEY) !== null) {
+            throw new Error('Could not clear app lock configuration.');
+          }
+          window.location.reload();
+        } catch (error) {
+          console.error('Failed to clear app data from lock screen:', error);
+          setLockedAppClearError('清除未能完成或無法確認，部分資料可能已受影響。若有已下載的備份，請使用備份還原；否則請勿再清除瀏覽器網站資料。');
+        } finally {
+          setLockedAppClearBusy(false);
         }
       };
 
@@ -7822,6 +7861,72 @@
                   <p className="text-[11px] leading-relaxed text-slate-500">
                     門鎖只保護介面；可讀取此裝置瀏覽器儲存資料或使用開發者工具的人仍可能直接存取未加密的照護資料。
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLockedAppClearAcknowledged(false);
+                      setLockedAppClearError('');
+                      setShowLockedAppClearConfirmation(true);
+                    }}
+                    className="w-full rounded-xl border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-100"
+                  >
+                    忘記密碼且沒有復原碼？清除所有資料
+                  </button>
+                  {showLockedAppClearConfirmation && (
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
+                      <section
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="locked-app-clear-title"
+                        aria-describedby="locked-app-clear-description"
+                        className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-xl space-y-4"
+                      >
+                        <h2 id="locked-app-clear-title" className="text-base font-bold text-red-700">
+                          清除所有資料並恢復使用？
+                        </h2>
+                        <p id="locked-app-clear-description" className="text-xs leading-relaxed text-slate-600">
+                          這是忘記密碼且沒有復原碼時的最後手段。此流程不驗證身分，任何能操作此裝置的人都可以執行。
+                        </p>
+                        <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-red-700">
+                          確認後會永久清除本機所有寶寶基本資料、照護與成長紀錄、筆記、提醒、行事曆、應用程式設定、計算機歷史及門鎖。沒有另存備份就無法復原；已下載的備份檔不會刪除。
+                        </p>
+                        <label className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+                          <input
+                            type="checkbox"
+                            checked={lockedAppClearAcknowledged}
+                            onChange={event => setLockedAppClearAcknowledged(event.target.checked)}
+                            className="mt-0.5"
+                          />
+                          <span>我了解這會刪除本機所有資料，且未備份的資料無法復原。</span>
+                        </label>
+                        {lockedAppClearError && (
+                          <p role="alert" className="text-xs font-bold text-red-700">{lockedAppClearError}</p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowLockedAppClearConfirmation(false);
+                              setLockedAppClearAcknowledged(false);
+                              setLockedAppClearError('');
+                            }}
+                            disabled={lockedAppClearBusy}
+                            className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            返回門鎖
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleClearLockedAppData}
+                            disabled={!lockedAppClearAcknowledged || lockedAppClearBusy}
+                            className="flex-1 rounded-xl bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                          >
+                            {lockedAppClearBusy ? '正在清除…' : '清除資料並恢復使用'}
+                          </button>
+                        </div>
+                      </section>
+                    </div>
+                  )}
                 </>
               )}
             </section>

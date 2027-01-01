@@ -209,3 +209,51 @@ test('recovery code can be copied and downloaded during enrollment', async ({ pa
   ]);
   expect(fs.readFileSync(await download.path(), 'utf8')).toContain(recoveryCode);
 });
+
+test('unrecoverable lock reset requires confirmation and clears all app data', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('app-lock-clear-fixture') !== 'seeded') {
+      localStorage.setItem('sun_baby_profile_v5', JSON.stringify({ name: '需清除的寶寶', gender: 'girl' }));
+      localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{ id: 'reset-log', type: 'feeding' }]));
+      localStorage.setItem('prematureBabyHelperCalculatorHistory', JSON.stringify([{ id: 'reset-calculator' }]));
+      sessionStorage.setItem('app-lock-clear-fixture', 'seeded');
+    }
+  });
+  await page.goto('/');
+  await page.getByTitle('本機門鎖設定').click();
+  await enrollLock(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
+
+  const clearLockButton = page.getByRole('button', { name: '忘記密碼且沒有復原碼？清除所有資料' });
+  await clearLockButton.click();
+  let dialog = page.getByRole('alertdialog', { name: '清除所有資料並恢復使用？' });
+  await expect(dialog).toContainText('不驗證身分');
+  await expect(dialog).toContainText('沒有另存備份就無法復原');
+  const confirmClear = dialog.getByRole('button', { name: '清除資料並恢復使用' });
+  await expect(confirmClear).toBeDisabled();
+  await dialog.getByRole('button', { name: '返回門鎖' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('sun_baby_profile_v5'))).not.toBeNull();
+  expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).not.toBeNull();
+
+  await clearLockButton.click();
+  dialog = page.getByRole('alertdialog', { name: '清除所有資料並恢復使用？' });
+  await dialog.getByRole('checkbox').check();
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    dialog.getByRole('button', { name: '清除資料並恢復使用' }).click()
+  ]);
+  const clearedStorage = await page.evaluate(() => ({
+    profile: localStorage.getItem('sun_baby_profile_v5'),
+    logs: localStorage.getItem('sun_baby_logs_v1'),
+    calculatorHistory: localStorage.getItem('prematureBabyHelperCalculatorHistory'),
+    appLock: localStorage.getItem('sun_baby_app_lock_v1')
+  }));
+  expect(clearedStorage).toEqual({
+    profile: null,
+    logs: null,
+    calculatorHistory: null,
+    appLock: null
+  });
+  await expect(page.getByRole('heading', { name: '本機門鎖' })).toHaveCount(0);
+});
