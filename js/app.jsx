@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101220638', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101220953', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7966,7 +7966,7 @@
                   </button>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600">
-                  本機門鎖只保存在此裝置，不會納入備份。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
+                  本機門鎖只保存在此裝置，不會納入備份與還原。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
                 </p>
                 {appLockModalMode === 'disable' ? (
                   <>
