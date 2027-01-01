@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101191928', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101192747', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -10735,7 +10735,7 @@
                   </p>
                 )}
                 <p className="text-[10px] leading-relaxed text-slate-500">
-                  匯入備份前會檢查本機儲存空間；重要資料仍建議下載完整備份。
+                  匯入備份前會自動檢查本機儲存空間；建議定期下載並妥善保存完整備份，以便需要時還原資料。
                 </p>
                 <div className="grid gap-2">
                   <button
@@ -11685,7 +11685,7 @@
                     className="w-full rounded-xl border border-slate-200"
                   />
                 </div>
-                <p className="text-xs text-slate-500">內容只儲存在本機、不會上傳；儲存的祝福卡設定也會納入備份。</p>
+                <p className="text-xs text-slate-500">內容只儲存在本機、不會上傳；儲存的祝福卡設定也會納入備份與還原。</p>
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
