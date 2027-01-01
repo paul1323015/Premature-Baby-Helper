@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101193855', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101195325', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -3729,7 +3729,7 @@
             setReminderNow(Date.now());
           }, 3000);
         }
-        }, 0);
+        }, 600);
         }, restoreMessage, {
           title: '備份與還原',
           cancelLabel: '取消',

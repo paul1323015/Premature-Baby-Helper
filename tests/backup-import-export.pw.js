@@ -606,10 +606,17 @@ test('checks backup import storage capacity before replacing current data', asyn
     logs: []
   }));
   await page.evaluate(() => {
-    window.__sawBackupStorageCheckStatus = false;
+    window.__backupStorageCheckStartedAt = null;
+    window.__backupStorageCheckDuration = null;
     const observer = new MutationObserver(() => {
-      if (document.body.innerText.includes('正在自動檢查本機儲存空間…')) {
-        window.__sawBackupStorageCheckStatus = true;
+      const bodyText = document.body.innerText;
+      if (window.__backupStorageCheckStartedAt === null
+        && bodyText.includes('正在自動檢查本機儲存空間…')) {
+        window.__backupStorageCheckStartedAt = performance.now();
+      }
+      if (window.__backupStorageCheckStartedAt !== null
+        && bodyText.includes('⚠️ 本機儲存空間不足或寫入失敗，還原已暫停。')) {
+        window.__backupStorageCheckDuration = performance.now() - window.__backupStorageCheckStartedAt;
         observer.disconnect();
       }
     });
@@ -617,7 +624,8 @@ test('checks backup import storage capacity before replacing current data', asyn
   });
   await confirmBackupImport(page);
 
-  await expect.poll(() => page.evaluate(() => window.__sawBackupStorageCheckStatus)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__backupStorageCheckDuration))
+    .toBeGreaterThanOrEqual(550);
   await expect(page.getByRole('heading', { name: '儲存空間管理' })).toBeVisible();
   await expect(page.getByText('⚠️ 本機儲存空間不足或寫入失敗，還原已暫停。')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
