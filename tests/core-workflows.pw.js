@@ -1564,7 +1564,7 @@ test('saves blessing card settings and downloads a JPEG without saving unsaved e
   ))).toBe(storageBefore);
   await modal.getByRole('button', { name: '儲存並關閉' }).click();
   await expect(modal).toHaveCount(0);
-  await expect(page.getByText('✅ 祝福卡內容已儲存。')).toBeVisible();
+  await expect(page.getByText('✅ 祝福卡片內容已儲存。')).toBeVisible();
   const savedDraft = await page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_blessing_card_draft_v1')));
   expect(savedDraft).toEqual({
     theme: 'blossom',

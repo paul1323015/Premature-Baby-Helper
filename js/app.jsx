@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101185637', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101191453', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -2590,7 +2590,7 @@
         if (!safeSetStorageItem(BLESSING_CARD_DRAFT_STORAGE_KEY, JSON.stringify(draft))) return;
         setSavedBlessingCardDraft(draft);
         setShowBlessingCardModal(false);
-        showToast('✅ 祝福卡內容已儲存。');
+        showToast('✅ 祝福卡片內容已儲存。');
       };
 
       const handleDownloadBlessingCard = () => {
