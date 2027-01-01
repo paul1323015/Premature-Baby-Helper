@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101221818', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101222941', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1568,9 +1568,8 @@
       const handlePrepareAppLockEnrollment = async event => {
         event.preventDefault();
         if (appLockBusy) return;
-        const passwordLength = Array.from(appLockPassword).length;
-        if (passwordLength < 4 || passwordLength > 8) {
-          setAppLockError('密碼需為 4 至 8 個字元。');
+        if (!/^[\x21-\x7E]{4,8}$/.test(appLockPassword)) {
+          setAppLockError('密碼需為 4 至 8 個英文字母、數字或半形符號，不可包含空格或中文。');
           return;
         }
         if (appLockPassword !== appLockPasswordConfirm) {
@@ -7733,17 +7732,17 @@
       ) : (
         <form onSubmit={handlePrepareAppLockEnrollment} className="space-y-3">
           <p className="text-xs leading-relaxed text-slate-600">
-            設定本機密碼並確認。密碼不會以明文保存；此門鎖僅阻擋介面，不會加密本機照護資料。
+            設定本機密碼並確認。密碼限 4 至 8 個英文字母、數字或半形符號，不可包含空格或中文。密碼不會以明文保存；此門鎖僅阻擋介面，不會加密本機照護資料。
           </p>
           <label className="block text-xs font-semibold text-slate-600">
-            設定密碼（4 至 8 個字元）
+            設定密碼（4 至 8 個英數字或半形符號）
             <div className="relative mt-1">
               <input
                 type={showAppLockPassword ? 'text' : 'password'}
                 aria-label="設定密碼"
                 autoComplete="new-password"
                 value={appLockPassword}
-                onChange={event => setAppLockPassword(event.target.value)}
+                onChange={event => setAppLockPassword(event.target.value.replace(/[^\x21-\x7E]/g, ''))}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
                 required
               />
@@ -7765,7 +7764,7 @@
                 aria-label="確認密碼"
                 autoComplete="new-password"
                 value={appLockPasswordConfirm}
-                onChange={event => setAppLockPasswordConfirm(event.target.value)}
+                onChange={event => setAppLockPasswordConfirm(event.target.value.replace(/[^\x21-\x7E]/g, ''))}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
                 required
               />

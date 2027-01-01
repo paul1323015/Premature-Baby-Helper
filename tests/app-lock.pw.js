@@ -157,7 +157,7 @@ test('mobile tool menu exposes optional lock settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '本機門鎖設定' })).toBeVisible();
 });
 
-test('lock password length matches the PDF rule of four to eight characters', async ({ page }) => {
+test('new lock passwords allow four to eight visible ASCII characters', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('本機門鎖設定').click();
 
@@ -173,18 +173,23 @@ test('lock password length matches the PDF rule of four to eight characters', as
   await page.getByRole('button', { name: '隱藏確認密碼' }).click();
   await expect(confirmInput).toHaveAttribute('type', 'password');
 
+  await passwordInput.fill('a我bc');
+  await confirmInput.fill('a我bc');
+  await expect(passwordInput).toHaveValue('abc');
+  await expect(confirmInput).toHaveValue('abc');
+
   await passwordInput.fill('abc');
   await confirmInput.fill('abc');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
-  await expect(page.getByRole('alert')).toHaveText('密碼需為 4 至 8 個字元。');
+  await expect(page.getByRole('alert')).toHaveText('密碼需為 4 至 8 個英文字母、數字或半形符號，不可包含空格或中文。');
 
   await passwordInput.fill('123456789');
   await confirmInput.fill('123456789');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
-  await expect(page.getByRole('alert')).toHaveText('密碼需為 4 至 8 個字元。');
+  await expect(page.getByRole('alert')).toHaveText('密碼需為 4 至 8 個英文字母、數字或半形符號，不可包含空格或中文。');
 
-  await passwordInput.fill('1234');
-  await confirmInput.fill('1234');
+  await passwordInput.fill('a!2?');
+  await confirmInput.fill('a!2?');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   await expect(page.locator('p.font-mono')).toBeVisible();
 });
