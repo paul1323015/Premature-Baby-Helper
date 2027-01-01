@@ -34,7 +34,9 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).toBeNull();
 
   await page.getByTitle('本機門鎖設定').click();
-  await expect(page.getByRole('heading', { name: '本機門鎖設定' })).toBeVisible();
+  const lockSettingsDialog = page.getByRole('dialog', { name: '本機門鎖設定' });
+  await expect(lockSettingsDialog).toBeVisible();
+  await expect(lockSettingsDialog).toContainText('本機門鎖只保存在此裝置，不會納入備份。');
   const recoveryCode = await enrollLock(page);
 
   const storedConfig = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), LOCK_STORAGE_KEY);
@@ -52,11 +54,17 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   await expect(page.getByRole('heading', { name: '巴掌小太陽' })).toBeVisible();
 
   await page.getByTitle('本機門鎖設定').click();
-  await page.getByLabel('目前密碼').fill('incorrect-password');
+  const currentPassword = page.getByRole('textbox', { name: '目前密碼' });
+  await expect(currentPassword).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: '顯示目前密碼' }).click();
+  await expect(currentPassword).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: '隱藏目前密碼' }).click();
+  await expect(currentPassword).toHaveAttribute('type', 'password');
+  await currentPassword.fill('incorrect-password');
   await page.getByRole('button', { name: '確認關閉門鎖' }).click();
   await expect(page.getByRole('alert')).toContainText('門鎖仍維持啟用');
   expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).not.toBeNull();
-  await page.getByLabel('目前密碼').fill(PASSWORD);
+  await currentPassword.fill(PASSWORD);
   await page.getByRole('button', { name: '確認關閉門鎖' }).click();
   await expect(page.getByRole('heading', { name: '本機門鎖設定' })).toHaveCount(0);
   expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).toBeNull();

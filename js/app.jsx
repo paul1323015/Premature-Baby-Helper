@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101214639', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101215831', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1346,6 +1346,7 @@
       const [appLockPasswordConfirm, setAppLockPasswordConfirm] = React.useState('');
       const [showAppLockPassword, setShowAppLockPassword] = React.useState(false);
       const [showAppLockPasswordConfirm, setShowAppLockPasswordConfirm] = React.useState(false);
+      const [showAppLockCurrentPassword, setShowAppLockCurrentPassword] = React.useState(false);
       const [appLockRecoveryCode, setAppLockRecoveryCode] = React.useState('');
       const [appLockError, setAppLockError] = React.useState('');
       const [appLockBusy, setAppLockBusy] = React.useState(false);
@@ -1557,6 +1558,7 @@
         setAppLockPasswordConfirm('');
         setShowAppLockPassword(false);
         setShowAppLockPasswordConfirm(false);
+        setShowAppLockCurrentPassword(false);
         setAppLockError('');
         setPendingAppLockEnrollment(null);
         setAppLockAcknowledgedRecovery(false);
@@ -1760,6 +1762,7 @@
           setAppLockState({ config: null, isUnlocked: true });
           setShowAppLockModal(false);
           setAppLockPassword('');
+          setShowAppLockCurrentPassword(false);
           setAppLockError('');
           showToast('🔓 本機門鎖已關閉。');
         } catch (error) {
@@ -7954,6 +7957,7 @@
                       setPendingAppLockEnrollment(null);
                       setAppLockPassword('');
                       setAppLockPasswordConfirm('');
+                      setShowAppLockCurrentPassword(false);
                       setAppLockError('');
                     }}
                     className="text-slate-400 hover:text-slate-600"
@@ -7961,6 +7965,9 @@
                     <Icon name="x" className="w-4 h-4" />
                   </button>
                 </div>
+                <p className="text-xs leading-relaxed text-slate-600">
+                  本機門鎖只保存在此裝置，不會納入備份。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
+                </p>
                 {appLockModalMode === 'disable' ? (
                   <>
                     <p className="text-xs leading-relaxed text-slate-600">
@@ -7969,15 +7976,25 @@
                     <form onSubmit={handleDisableAppLock} className="space-y-3">
                       <label className="block text-xs font-semibold text-slate-600">
                         目前密碼
-                        <input
-                          type="password"
-                          aria-label="目前密碼"
-                          autoComplete="current-password"
-                          value={appLockPassword}
-                          onChange={event => setAppLockPassword(event.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
-                          required
-                        />
+                        <div className="relative mt-1">
+                          <input
+                            type={showAppLockCurrentPassword ? 'text' : 'password'}
+                            aria-label="目前密碼"
+                            autoComplete="current-password"
+                            value={appLockPassword}
+                            onChange={event => setAppLockPassword(event.target.value)}
+                            className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowAppLockCurrentPassword(visible => !visible)}
+                            aria-label={showAppLockCurrentPassword ? '隱藏目前密碼' : '顯示目前密碼'}
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                          >
+                            <Icon name="eye" className="w-5 h-5" strokeWidth={1.5} />
+                          </button>
+                        </div>
                       </label>
                       {appLockError && <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>}
                       <button
