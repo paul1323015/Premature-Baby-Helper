@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101191453', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101191928', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -5031,7 +5031,7 @@
 
       const handleResetBlessingCardSettings = () => {
         requestDataManagementConfirmation(
-          '⚠️ 此操作會將祝福卡樣式、暱稱與祝福文字還原預設，不會影響照護資料或其他設定。確定要繼續嗎？',
+          '⚠️ 此操作會將祝福卡片樣式、暱稱與祝福文字還原預設，不會影響照護資料或其他設定。確定要繼續嗎？',
           () => {
             const defaultDraft = { ...DEFAULT_BLESSING_CARD_DRAFT };
             if (!safeSetStorageItem(BLESSING_CARD_DRAFT_STORAGE_KEY, JSON.stringify(defaultDraft))) return;
@@ -5039,7 +5039,7 @@
             setBlessingCardTheme(defaultDraft.theme);
             setBlessingCardBabyName(defaultDraft.babyName);
             setBlessingCardMessage(defaultDraft.message);
-            showToast('💌 已還原祝福卡預設設定。');
+            showToast('💌 已還原祝福卡片預設設定。');
           }
         );
       };
@@ -10927,7 +10927,7 @@
                       className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
                     >
                       <Icon name="settings" className="w-4 h-4" />
-                      還原祝福卡預設設定
+                      還原祝福卡片預設設定
                     </button>
                   </div>
 

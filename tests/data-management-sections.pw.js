@@ -60,18 +60,18 @@ test('resets only saved blessing card settings from data management', async ({ p
   await page.goto('/');
   await openHeaderTool(page, '開啟資料管理');
 
-  await page.getByRole('button', { name: '還原祝福卡預設設定' }).click();
+  await page.getByRole('button', { name: '還原祝福卡片預設設定' }).click();
   let confirmation = page.getByRole('alertdialog');
-  await expect(confirmation).toContainText('祝福卡樣式、暱稱與祝福文字還原預設');
+  await expect(confirmation).toContainText('祝福卡片樣式、暱稱與祝福文字還原預設');
   await confirmation.getByRole('button', { name: '取消' }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_blessing_card_draft_v1')
   ).babyName)).toBe('保留前測試');
 
-  await page.getByRole('button', { name: '還原祝福卡預設設定' }).click();
+  await page.getByRole('button', { name: '還原祝福卡片預設設定' }).click();
   confirmation = page.getByRole('alertdialog');
   await confirmation.getByRole('button', { name: '確定' }).click();
-  await expect(page.getByText('💌 已還原祝福卡預設設定。')).toBeVisible();
+  await expect(page.getByText('💌 已還原祝福卡片預設設定。')).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(
     localStorage.getItem('sun_baby_blessing_card_draft_v1')
   ))).toEqual({
