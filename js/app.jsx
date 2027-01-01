@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101212115', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101213426', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1598,6 +1598,66 @@
           setAppLockError(error.message || '無法安全設定門鎖，請稍後再試。');
         } finally {
           setAppLockBusy(false);
+        }
+      };
+
+      const handleCopyAppLockRecoveryCode = async () => {
+        const recoveryCode = pendingAppLockEnrollment?.recoveryCode;
+        if (!recoveryCode) return;
+        try {
+          if (navigator.clipboard?.writeText) {
+            try {
+              await navigator.clipboard.writeText(recoveryCode);
+              setAppLockError('');
+              showToast('📋 復原碼已複製，請貼到安全的位置保存。');
+              return;
+            } catch (error) {
+              console.warn('Clipboard API unavailable; trying the browser copy fallback.', error);
+            }
+          }
+          const textarea = document.createElement('textarea');
+          textarea.value = recoveryCode;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          let copied = false;
+          try {
+            textarea.select();
+            copied = document.execCommand('copy');
+          } finally {
+            document.body.removeChild(textarea);
+          }
+          if (!copied) throw new Error('Browser denied copying the recovery code.');
+          setAppLockError('');
+          showToast('📋 復原碼已複製，請貼到安全的位置保存。');
+        } catch (error) {
+          console.error('Failed to copy app lock recovery code:', error);
+          setAppLockError('無法複製復原碼，請手動抄寫或下載保存。');
+        }
+      };
+
+      const handleDownloadAppLockRecoveryCode = () => {
+        const recoveryCode = pendingAppLockEnrollment?.recoveryCode;
+        if (!recoveryCode) return;
+        let objectUrl = null;
+        const link = document.createElement('a');
+        try {
+          const fileContent = `巴掌小太陽本機門鎖復原碼\n\n復原碼：${recoveryCode}\n\n請妥善保存。取得此復原碼的人可以重設本機門鎖。`;
+          const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+          objectUrl = URL.createObjectURL(blob);
+          link.href = objectUrl;
+          link.download = `巴掌小太陽_門鎖復原碼_${formatLocalDateTimeForFileName()}.txt`;
+          document.body.appendChild(link);
+          link.click();
+          setAppLockError('');
+          showToast('⬇️ 復原碼檔案已下載，請妥善保存。');
+        } catch (error) {
+          console.error('Failed to download app lock recovery code:', error);
+          setAppLockError('無法下載復原碼，請手動抄寫或複製保存。');
+        } finally {
+          link.remove();
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
         }
       };
 
@@ -7587,11 +7647,29 @@
       const appLockEnrollmentContent = pendingAppLockEnrollment ? (
         <div className="space-y-3">
           <p className="text-xs leading-relaxed text-slate-600">
-            請現在將復原碼抄寫在紙本或保存至可信任的密碼管理器。復原碼只會顯示這一次，不會存入備份；遺失後無法用它重設門鎖。
+            請將復原碼抄寫在紙本或保存至可信任的密碼管理器，也可複製或下載保存。取得復原碼的人可以重設門鎖，請妥善保存。復原碼只會顯示這一次，不會存入備份；若密碼和復原碼都遺失且沒有照護資料備份，應用程式無法提供安全的自助復原。
           </p>
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center font-mono text-sm font-bold text-amber-900">
             {pendingAppLockEnrollment.recoveryCode}
           </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleCopyAppLockRecoveryCode}
+              className="flex-1 py-2 text-xs border rounded-xl text-slate-600 font-bold hover:bg-slate-50"
+            >
+              <Icon name="copy" className="w-4 h-4 inline mr-1" />
+              複製復原碼
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadAppLockRecoveryCode}
+              className="flex-1 py-2 text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md"
+            >
+              <Icon name="download" className="w-4 h-4 inline mr-1" />
+              下載復原碼
+            </button>
+          </div>
           <label className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
             <input
               type="checkbox"

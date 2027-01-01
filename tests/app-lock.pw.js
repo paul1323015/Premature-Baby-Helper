@@ -180,3 +180,32 @@ test('lock password length matches the PDF rule of four to eight characters', as
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   await expect(page.locator('p.font-mono')).toBeVisible();
 });
+
+test('recovery code can be copied and downloaded during enrollment', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('本機門鎖設定').click();
+  await page.getByLabel('設定密碼').fill('1234');
+  await page.getByLabel('確認密碼', { exact: true }).fill('1234');
+  await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
+  const recoveryCode = await page.locator('p.font-mono').innerText();
+
+  await page.evaluate(() => {
+    window.__copiedRecoveryCode = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async text => {
+          window.__copiedRecoveryCode = text;
+        }
+      }
+    });
+  });
+  await page.getByRole('button', { name: '複製復原碼' }).click();
+  await expect.poll(() => page.evaluate(() => window.__copiedRecoveryCode)).toBe(recoveryCode);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '下載復原碼' }).click()
+  ]);
+  expect(fs.readFileSync(await download.path(), 'utf8')).toContain(recoveryCode);
+});
