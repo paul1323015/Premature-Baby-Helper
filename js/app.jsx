@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101195325', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101202024', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -11688,7 +11688,7 @@
                     className="w-full rounded-xl border border-slate-200"
                   />
                 </div>
-                <p className="text-xs text-slate-500">內容只儲存在本機、不會上傳；儲存的祝福卡設定也會納入備份與還原。</p>
+                <p className="text-xs text-slate-500">內容只儲存在本機、不會上傳；儲存的祝福卡片設定也會納入備份與還原。</p>
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
