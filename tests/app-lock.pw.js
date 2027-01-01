@@ -238,6 +238,7 @@ test('unrecoverable lock reset requires confirmation and clears all app data', a
   let dialog = page.getByRole('alertdialog', { name: '清除所有資料並恢復使用？' });
   await expect(dialog).toContainText('不驗證身分');
   await expect(dialog).toContainText('沒有另存備份檔案就無法復原；已下載的備份檔案不會刪除');
+  await expect(dialog).not.toContainText('計算機歷史');
   const confirmClear = dialog.getByRole('button', { name: '清除資料並恢復使用' });
   await expect(confirmClear).toBeDisabled();
   await dialog.getByRole('button', { name: '返回門鎖' }).click();
