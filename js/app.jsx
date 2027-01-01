@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101215831', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101220638', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7891,7 +7891,7 @@
                           這是忘記密碼且沒有復原碼時的最後手段。此流程不驗證身分，任何能操作此裝置的人都可以執行。
                         </p>
                         <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-red-700">
-                          確認後會永久清除本機所有寶寶基本資料、照護與成長紀錄、筆記、提醒、行事曆、應用程式設定、計算機歷史及門鎖。沒有另存備份就無法復原；已下載的備份檔不會刪除。
+                          確認後會永久清除本機所有寶寶基本資料、照護與成長紀錄、筆記、提醒、行事曆、應用程式設定、計算機歷史及門鎖。沒有另存備份檔案就無法復原；已下載的備份檔案不會刪除。
                         </p>
                         <label className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
                           <input
