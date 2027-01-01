@@ -38,7 +38,7 @@ My hope is that through *Little Sun of the Palm*, today's parents can preserve t
 * **發展里程碑追蹤 (Milestone Tracking)**：記錄早產兒成長過程中的每一個關鍵變化。
 * **本機儲存與備份還原 (Local Storage & Backup/Restore)**：資料保存於使用者本機端，支援容量進度提示與手動備份還原。
 * **報表匯出 (PDF Report Export)**：可將紀錄匯出為 PDF，方便回診時與醫護人員溝通。
-* **祝福卡片製作 (Blessing Card Maker)**：自行輸入祝福文字、預覽卡片並下載 JPG，內容只在本機製作。
+* **祝福卡片製作 (Blessing Card Maker)**：自行輸入暱稱與祝福文字、預覽並下載 JPG；可儲存卡片設定並納入備份，內容只保存在本機。
 
 
 核心特色介紹

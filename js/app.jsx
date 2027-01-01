@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20261231131628', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101185637', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1159,6 +1159,34 @@
       const defaultNoteCategory = defaultNoteCategories[0];
       const noteCategoryStorageKey = 'sun_baby_note_category_v1';
       const WELCOME_STATE_STORAGE_KEY = 'sun_baby_welcome_state_v1';
+      const BLESSING_CARD_DRAFT_STORAGE_KEY = 'sun_baby_blessing_card_draft_v1';
+      const DEFAULT_BLESSING_CARD_DRAFT = {
+        theme: 'sunshine',
+        babyName: '',
+        message: '願你在自己的步調中安心長大，\n每一天都被愛與溫柔守護。'
+      };
+      const normalizeBlessingCardDraft = draft => ({
+        theme: ['sunshine', 'blossom', 'sky'].includes(draft?.theme)
+          ? draft.theme
+          : DEFAULT_BLESSING_CARD_DRAFT.theme,
+        babyName: typeof draft?.babyName === 'string'
+          ? draft.babyName.slice(0, 20)
+          : DEFAULT_BLESSING_CARD_DRAFT.babyName,
+        message: typeof draft?.message === 'string'
+          ? draft.message.slice(0, 120)
+          : DEFAULT_BLESSING_CARD_DRAFT.message
+      });
+      const readBlessingCardDraft = () => {
+        try {
+          const savedDraft = localStorage.getItem(BLESSING_CARD_DRAFT_STORAGE_KEY);
+          return savedDraft
+            ? normalizeBlessingCardDraft(JSON.parse(savedDraft))
+            : { ...DEFAULT_BLESSING_CARD_DRAFT };
+        } catch (error) {
+          console.error('Failed to read blessing card draft:', error);
+          return { ...DEFAULT_BLESSING_CARD_DRAFT };
+        }
+      };
       const readInitialWelcomeVisibility = () => {
         try {
           const welcomeState = localStorage.getItem(WELCOME_STATE_STORAGE_KEY);
@@ -1238,9 +1266,10 @@
       const [showWelcomeModal, setShowWelcomeModal] = React.useState(readInitialWelcomeVisibility);
       const [showHelpModal, setShowHelpModal] = React.useState(false);
       const [showBlessingCardModal, setShowBlessingCardModal] = React.useState(false);
-      const [blessingCardTheme, setBlessingCardTheme] = React.useState('sunshine');
-      const [blessingCardBabyName, setBlessingCardBabyName] = React.useState('');
-      const [blessingCardMessage, setBlessingCardMessage] = React.useState('願你在自己的步調中安心長大，\n每一天都被愛與溫柔守護。');
+      const [savedBlessingCardDraft, setSavedBlessingCardDraft] = React.useState(readBlessingCardDraft);
+      const [blessingCardTheme, setBlessingCardTheme] = React.useState(savedBlessingCardDraft.theme);
+      const [blessingCardBabyName, setBlessingCardBabyName] = React.useState(savedBlessingCardDraft.babyName);
+      const [blessingCardMessage, setBlessingCardMessage] = React.useState(savedBlessingCardDraft.message);
       const blessingCardCanvasRef = React.useRef(null);
       const [systemInfo, setSystemInfo] = React.useState({
         deviceModel: '讀取中…',
@@ -2437,6 +2466,7 @@
         'sun_baby_theme_mode_v1',
         'sun_baby_pdf_export_options_v1',
         'sun_baby_growth_chart_options_v1',
+        BLESSING_CARD_DRAFT_STORAGE_KEY,
         WELCOME_STATE_STORAGE_KEY,
         ...LEGACY_BACKUP_STORAGE_KEYS
       ];
@@ -2514,6 +2544,53 @@
         console.log("計算完成，當前大小為：", size);
         showToast(`✅ 已重新計算，本機儲存空間目前使用率約 ${usage.percent}%`);
         return usage;
+      };
+
+      const handleOpenBlessingCardModal = () => {
+        setBlessingCardTheme(savedBlessingCardDraft.theme);
+        setBlessingCardBabyName(savedBlessingCardDraft.babyName);
+        setBlessingCardMessage(savedBlessingCardDraft.message);
+        setShowBlessingCardModal(true);
+      };
+
+      const handleDiscardBlessingCardDraft = () => {
+        setBlessingCardTheme(savedBlessingCardDraft.theme);
+        setBlessingCardBabyName(savedBlessingCardDraft.babyName);
+        setBlessingCardMessage(savedBlessingCardDraft.message);
+        setShowBlessingCardModal(false);
+      };
+
+      const handleRequestCloseBlessingCardModal = () => {
+        const currentDraft = {
+          theme: blessingCardTheme,
+          babyName: blessingCardBabyName,
+          message: blessingCardMessage
+        };
+        if (JSON.stringify(currentDraft) !== JSON.stringify(savedBlessingCardDraft)) {
+          requestUnsavedChangeConfirmation(
+            handleDiscardBlessingCardDraft,
+            '放棄後會清除這次尚未儲存的祝福卡內容，已儲存的設定不受影響。要繼續編輯嗎？',
+            {
+              title: '祝福卡片製作',
+              cancelLabel: '繼續編輯',
+              confirmLabel: '放棄修改'
+            }
+          );
+          return;
+        }
+        setShowBlessingCardModal(false);
+      };
+
+      const handleSaveBlessingCardDraft = () => {
+        const draft = {
+          theme: blessingCardTheme,
+          babyName: blessingCardBabyName,
+          message: blessingCardMessage
+        };
+        if (!safeSetStorageItem(BLESSING_CARD_DRAFT_STORAGE_KEY, JSON.stringify(draft))) return;
+        setSavedBlessingCardDraft(draft);
+        setShowBlessingCardModal(false);
+        showToast('✅ 祝福卡內容已儲存。');
       };
 
       const handleDownloadBlessingCard = () => {
@@ -2729,6 +2806,10 @@
         setPdfExportOptions(DEFAULT_PDF_EXPORT_OPTIONS);
         setPdfExportDraft(DEFAULT_PDF_EXPORT_OPTIONS);
         setGrowthChartOptions(DEFAULT_GROWTH_CHART_OPTIONS);
+        setSavedBlessingCardDraft({ ...DEFAULT_BLESSING_CARD_DRAFT });
+        setBlessingCardTheme(DEFAULT_BLESSING_CARD_DRAFT.theme);
+        setBlessingCardBabyName(DEFAULT_BLESSING_CARD_DRAFT.babyName);
+        setBlessingCardMessage(DEFAULT_BLESSING_CARD_DRAFT.message);
       };
 
       const safeSetStorageItem = (key, value) => {
@@ -2954,6 +3035,7 @@
         careReminders,
         careCalendarEvents,
         careRemindersEnabled: areCareRemindersEnabled,
+        blessingCardDraft: savedBlessingCardDraft,
         careReminderFormDraft: isReminderFormDraftDirty ? {
           title: reminderTitle,
           dateTime: reminderDateTime,
@@ -3001,6 +3083,12 @@
 
       const isBackupRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
       const isBackupRecordArray = value => Array.isArray(value) && value.every(isBackupRecord);
+      const isValidBlessingCardDraft = draft => isBackupRecord(draft)
+        && ['sunshine', 'blossom', 'sky'].includes(draft.theme)
+        && typeof draft.babyName === 'string'
+        && draft.babyName.length <= 20
+        && typeof draft.message === 'string'
+        && draft.message.length <= 120;
 
       const isSupportedBackup = backupData => {
         if (!isBackupRecord(backupData)) return false;
@@ -3030,6 +3118,7 @@
         if (!isBackupRecord(backupData.babyInfo)
           || !isBackupRecordArray(backupData.growthHistory)
           || !isBackupRecordArray(backupData.logs)) return false;
+        if (hasOwn('blessingCardDraft') && !isValidBlessingCardDraft(backupData.blessingCardDraft)) return false;
 
         const recordArrayFields = [
           'careReminders',
@@ -3122,6 +3211,11 @@
           ? backupData.careRemindersEnabled
           : true);
         addEntry(CARE_REMINDER_FORM_DRAFT_STORAGE_KEY, backupData.careReminderFormDraft || null);
+        addEntry(BLESSING_CARD_DRAFT_STORAGE_KEY, normalizeBlessingCardDraft(
+          isValidBlessingCardDraft(backupData.blessingCardDraft)
+            ? backupData.blessingCardDraft
+            : DEFAULT_BLESSING_CARD_DRAFT
+        ));
         addEntry('sun_baby_doctor_visit_summary_v1', typeof backupData.doctorVisitSummary === 'string' ? backupData.doctorVisitSummary : '');
         const restoredThemeMode = ['light', 'dark', 'system'].includes(backupData.themeMode)
           ? backupData.themeMode
@@ -3405,6 +3499,15 @@
           return;
         }
 
+        const restoredBlessingCardDraft = normalizeBlessingCardDraft(
+          isValidBlessingCardDraft(backupData.blessingCardDraft)
+            ? backupData.blessingCardDraft
+            : DEFAULT_BLESSING_CARD_DRAFT
+        );
+        setSavedBlessingCardDraft(restoredBlessingCardDraft);
+        setBlessingCardTheme(restoredBlessingCardDraft.theme);
+        setBlessingCardBabyName(restoredBlessingCardDraft.babyName);
+        setBlessingCardMessage(restoredBlessingCardDraft.message);
         if (['light', 'dark', 'system'].includes(backupData.themeMode)) {
           setThemeMode(backupData.themeMode);
         } else if (typeof backupData.nightMode === 'boolean') {
@@ -4922,6 +5025,21 @@
               console.error('Failed to reset growth chart settings:', error);
               showToast('⚠️ 無法儲存生長曲線與月齡模式預設設定，請稍後再試。');
             }
+          }
+        );
+      };
+
+      const handleResetBlessingCardSettings = () => {
+        requestDataManagementConfirmation(
+          '⚠️ 此操作會將祝福卡樣式、暱稱與祝福文字還原預設，不會影響照護資料或其他設定。確定要繼續嗎？',
+          () => {
+            const defaultDraft = { ...DEFAULT_BLESSING_CARD_DRAFT };
+            if (!safeSetStorageItem(BLESSING_CARD_DRAFT_STORAGE_KEY, JSON.stringify(defaultDraft))) return;
+            setSavedBlessingCardDraft(defaultDraft);
+            setBlessingCardTheme(defaultDraft.theme);
+            setBlessingCardBabyName(defaultDraft.babyName);
+            setBlessingCardMessage(defaultDraft.message);
+            showToast('💌 已還原祝福卡預設設定。');
           }
         );
       };
@@ -7769,7 +7887,7 @@
                   <p className="text-xs text-slate-500 mt-1">寫下想對寶寶說的話，預覽後下載 JPG 留作紀念。</p>
                   <button
                     type="button"
-                    onClick={() => setShowBlessingCardModal(true)}
+                    onClick={handleOpenBlessingCardModal}
                     className="mt-3 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600"
                   >
                     開始製作
@@ -10804,6 +10922,13 @@
                       <Icon name="settings" className="w-4 h-4" />
                       重設生長曲線/月齡模式顯示設定
                     </button>
+                    <button
+                      onClick={handleResetBlessingCardSettings}
+                      className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Icon name="settings" className="w-4 h-4" />
+                      還原祝福卡預設設定
+                    </button>
                   </div>
 
                   <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2.5 text-amber-900">
@@ -11508,7 +11633,7 @@
                   <button
                     type="button"
                     aria-label="關閉祝福卡片製作"
-                    onClick={() => setShowBlessingCardModal(false)}
+                    onClick={handleRequestCloseBlessingCardModal}
                     className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
                   >
                     關閉
@@ -11560,8 +11685,15 @@
                     className="w-full rounded-xl border border-slate-200"
                   />
                 </div>
-                <p className="text-xs text-slate-500">內容僅在本機製作，不會儲存或上傳。</p>
-                <div className="flex justify-end">
+                <p className="text-xs text-slate-500">內容只儲存在本機、不會上傳；儲存的祝福卡設定也會納入備份。</p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveBlessingCardDraft}
+                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    儲存並關閉
+                  </button>
                   <button
                     type="button"
                     onClick={handleDownloadBlessingCard}

@@ -1532,7 +1532,7 @@ test('shows a toast when a development milestone is completed or unchecked', asy
   ))).toBe(false);
 });
 
-test('creates and downloads a blessing card without saving its contents', async ({ page }) => {
+test('saves blessing card settings and downloads a JPEG without saving unsaved edits', async ({ page }) => {
   await page.goto('/');
   const storageBefore = await page.evaluate(() => JSON.stringify(
     Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
@@ -1551,16 +1551,41 @@ test('creates and downloads a blessing card without saving its contents', async 
   await expect.poll(() => canvas.evaluate(element => element.toDataURL())).not.toBe(originalPreview);
   await modal.getByLabel('寶寶暱稱（選填）').fill('小太陽');
   await modal.getByLabel('想對寶寶說的話').fill('願你平安長大');
+  await modal.getByRole('button', { name: '關閉祝福卡片製作' }).click();
+  const discardConfirmation = page.getByRole('alertdialog');
+  await expect(discardConfirmation).toContainText('尚未儲存的祝福卡內容');
+  await discardConfirmation.getByRole('button', { name: '繼續編輯' }).click();
+  await expect(modal).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(
     Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
       const key = localStorage.key(index);
       return [key, key === null ? null : localStorage.getItem(key)];
     }))
   ))).toBe(storageBefore);
+  await modal.getByRole('button', { name: '儲存並關閉' }).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByText('✅ 祝福卡內容已儲存。')).toBeVisible();
+  const savedDraft = await page.evaluate(() => JSON.parse(localStorage.getItem('sun_baby_blessing_card_draft_v1')));
+  expect(savedDraft).toEqual({
+    theme: 'blossom',
+    babyName: '小太陽',
+    message: '願你平安長大'
+  });
+  const storageAfterSave = await page.evaluate(() => JSON.stringify(
+    Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index);
+      return [key, key === null ? null : localStorage.getItem(key)];
+    }))
+  ));
+  await page.getByRole('button', { name: '開始製作' }).click();
+  const reopenedModal = page.getByRole('dialog', { name: '祝福卡片製作' });
+  await expect(reopenedModal.getByLabel('卡片樣式')).toHaveValue('blossom');
+  await expect(reopenedModal.getByLabel('寶寶暱稱（選填）')).toHaveValue('小太陽');
+  await expect(reopenedModal.getByLabel('想對寶寶說的話')).toHaveValue('願你平安長大');
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    modal.getByRole('button', { name: '下載 JPG' }).click()
+    reopenedModal.getByRole('button', { name: '下載 JPG' }).click()
   ]);
   const fileContents = require('node:fs').readFileSync(await download.path());
   expect(download.suggestedFilename()).toMatch(/^巴掌小太陽-祝福卡片-\d{4}-\d{2}-\d{2}\.jpg$/);
@@ -1571,7 +1596,7 @@ test('creates and downloads a blessing card without saving its contents', async 
       const key = localStorage.key(index);
       return [key, key === null ? null : localStorage.getItem(key)];
     }))
-  ))).toBe(storageBefore);
+  ))).toBe(storageAfterSave);
 });
 
 test('shows only a failure message when saving encounters a storage quota error', async ({ page }) => {

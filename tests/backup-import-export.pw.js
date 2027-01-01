@@ -101,6 +101,11 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
+    localStorage.setItem('sun_baby_blessing_card_draft_v1', JSON.stringify({
+      theme: 'blossom',
+      babyName: '備份寶寶',
+      message: '願你平安長大'
+    }));
     localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify([{
       id: 'calendar-export-test',
       title: '備份行事曆安排',
@@ -179,6 +184,11 @@ test('exports a downloadable backup containing the app data', async ({ page }) =
       repeatIntervalUnit: 'hours',
       showReminderForm: true
     },
+    blessingCardDraft: {
+      theme: 'blossom',
+      babyName: '備份寶寶',
+      message: '願你平安長大'
+    },
     notebookFormDraft: {
       category: '成長大事記',
       isCustomNoteCategory: false,
@@ -227,6 +237,11 @@ test('imports a backup, persists its records, and retains them after reload', as
       category: 'appointment',
       notes: '帶上生長紀錄'
     }],
+    blessingCardDraft: {
+      theme: 'sky',
+      babyName: '小星星',
+      message: '每天都被愛守護'
+    },
     careReminderFormDraft: {
       title: '還原的提醒草稿',
       dateTime: '2026-12-20T09:30',
@@ -299,6 +314,9 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_care_reminders_enabled_v1')
   ))).toBe('false');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_blessing_card_draft_v1')
+  ))).toEqual(backup.blessingCardDraft);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_header_clock_settings_v1')
   ))).toBe(null);
@@ -376,6 +394,13 @@ test('imports a backup, persists its records, and retains them after reload', as
   await expect(page.getByRole('checkbox', { name: '重複提醒' })).toBeChecked();
   await expect(page.getByRole('spinbutton', { name: '重複提醒間隔' })).toHaveValue('30');
   await expect(page.getByLabel('重複提醒間隔單位')).toHaveValue('minutes');
+  await page.getByRole('button', { name: /今日快照/ }).click();
+  await page.getByRole('button', { name: '開始製作' }).click();
+  const blessingCardModal = page.getByRole('dialog', { name: '祝福卡片製作' });
+  await expect(blessingCardModal.getByLabel('卡片樣式')).toHaveValue('sky');
+  await expect(blessingCardModal.getByLabel('寶寶暱稱（選填）')).toHaveValue('小星星');
+  await expect(blessingCardModal.getByLabel('想對寶寶說的話')).toHaveValue('每天都被愛守護');
+  await blessingCardModal.getByRole('button', { name: '關閉祝福卡片製作' }).click();
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('亮愷測試');
@@ -641,6 +666,13 @@ test('keeps legacy backup compatibility while ignoring automatic restore setting
   }));
   await confirmBackupImport(page);
   await expect(page.getByText('\u5099\u4efd\u6a94\u6848\u5df2\u9084\u539f\u6210\u529f\uff01')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_blessing_card_draft_v1')
+  ))).toEqual({
+    theme: 'sunshine',
+    babyName: '',
+    message: '願你在自己的步調中安心長大，\n每一天都被愛與溫柔守護。'
+  });
   await expect.poll(() => page.evaluate(() => (
     JSON.parse(localStorage.getItem('sun_baby_profile_v5')).name
   ))).toBe('legacy backup import');

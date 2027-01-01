@@ -41,6 +41,55 @@ test('separates data clearing from resetting default settings', async ({ page })
   ), await resetButton.elementHandle())).toBe(true);
 });
 
+test('resets only saved blessing card settings from data management', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sun_baby_blessing_card_draft_v1', JSON.stringify({
+      theme: 'blossom',
+      babyName: '保留前測試',
+      message: '這段祝福內容先保存'
+    }));
+    localStorage.setItem('sun_baby_profile_v5', JSON.stringify({ name: '保留的寶寶', gender: 'girl' }));
+    localStorage.setItem('sun_baby_logs_v1', JSON.stringify([{
+      id: 'preserved-care-log',
+      type: 'feeding',
+      date: '2026-12-31',
+      amount: '60'
+    }]));
+    localStorage.setItem('sun_baby_theme_mode_v1', 'dark');
+  });
+  await page.goto('/');
+  await openHeaderTool(page, '開啟資料管理');
+
+  await page.getByRole('button', { name: '還原祝福卡預設設定' }).click();
+  let confirmation = page.getByRole('alertdialog');
+  await expect(confirmation).toContainText('祝福卡樣式、暱稱與祝福文字還原預設');
+  await confirmation.getByRole('button', { name: '取消' }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_blessing_card_draft_v1')
+  ).babyName)).toBe('保留前測試');
+
+  await page.getByRole('button', { name: '還原祝福卡預設設定' }).click();
+  confirmation = page.getByRole('alertdialog');
+  await confirmation.getByRole('button', { name: '確定' }).click();
+  await expect(page.getByText('💌 已還原祝福卡預設設定。')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_blessing_card_draft_v1')
+  ))).toEqual({
+    theme: 'sunshine',
+    babyName: '',
+    message: '願你在自己的步調中安心長大，\n每一天都被愛與溫柔守護。'
+  });
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_profile_v5')
+  ).name)).toBe('保留的寶寶');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('sun_baby_logs_v1')
+  )[0].id)).toBe('preserved-care-log');
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_theme_mode_v1')
+  ))).toBe('dark');
+});
+
 test('confirms clearing all data and restoring default settings', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('sun_baby_header_clock_settings_v1', JSON.stringify({
@@ -50,6 +99,11 @@ test('confirms clearing all data and restoring default settings', async ({ page 
     localStorage.setItem('sun_baby_note_categories_v1', JSON.stringify(['回診提問', '成長大事記', '其他備忘']));
     localStorage.setItem('sun_baby_note_category_v1', '成長大事記');
     localStorage.setItem('sun_baby_doctor_note_category_v1', '看診備忘');
+    localStorage.setItem('sun_baby_blessing_card_draft_v1', JSON.stringify({
+      theme: 'sky',
+      babyName: '全清除測試',
+      message: '這張卡片資料也要清除'
+    }));
     localStorage.setItem('sun_baby_care_calendar_events_v1', JSON.stringify([{
       id: 'calendar-clear-test',
       title: '清除測試安排',
@@ -80,6 +134,9 @@ test('confirms clearing all data and restoring default settings', async ({ page 
   ))).toEqual([]);
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sun_baby_header_clock_settings_v1')
+  ))).toBe(null);
+  await expect.poll(() => page.evaluate(() => (
+    localStorage.getItem('sun_baby_blessing_card_draft_v1')
   ))).toBe(null);
   const headerClock = page.locator('header time[aria-label="本機日期與時間"]');
   await expect(headerClock).toHaveCount(0);
