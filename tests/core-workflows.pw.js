@@ -1553,7 +1553,7 @@ test('saves blessing card settings and downloads a JPEG without saving unsaved e
   await modal.getByLabel('想對寶寶說的話').fill('願你平安長大');
   await modal.getByRole('button', { name: '關閉祝福卡片製作' }).click();
   const discardConfirmation = page.getByRole('alertdialog');
-  await expect(discardConfirmation).toContainText('尚未儲存的祝福卡內容');
+  await expect(discardConfirmation).toContainText('尚未儲存的祝福卡片內容');
   await discardConfirmation.getByRole('button', { name: '繼續編輯' }).click();
   await expect(modal).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(

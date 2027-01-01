@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101202024', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101202941', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -2569,7 +2569,7 @@
         if (JSON.stringify(currentDraft) !== JSON.stringify(savedBlessingCardDraft)) {
           requestUnsavedChangeConfirmation(
             handleDiscardBlessingCardDraft,
-            '放棄後會清除這次尚未儲存的祝福卡內容，已儲存的設定不受影響。要繼續編輯嗎？',
+            '放棄後會清除這次尚未儲存的祝福卡片內容，已儲存的設定不受影響。要繼續編輯嗎？',
             {
               title: '祝福卡片製作',
               cancelLabel: '繼續編輯',
