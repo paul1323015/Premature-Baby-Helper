@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101211645', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101212115', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1344,6 +1344,8 @@
       const [appLockModalMode, setAppLockModalMode] = React.useState('setup');
       const [appLockPassword, setAppLockPassword] = React.useState('');
       const [appLockPasswordConfirm, setAppLockPasswordConfirm] = React.useState('');
+      const [showAppLockPassword, setShowAppLockPassword] = React.useState(false);
+      const [showAppLockPasswordConfirm, setShowAppLockPasswordConfirm] = React.useState(false);
       const [appLockRecoveryCode, setAppLockRecoveryCode] = React.useState('');
       const [appLockError, setAppLockError] = React.useState('');
       const [appLockBusy, setAppLockBusy] = React.useState(false);
@@ -1549,6 +1551,8 @@
         setAppLockModalMode(appLockState.config?.status === 'enabled' ? 'disable' : 'setup');
         setAppLockPassword('');
         setAppLockPasswordConfirm('');
+        setShowAppLockPassword(false);
+        setShowAppLockPasswordConfirm(false);
         setAppLockError('');
         setPendingAppLockEnrollment(null);
         setAppLockAcknowledgedRecovery(false);
@@ -1607,6 +1611,8 @@
           setShowAppLockModal(false);
           setAppLockPassword('');
           setAppLockPasswordConfirm('');
+          setShowAppLockPassword(false);
+          setShowAppLockPasswordConfirm(false);
           setAppLockError('');
           showToast('🔒 本機門鎖已啟用；每次重新開啟時都需要輸入密碼。');
         } catch (error) {
@@ -7611,27 +7617,47 @@
           </p>
           <label className="block text-xs font-semibold text-slate-600">
             設定密碼（4 至 8 個字元）
-            <input
-              type="password"
-              aria-label="設定密碼"
-              autoComplete="new-password"
-              value={appLockPassword}
-              onChange={event => setAppLockPassword(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
-              required
-            />
+            <div className="relative mt-1">
+              <input
+                type={showAppLockPassword ? 'text' : 'password'}
+                aria-label="設定密碼"
+                autoComplete="new-password"
+                value={appLockPassword}
+                onChange={event => setAppLockPassword(event.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowAppLockPassword(visible => !visible)}
+                aria-label={showAppLockPassword ? '隱藏密碼' : '顯示密碼'}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+              >
+                <Icon name="eye" className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+            </div>
           </label>
           <label className="block text-xs font-semibold text-slate-600">
             確認密碼
-            <input
-              type="password"
-              aria-label="確認密碼"
-              autoComplete="new-password"
-              value={appLockPasswordConfirm}
-              onChange={event => setAppLockPasswordConfirm(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
-              required
-            />
+            <div className="relative mt-1">
+              <input
+                type={showAppLockPasswordConfirm ? 'text' : 'password'}
+                aria-label="確認密碼"
+                autoComplete="new-password"
+                value={appLockPasswordConfirm}
+                onChange={event => setAppLockPasswordConfirm(event.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowAppLockPasswordConfirm(visible => !visible)}
+                aria-label={showAppLockPasswordConfirm ? '隱藏確認密碼' : '顯示確認密碼'}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+              >
+                <Icon name="eye" className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+            </div>
           </label>
           {appLockError && <p role="alert" className="text-xs font-bold text-red-700">{appLockError}</p>}
           <button

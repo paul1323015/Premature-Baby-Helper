@@ -132,7 +132,9 @@ describe('PDF export settings persistence', () => {
     expect(appSource).toMatch(/type=\{showPdfPasswordConfirm \? 'text' : 'password'\}/);
     expect(appSource).toMatch(/onClick=\{\(\) => setShowPdfPassword\(\(visible\) => !visible\)\}/);
     expect(appSource).toMatch(/onClick=\{\(\) => setShowPdfPasswordConfirm\(\(visible\) => !visible\)\}/);
-    expect(appSource.match(/<Icon name="eye" className="w-5 h-5" strokeWidth=\{1\.5\} \/>/g)).toHaveLength(2);
+    const pdfPasswordModal = appSource.match(/\{showPdfPasswordModal && \(([\s\S]*?)\n\s*\)\}/);
+    expect(pdfPasswordModal).not.toBeNull();
+    expect(pdfPasswordModal[1].match(/<Icon name="eye" className="w-5 h-5" strokeWidth=\{1\.5\} \/>/g)).toHaveLength(2);
     expect(appSource).toContain('eye: <g><path d="M2 12c2.5-4.5 5.8-7 10-7c4.2 0 7.5 2.5 10 7c-2.5 4.5-5.8 7-10 7c-4.2 0-7.5-2.5-10-7Z" />');
   });
 });

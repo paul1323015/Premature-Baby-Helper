@@ -6,7 +6,7 @@ const PASSWORD = 'baby2027';
 
 const enrollLock = async (page, password = PASSWORD) => {
   await page.getByLabel('設定密碼').fill(password);
-  await page.getByLabel('確認密碼').fill(password);
+  await page.getByLabel('確認密碼', { exact: true }).fill(password);
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   const recoveryCode = await page.locator('p.font-mono').innerText();
   await expect(page.getByRole('button', { name: '確認並啟用門鎖' })).toBeDisabled();
@@ -153,18 +153,30 @@ test('lock password length matches the PDF rule of four to eight characters', as
   await page.goto('/');
   await page.getByTitle('本機門鎖設定').click();
 
-  await page.getByLabel('設定密碼').fill('abc');
-  await page.getByLabel('確認密碼').fill('abc');
+  const passwordInput = page.getByLabel('設定密碼');
+  await expect(passwordInput).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: '顯示密碼' }).click();
+  await expect(passwordInput).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: '隱藏密碼' }).click();
+  await expect(passwordInput).toHaveAttribute('type', 'password');
+  const confirmInput = page.getByLabel('確認密碼', { exact: true });
+  await page.getByRole('button', { name: '顯示確認密碼' }).click();
+  await expect(confirmInput).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: '隱藏確認密碼' }).click();
+  await expect(confirmInput).toHaveAttribute('type', 'password');
+
+  await passwordInput.fill('abc');
+  await confirmInput.fill('abc');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   await expect(page.getByRole('alert')).toHaveText('密碼需為 4 至 8 個字元。');
 
-  await page.getByLabel('設定密碼').fill('123456789');
-  await page.getByLabel('確認密碼').fill('123456789');
+  await passwordInput.fill('123456789');
+  await confirmInput.fill('123456789');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   await expect(page.getByRole('alert')).toHaveText('密碼需為 4 至 8 個字元。');
 
-  await page.getByLabel('設定密碼').fill('1234');
-  await page.getByLabel('確認密碼').fill('1234');
+  await passwordInput.fill('1234');
+  await confirmInput.fill('1234');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   await expect(page.locator('p.font-mono')).toBeVisible();
 });
