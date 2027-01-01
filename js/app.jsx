@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101192747', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270101193855', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -3490,6 +3490,8 @@
 
         const restoreMessage = `即將載入還原檔案（建立時間：${backupTimeText}）。\n\n此動作會覆蓋目前所有資料，請確認是否繼續？`;
         requestUnsavedChangeConfirmation(() => {
+        showToast('正在自動檢查本機儲存空間…', 'info');
+        setTimeout(() => {
         if (!ensureStorageCapacityForBackupImport(storageEntries)
           || !persistBackupStorageEntries(storageEntries)) {
           setPastedJson('');
@@ -3727,6 +3729,7 @@
             setReminderNow(Date.now());
           }, 3000);
         }
+        }, 0);
         }, restoreMessage, {
           title: '備份與還原',
           cancelLabel: '取消',

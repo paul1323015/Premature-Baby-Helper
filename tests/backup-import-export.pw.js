@@ -605,8 +605,19 @@ test('checks backup import storage capacity before replacing current data', asyn
     growthHistory: [],
     logs: []
   }));
+  await page.evaluate(() => {
+    window.__sawBackupStorageCheckStatus = false;
+    const observer = new MutationObserver(() => {
+      if (document.body.innerText.includes('正在自動檢查本機儲存空間…')) {
+        window.__sawBackupStorageCheckStatus = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await confirmBackupImport(page);
 
+  await expect.poll(() => page.evaluate(() => window.__sawBackupStorageCheckStatus)).toBe(true);
   await expect(page.getByRole('heading', { name: '儲存空間管理' })).toBeVisible();
   await expect(page.getByText('⚠️ 本機儲存空間不足或寫入失敗，還原已暫停。')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (
