@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102163346', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102163747', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7947,7 +7947,9 @@
                 className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-xl space-y-4"
               >
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <h2 id="app-lock-title" className="text-sm font-bold text-amber-700">本機門鎖設定</h2>
+                  <h2 id="app-lock-title" className="text-sm font-bold text-amber-700">
+                    <span aria-hidden="true">🔑</span> 本機門鎖設定
+                  </h2>
                   <button
                     type="button"
                     aria-label="關閉本機門鎖設定"

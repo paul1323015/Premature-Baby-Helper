@@ -36,6 +36,7 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   await page.getByTitle('本機門鎖設定').click();
   const lockSettingsDialog = page.getByRole('dialog', { name: '本機門鎖設定' });
   await expect(lockSettingsDialog).toBeVisible();
+  await expect(lockSettingsDialog.locator('#app-lock-title')).toContainText('🔑');
   await expect(lockSettingsDialog).toContainText('本機門鎖只保存在此裝置，不會納入備份與還原。');
   const recoveryCode = await enrollLock(page);
 
