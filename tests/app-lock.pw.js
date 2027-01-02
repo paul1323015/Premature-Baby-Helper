@@ -154,8 +154,7 @@ test('mobile tool menu exposes optional lock settings', async ({ page }) => {
   await page.goto('/');
   await page.getByTitle('開啟工具選單').click();
   const lockMenuItem = page.getByRole('menuitem', { name: '本機門鎖設定' });
-  await expect(lockMenuItem.locator('svg')).toBeVisible();
-  await expect(lockMenuItem.locator('svg path')).toHaveAttribute('d', 'm11 12 7-7m-3 0h3v3');
+  await expect(lockMenuItem).toContainText('🔑');
   await lockMenuItem.click();
   await expect(page.getByRole('heading', { name: '本機門鎖設定' })).toBeVisible();
 });
