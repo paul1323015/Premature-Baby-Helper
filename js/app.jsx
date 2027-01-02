@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102165319', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102165712', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7796,6 +7796,7 @@
           <main className="min-h-screen flex items-center justify-center bg-amber-50/50 p-4">
             <section className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-xl space-y-4">
               <h1 className="text-lg font-bold text-amber-700">
+                <span aria-hidden="true">🔑</span>{' '}
                 {requiresReenrollment ? '重新設定本機門鎖' : invalidLockConfig ? '門鎖設定無法讀取' : '本機門鎖'}
               </h1>
               {requiresReenrollment ? (
@@ -7837,7 +7838,7 @@
                   </form>
                   <form onSubmit={handleRecoverAppLock} className="space-y-3 border-t border-slate-200 pt-3">
                     <p className="text-xs leading-relaxed text-slate-600">
-                      <span aria-hidden="true">🔑</span> 忘記密碼時，輸入設定門鎖時保存的復原碼。沒有復原碼就無法重設門鎖。
+                      忘記密碼時，輸入設定門鎖時保存的復原碼。沒有復原碼就無法重設門鎖。
                     </p>
                     <label className="block text-xs font-semibold text-slate-600">
                       復原碼
@@ -7967,7 +7968,7 @@
                   </button>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600">
-                  <span aria-hidden="true">🔑</span> 本機門鎖只保存在此裝置，不會納入備份與還原。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
+                  本機門鎖只保存在此裝置，不會納入備份與還原。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
                 </p>
                 {appLockModalMode === 'disable' ? (
                   <>

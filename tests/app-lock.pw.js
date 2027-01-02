@@ -37,7 +37,7 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   const lockSettingsDialog = page.getByRole('dialog', { name: '本機門鎖設定' });
   await expect(lockSettingsDialog).toBeVisible();
   await expect(lockSettingsDialog.locator('#app-lock-title')).toContainText('🔑');
-  await expect(lockSettingsDialog).toContainText('🔑 本機門鎖只保存在此裝置，不會納入備份與還原。');
+  await expect(lockSettingsDialog).toContainText('本機門鎖只保存在此裝置，不會納入備份與還原。');
   const recoveryCode = await enrollLock(page);
 
   const storedConfig = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), LOCK_STORAGE_KEY);
@@ -47,7 +47,7 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
 
   await page.reload();
   await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
-  await expect(page.getByText('忘記密碼時，輸入設定門鎖時保存的復原碼。')).toContainText('🔑');
+  await expect(page.getByRole('heading', { name: '本機門鎖' }).locator('span')).toHaveText('🔑');
   await page.getByLabel('密碼').fill('incorrect-password');
   await page.getByRole('button', { name: '解鎖' }).click();
   await expect(page.getByRole('alert')).toContainText('密碼不正確');
