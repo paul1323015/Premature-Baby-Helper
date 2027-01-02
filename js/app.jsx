@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270101222941', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102162904', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -51,6 +51,7 @@
         send: <g><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></g>,
         trendingUp: <g><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></g>,
         eye: <g><path d="M2 12c2.5-4.5 5.8-7 10-7c4.2 0 7.5 2.5 10 7c-2.5 4.5-5.8 7-10 7c-4.2 0-7.5-2.5-10-7Z" /><circle cx="12" cy="12" r="3" /></g>,
+        key: <g><circle cx="7.5" cy="15.5" r="4.5" /><path d="m11 12 7-7m-3 0h3v3" /></g>,
         stethoscope: <g><path d="M4.8 2.3A.3.3 0 0 0 4.5 2.6V8A6 6 0 0 0 16.5 8V2.6a.3.3 0 0 0-.3-.3h-1.4a.3.3 0 0 0-.3.3V8a4 4 0 0 1-8 0V2.6a.3.3 0 0 0-.3-.3z" /><path d="M12 14v4a2 2 0 0 0 2 2h2a3 3 0 0 0 3-3V11" /></g>,
         sparkles: <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />,
         user: <g><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></g>,
@@ -7558,7 +7559,7 @@
               }}
               className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
             >
-              <Icon name="settings" className="w-4 h-4 text-amber-600" />
+              <Icon name="key" className="w-4 h-4 text-amber-600" />
               本機門鎖設定
             </button>
             <button
@@ -8130,7 +8131,7 @@
                     className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
                     title="本機門鎖設定"
                   >
-                    <Icon name="settings" className="w-4 h-4" />
+                    <Icon name="key" className="w-4 h-4" />
                     <span>門鎖</span>
                   </button>
                   <button
