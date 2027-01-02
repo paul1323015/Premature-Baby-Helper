@@ -1,6 +1,7 @@
 # 巴掌小太陽・早產兒照護小幫手
 
 
+
 © 2026 蘇亮愷 (paul1323015). All Rights Reserved. 本專案僅供個人公益使用，未經授權禁止下載、重製、改作或商用。
 
 For personal, non-commercial use only. Unauthorized downloading, copying, modification, or commercial use is strictly prohibited.
@@ -192,3 +193,15 @@ npm run build:app
 All Rights Reserved. For collaboration or licensing inquiries, please contact the author via GitHub.
 
 © 2026 蘇亮愷 (paul1323015). All Rights Reserved.
+
+
+由於行動裝置型號與瀏覽器環境眾多，本工具已盡力進行響應式介面優化，但無法保證所有裝置的顯示效果完全一致。如遇操作異常，歡迎聯絡回報。
+
+
+## 巴掌小太陽 系統更新摘要（已完整包含先前已知問題修正）
+
+app.bundle.js應用程式版本:20270102174231
+
+【寶寶祝福卡片製作功能】 完成後可直接下載JPG給爸媽自行留作紀念。
+【儲存空間管理】已新增各類資料用量查詢功能
+-「展開『各類資料用量』可查看各類資料的估算用量；分類合計與上方用量採相同估算方式，未對應項目會列入『其他設定與資料』。數值僅供參考，並非瀏覽器實際儲存量的精確讀值。」
