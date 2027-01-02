@@ -281,7 +281,7 @@ test('unrecoverable lock reset requires confirmation and clears all app data', a
   await page.reload();
   await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
 
-  const clearLockButton = page.getByRole('button', { name: '忘記密碼且沒有復原碼？清除所有資料' });
+  const clearLockButton = page.getByRole('button', { name: '忘記密碼且沒有復原碼？清除所有資料並還原預設設定' });
   await clearLockButton.click();
   let dialog = page.getByRole('alertdialog', { name: '清除所有資料並恢復使用？' });
   await expect(dialog).toContainText('不驗證身分');

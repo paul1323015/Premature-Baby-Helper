@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102172429', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102173635', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7904,9 +7904,10 @@
                       setLockedAppClearError('');
                       setShowLockedAppClearConfirmation(true);
                     }}
-                    className="w-full rounded-xl border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-100"
+                    className="w-full rounded-xl border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-100 flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    忘記密碼且沒有復原碼？清除所有資料
+                    <Icon name="trash" className="w-3.5 h-3.5" />
+                    忘記密碼且沒有復原碼？清除所有資料並還原預設設定
                   </button>
                   {showLockedAppClearConfirmation && (
                     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
