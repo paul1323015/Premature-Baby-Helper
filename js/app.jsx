@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102165712', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102170117', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1347,6 +1347,8 @@
       const [showAppLockPassword, setShowAppLockPassword] = React.useState(false);
       const [showAppLockPasswordConfirm, setShowAppLockPasswordConfirm] = React.useState(false);
       const [showAppLockCurrentPassword, setShowAppLockCurrentPassword] = React.useState(false);
+      const [showAppLockUnlockPassword, setShowAppLockUnlockPassword] = React.useState(false);
+      const [showAppLockRecoveryCode, setShowAppLockRecoveryCode] = React.useState(false);
       const [appLockRecoveryCode, setAppLockRecoveryCode] = React.useState('');
       const [appLockError, setAppLockError] = React.useState('');
       const [appLockBusy, setAppLockBusy] = React.useState(false);
@@ -1701,6 +1703,7 @@
           }
           setAppLockState(current => ({ ...current, isUnlocked: true }));
           setAppLockPassword('');
+          setShowAppLockUnlockPassword(false);
         } catch (error) {
           console.error('Failed to verify app lock password:', error);
           setAppLockError(error.message || '無法驗證密碼，請稍後再試。');
@@ -1733,6 +1736,8 @@
           setAppLockRecoveryCode('');
           setAppLockPassword('');
           setAppLockPasswordConfirm('');
+          setShowAppLockRecoveryCode(false);
+          setShowAppLockUnlockPassword(false);
           setPendingAppLockEnrollment(null);
           setAppLockAcknowledgedRecovery(false);
           setAppLockError('');
@@ -7818,15 +7823,25 @@
                   <form onSubmit={handleUnlockApp} className="space-y-3">
                     <label className="block text-xs font-semibold text-slate-600">
                       密碼
-                      <input
-                        type="password"
-                        aria-label="密碼"
-                        autoComplete="current-password"
-                        value={appLockPassword}
-                        onChange={event => setAppLockPassword(event.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
-                        required
-                      />
+                      <div className="relative mt-1">
+                        <input
+                          type={showAppLockUnlockPassword ? 'text' : 'password'}
+                          aria-label="密碼"
+                          autoComplete="current-password"
+                          value={appLockPassword}
+                          onChange={event => setAppLockPassword(event.target.value)}
+                          className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAppLockUnlockPassword(visible => !visible)}
+                          aria-label={showAppLockUnlockPassword ? '隱藏解鎖密碼' : '顯示解鎖密碼'}
+                          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                        >
+                          <Icon name="eye" className="w-5 h-5" strokeWidth={1.5} />
+                        </button>
+                      </div>
                     </label>
                     <button
                       type="submit"
@@ -7842,15 +7857,25 @@
                     </p>
                     <label className="block text-xs font-semibold text-slate-600">
                       復原碼
-                      <input
-                        type="text"
-                        aria-label="復原碼"
-                        autoComplete="off"
-                        value={appLockRecoveryCode}
-                        onChange={event => setAppLockRecoveryCode(event.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"
-                        required
-                      />
+                      <div className="relative mt-1">
+                        <input
+                          type={showAppLockRecoveryCode ? 'text' : 'password'}
+                          aria-label="復原碼"
+                          autoComplete="off"
+                          value={appLockRecoveryCode}
+                          onChange={event => setAppLockRecoveryCode(event.target.value)}
+                          className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm font-normal text-slate-800"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAppLockRecoveryCode(visible => !visible)}
+                          aria-label={showAppLockRecoveryCode ? '隱藏復原碼' : '顯示復原碼'}
+                          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                        >
+                          <Icon name="eye" className="w-5 h-5" strokeWidth={1.5} />
+                        </button>
+                      </div>
                     </label>
                     <button
                       type="submit"

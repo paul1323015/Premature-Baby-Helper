@@ -48,11 +48,17 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   await page.reload();
   await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '本機門鎖' }).locator('span')).toHaveText('🔑');
-  await page.getByLabel('密碼').fill('incorrect-password');
-  await page.getByRole('button', { name: '解鎖' }).click();
+  const unlockPassword = page.getByRole('textbox', { name: '密碼' });
+  await expect(unlockPassword).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: '顯示解鎖密碼' }).click();
+  await expect(unlockPassword).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: '隱藏解鎖密碼' }).click();
+  await expect(unlockPassword).toHaveAttribute('type', 'password');
+  await unlockPassword.fill('incorrect-password');
+  await page.getByRole('button', { name: '解鎖', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('密碼不正確');
-  await page.getByLabel('密碼').fill(PASSWORD);
-  await page.getByRole('button', { name: '解鎖' }).click();
+  await unlockPassword.fill(PASSWORD);
+  await page.getByRole('button', { name: '解鎖', exact: true }).click();
   await expect(page.getByRole('heading', { name: '巴掌小太陽' })).toBeVisible();
 
   await page.getByTitle('本機門鎖設定').click();
@@ -87,12 +93,18 @@ test('recovery resets only the lock and requires new enrollment', async ({ page 
   const careLogsBeforeRecovery = await page.evaluate(() => localStorage.getItem('sun_baby_logs_v1'));
 
   await page.reload();
-  await page.getByLabel('復原碼').fill('00000000-00000000-00000000-00000000-00000000-00000000');
+  const recoveryCodeInput = page.getByRole('textbox', { name: '復原碼' });
+  await expect(recoveryCodeInput).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: '顯示復原碼' }).click();
+  await expect(recoveryCodeInput).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: '隱藏復原碼' }).click();
+  await expect(recoveryCodeInput).toHaveAttribute('type', 'password');
+  await recoveryCodeInput.fill('00000000-00000000-00000000-00000000-00000000-00000000');
   await page.getByRole('button', { name: '使用復原碼重設門鎖' }).click();
   await expect(page.getByRole('alert')).toContainText('復原碼不正確');
   expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).not.toBeNull();
 
-  await page.getByLabel('復原碼').fill(oldRecoveryCode);
+  await recoveryCodeInput.fill(oldRecoveryCode);
   await page.getByRole('button', { name: '使用復原碼重設門鎖' }).click();
   await expect(page.getByRole('heading', { name: '重新設定本機門鎖' })).toBeVisible();
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).status, LOCK_STORAGE_KEY)).toBe('reenroll');
@@ -107,8 +119,8 @@ test('recovery resets only the lock and requires new enrollment', async ({ page 
 
   await page.reload();
   await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
-  await page.getByLabel('密碼').fill('newpass8');
-  await page.getByRole('button', { name: '解鎖' }).click();
+  await page.getByRole('textbox', { name: '密碼' }).fill('newpass8');
+  await page.getByRole('button', { name: '解鎖', exact: true }).click();
   await expect(page.getByRole('heading', { name: '巴掌小太陽' })).toBeVisible();
 });
 
