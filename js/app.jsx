@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102170117', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102171512', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7556,19 +7556,6 @@
             <button
               type="button"
               role="menuitem"
-              title="本機門鎖設定"
-              onClick={() => {
-                setShowHeaderToolsMenu(false);
-                openAppLockSettings();
-              }}
-              className="w-full px-4 py-3 flex items-center gap-3 text-base font-bold border-b border-slate-100 hover:bg-amber-50"
-            >
-              <span className="text-base leading-none" aria-hidden="true">🔑</span>
-              本機門鎖設定
-            </button>
-            <button
-              type="button"
-              role="menuitem"
               title="儲存空間管理"
               onClick={() => {
                 setShowHeaderToolsMenu(false);
@@ -8152,14 +8139,6 @@
                   >
                     <Icon name="trash" className="w-4 h-4" />
                     <span>資料管理</span>
-                  </button>
-                  <button
-                    onClick={openAppLockSettings}
-                    className="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-sm flex-shrink-0"
-                    title="本機門鎖設定"
-                  >
-                    <span className="text-sm leading-none" aria-hidden="true">🔑</span>
-                    <span>門鎖</span>
                   </button>
                   <button
                     onClick={() => {
@@ -11663,6 +11642,23 @@
                     <p className="text-[10.5px] leading-relaxed">
                       如果要把資料還原到另一台手機或裝置，先做好備份最安心。至於任何清除操作，這些都是不可逆的動作，請務必先確認是否已備份再執行。若清除瀏覽器的網站資料，本機紀錄也會一併刪除；若沒有另存的備份檔案，將無法復原。
                     </p>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                    <p className="font-bold text-xs text-slate-700">🔑 本機門鎖設定</p>
+                    <p className="text-[11px] leading-relaxed text-slate-600">
+                      可為此裝置介面設定密碼保護。門鎖設定與復原碼不會納入備份與還原；還原資料後需在該裝置重新設定。
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDataMgmtModal(false);
+                        openAppLockSettings();
+                      }}
+                      className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      開啟本機門鎖設定
+                    </button>
                   </div>
 
                   <div className="pt-2 border-t">

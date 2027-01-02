@@ -20,6 +20,13 @@ const openBackup = async page => {
   await expect(page.getByRole('heading', { name: '備份與還原' })).toBeVisible();
 };
 
+const openLockSettings = async page => {
+  await page.getByTitle('開啟資料管理').click();
+  await expect(page.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await page.getByRole('button', { name: '開啟本機門鎖設定' }).click();
+  await expect(page.getByRole('heading', { name: '本機門鎖設定' })).toBeVisible();
+};
+
 const confirmRestore = async page => {
   const dialog = page.getByRole('alertdialog').filter({
     has: page.getByRole('heading', { name: '備份與還原' })
@@ -30,10 +37,10 @@ const confirmRestore = async page => {
 
 test('optional lock enrolls, gates reloads, rejects bad passwords, and requires a password to disable', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTitle('本機門鎖設定')).toBeVisible();
+  await expect(page.getByTitle('開啟資料管理')).toBeVisible();
   expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).toBeNull();
 
-  await page.getByTitle('本機門鎖設定').click();
+  await openLockSettings(page);
   const lockSettingsDialog = page.getByRole('dialog', { name: '本機門鎖設定' });
   await expect(lockSettingsDialog).toBeVisible();
   await expect(lockSettingsDialog.locator('#app-lock-title')).toContainText('🔑');
@@ -61,7 +68,7 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   await page.getByRole('button', { name: '解鎖', exact: true }).click();
   await expect(page.getByRole('heading', { name: '巴掌小太陽' })).toBeVisible();
 
-  await page.getByTitle('本機門鎖設定').click();
+  await openLockSettings(page);
   const currentPassword = page.getByRole('textbox', { name: '目前密碼' });
   await expect(currentPassword).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: '顯示目前密碼' }).click();
@@ -88,7 +95,7 @@ test('recovery resets only the lock and requires new enrollment', async ({ page 
     }]));
   });
   await page.goto('/');
-  await page.getByTitle('本機門鎖設定').click();
+  await openLockSettings(page);
   const oldRecoveryCode = await enrollLock(page);
   const careLogsBeforeRecovery = await page.evaluate(() => localStorage.getItem('sun_baby_logs_v1'));
 
@@ -167,15 +174,17 @@ test('mobile tool menu exposes optional lock settings', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByTitle('開啟工具選單').click();
-  const lockMenuItem = page.getByRole('menuitem', { name: '本機門鎖設定' });
-  await expect(lockMenuItem).toContainText('🔑');
-  await lockMenuItem.click();
+  await expect(page.getByRole('menuitem', { name: '本機門鎖設定' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: '資料管理' }).click();
+  await expect(page.getByRole('heading', { name: '資料管理' })).toBeVisible();
+  await expect(page.getByText('🔑 本機門鎖設定')).toBeVisible();
+  await page.getByRole('button', { name: '開啟本機門鎖設定' }).click();
   await expect(page.getByRole('heading', { name: '本機門鎖設定' })).toBeVisible();
 });
 
 test('new lock passwords allow four to eight visible ASCII characters', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('本機門鎖設定').click();
+  await openLockSettings(page);
 
   const passwordInput = page.getByLabel('設定密碼');
   await expect(passwordInput).toHaveAttribute('type', 'password');
@@ -212,7 +221,7 @@ test('new lock passwords allow four to eight visible ASCII characters', async ({
 
 test('recovery code can be copied and downloaded during enrollment', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('本機門鎖設定').click();
+  await openLockSettings(page);
   await page.getByLabel('設定密碼').fill('1234');
   await page.getByLabel('確認密碼', { exact: true }).fill('1234');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
@@ -249,7 +258,7 @@ test('unrecoverable lock reset requires confirmation and clears all app data', a
     }
   });
   await page.goto('/');
-  await page.getByTitle('本機門鎖設定').click();
+  await openLockSettings(page);
   await enrollLock(page);
   await page.reload();
   await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
