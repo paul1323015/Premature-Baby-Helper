@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102173635', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102174231', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7934,7 +7934,7 @@
                             onChange={event => setLockedAppClearAcknowledged(event.target.checked)}
                             className="mt-0.5"
                           />
-                          <span>我了解這會刪除本機所有資料，且未備份的資料無法復原。</span>
+                          <span>我了解這會刪除本機所有資料並還原預設設定，且未備份的資料無法復原。</span>
                         </label>
                         {lockedAppClearError && (
                           <p role="alert" className="text-xs font-bold text-red-700">{lockedAppClearError}</p>
