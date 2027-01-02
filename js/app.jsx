@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102171512', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102172429', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -1349,6 +1349,7 @@
       const [showAppLockCurrentPassword, setShowAppLockCurrentPassword] = React.useState(false);
       const [showAppLockUnlockPassword, setShowAppLockUnlockPassword] = React.useState(false);
       const [showAppLockRecoveryCode, setShowAppLockRecoveryCode] = React.useState(false);
+      const [showPostUnlockLockChoice, setShowPostUnlockLockChoice] = React.useState(false);
       const [appLockRecoveryCode, setAppLockRecoveryCode] = React.useState('');
       const [appLockError, setAppLockError] = React.useState('');
       const [appLockBusy, setAppLockBusy] = React.useState(false);
@@ -1561,6 +1562,7 @@
         setShowAppLockPassword(false);
         setShowAppLockPasswordConfirm(false);
         setShowAppLockCurrentPassword(false);
+        setShowPostUnlockLockChoice(false);
         setAppLockError('');
         setPendingAppLockEnrollment(null);
         setAppLockAcknowledgedRecovery(false);
@@ -1704,11 +1706,30 @@
           setAppLockState(current => ({ ...current, isUnlocked: true }));
           setAppLockPassword('');
           setShowAppLockUnlockPassword(false);
+          setShowPostUnlockLockChoice(true);
         } catch (error) {
           console.error('Failed to verify app lock password:', error);
           setAppLockError(error.message || '無法驗證密碼，請稍後再試。');
         } finally {
           setAppLockBusy(false);
+        }
+      };
+
+      const handleKeepAppLockEnabled = () => {
+        setShowPostUnlockLockChoice(false);
+        showToast('🔒 本機門鎖已維持開啟；重新開啟時仍需輸入密碼。');
+      };
+
+      const handleCloseAppLockAfterUnlock = () => {
+        try {
+          localStorage.removeItem(APP_LOCK_STORAGE_KEY);
+          setAppLockState({ config: null, isUnlocked: true });
+          setShowPostUnlockLockChoice(false);
+          showToast('🔓 本機門鎖已關閉。');
+        } catch (error) {
+          console.error('Failed to close app lock after unlock:', error);
+          setAppLockError('無法關閉門鎖，門鎖仍維持開啟。');
+          setShowPostUnlockLockChoice(false);
         }
       };
 
@@ -7951,6 +7972,40 @@
 
       return (
         <div className={`min-h-screen font-sans ${themeBg} transition-colors duration-200 relative`}>
+          {showPostUnlockLockChoice && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[80]">
+              <section
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="post-unlock-lock-choice-title"
+                aria-describedby="post-unlock-lock-choice-description"
+                className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-xl space-y-4"
+              >
+                <h2 id="post-unlock-lock-choice-title" className="text-base font-bold text-amber-700">
+                  🔑 本機門鎖設定
+                </h2>
+                <p id="post-unlock-lock-choice-description" className="text-xs leading-relaxed text-slate-600">
+                  密碼已驗證成功。要維持本機門鎖開啟，或關閉本機門鎖？
+                </p>
+                <div className="grid gap-2">
+                  <button
+                    type="button"
+                    onClick={handleKeepAppLockEnabled}
+                    className="w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-600"
+                  >
+                    維持門鎖開啟
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloseAppLockAfterUnlock}
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    關閉本機門鎖
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
           {showAppLockModal && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-[70]">
               <div

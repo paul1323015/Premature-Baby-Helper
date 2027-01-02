@@ -66,6 +66,9 @@ test('optional lock enrolls, gates reloads, rejects bad passwords, and requires 
   await expect(page.getByRole('alert')).toContainText('密碼不正確');
   await unlockPassword.fill(PASSWORD);
   await page.getByRole('button', { name: '解鎖', exact: true }).click();
+  const postUnlockChoice = page.getByRole('alertdialog', { name: '本機門鎖設定' });
+  await expect(postUnlockChoice).toContainText('密碼已驗證成功');
+  await postUnlockChoice.getByRole('button', { name: '維持門鎖開啟' }).click();
   await expect(page.getByRole('heading', { name: '巴掌小太陽' })).toBeVisible();
 
   await openLockSettings(page);
@@ -217,6 +220,21 @@ test('new lock passwords allow four to eight visible ASCII characters', async ({
   await confirmInput.fill('a!2?');
   await page.getByRole('button', { name: '繼續並產生復原碼' }).click();
   await expect(page.locator('p.font-mono')).toBeVisible();
+});
+
+test('post-unlock choice can keep or close the app lock', async ({ page }) => {
+  await page.goto('/');
+  await openLockSettings(page);
+  await enrollLock(page, 'close12');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '本機門鎖' })).toBeVisible();
+  await page.getByRole('textbox', { name: '密碼' }).fill('close12');
+  await page.getByRole('button', { name: '解鎖', exact: true }).click();
+  const postUnlockChoice = page.getByRole('alertdialog', { name: '本機門鎖設定' });
+  await expect(postUnlockChoice).toBeVisible();
+  await postUnlockChoice.getByRole('button', { name: '關閉本機門鎖' }).click();
+  await expect(page.getByRole('heading', { name: '巴掌小太陽' })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), LOCK_STORAGE_KEY)).toBeNull();
 });
 
 test('recovery code can be copied and downloaded during enrollment', async ({ page }) => {
