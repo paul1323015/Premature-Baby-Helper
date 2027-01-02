@@ -27,7 +27,7 @@
 
     (async () => {
       try {
-        await loadLocalScript('./js/chart-scale.js?v=20270102163747', () => window.GrowthChartScale);
+        await loadLocalScript('./js/chart-scale.js?v=20270102165319', () => window.GrowthChartScale);
       } catch (error) {
         console.error('無法載入圖表資料：', error);
         document.getElementById('root').textContent = '無法載入圖表資料，請重新整理頁面後再試。';
@@ -7837,7 +7837,7 @@
                   </form>
                   <form onSubmit={handleRecoverAppLock} className="space-y-3 border-t border-slate-200 pt-3">
                     <p className="text-xs leading-relaxed text-slate-600">
-                      忘記密碼時，輸入設定門鎖時保存的復原碼。沒有復原碼就無法重設門鎖。
+                      <span aria-hidden="true">🔑</span> 忘記密碼時，輸入設定門鎖時保存的復原碼。沒有復原碼就無法重設門鎖。
                     </p>
                     <label className="block text-xs font-semibold text-slate-600">
                       復原碼
@@ -7967,7 +7967,7 @@
                   </button>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600">
-                  本機門鎖只保存在此裝置，不會納入備份與還原。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
+                  <span aria-hidden="true">🔑</span> 本機門鎖只保存在此裝置，不會納入備份與還原。還原到其他裝置後，請在該裝置重新設定門鎖；匯入備份不會更改此裝置的門鎖設定。
                 </p>
                 {appLockModalMode === 'disable' ? (
                   <>
